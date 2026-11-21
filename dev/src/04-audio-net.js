@@ -89,29 +89,33 @@ async function netInit() {
 function artUrl() { return HOSTED ? location.href.split('#')[0] : ART_URL; }
 function peerChan(code, asHost) {
   return new Promise(res => {
-    const hid = 'boomarena3d-' + code.toLowerCase(), opts = window.__peerOpts || {};
-    const others = new Map(), rx = new Map(); let peer = null, done = false, closed = false, mine = {}, conns = [], hc = null, myId = null, hostRx = 0, timer = 0, lastTry = 0;
+    const hid = 'boomarena3d-' + code.toLowerCase();
+    // vários servidores para achar caminho entre redes diferentes (STUN) e, quando não há caminho direto, passar por um relé (TURN)
+    const opts = Object.assign({ config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } }, window.__peerOpts || {});
+    const others = new Map(), rx = new Map(); let peer = null, done = false, closed = false, mine = {}, conns = [], hc = null, myId = null, hostRx = 0, timer = 0, lastTry = 0, sq = 0, hn = 0;
+    const room = c => { const dc = c.dataChannel; return !dc || !(dc.bufferedAmount > 16000); };   // rede lenta: pula o envio em vez de acumular atraso
     const now = () => performance.now();
     const finish = v => { if (!done) { done = true; res(v); } };
     const flush = () => {
-      if (asHost) { const all = {}; all[myId || hid] = mine; for (const [k, v] of others) if (now() - (rx.get(k) || 0) < 4000) all[k] = v; for (const c of conns) if (c.open) { try { c.send({ t: 'all', all }); } catch (e) { } } }
-      else if (hc && hc.open) { try { hc.send({ t: 'p', p: mine }); } catch (e) { } }
+      if (asHost) { const all = {}; all[myId || hid] = mine; for (const [k, v] of others) if (now() - (rx.get(k) || 0) < 4000) all[k] = v; sq++; for (const c of conns) if (c.open && room(c)) { try { c.send({ t: 'all', n: sq, all }); } catch (e) { } } }
+      else if (hc && hc.open && room(hc)) { try { hc.send({ t: 'p', n: ++sq, p: mine }); } catch (e) { } }
     };
     const kill = () => { closed = true; clearInterval(timer); document.removeEventListener('visibilitychange', onVis); try { if (peer) peer.destroy(); } catch (e) { } };
     const chan = {
       presence(p) { const n = Object.assign({}, mine); for (const k in p) { if (p[k] === null) delete n[k]; else n[k] = p[k]; } mine = n; flush(); return Promise.resolve(); },
-      peers() { const a = [{ peer: myId, isMe: true, sameTab: true, presence: mine }], t = now(); for (const [k, v] of others) a.push({ peer: k, isMe: false, sameTab: false, presence: v, stale: asHost ? t - (rx.get(k) || 0) > 3000 : false }); return a; },
+      peers() { const a = [{ peer: myId, isMe: true, sameTab: true, presence: mine }], t = now(); for (const [k, v] of others) a.push({ peer: k, isMe: false, sameTab: false, presence: v, stale: asHost ? t - (rx.get(k) || 0) > 5000 : false }); return a; },
+      async stats() { try { const c = asHost ? conns.find(x => x.open) : hc, pc = c && c.peerConnection; if (!pc) return null; const st = await pc.getStats(); let pair = null; st.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId) || pair; }); if (!pair) st.forEach(r => { if (!pair && r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; }); if (!pair) return null; const lc = st.get(pair.localCandidateId), rc = st.get(pair.remoteCandidateId); return { relay: !!((lc && lc.candidateType === 'relay') || (rc && rc.candidateType === 'relay')), rtt: Math.round((pair.currentRoundTripTime || 0) * 1000) }; } catch (e) { return null; } },
       leave() { kill(); return Promise.resolve(); },
     };
     const wireGuest = c => {   // anfitrião: nova conexão de um convidado
       conns.push(c); rx.set(c.peer, now());
-      c.on('data', d => { rx.set(c.peer, now()); if (d && d.t === 'p' && d.p && typeof d.p === 'object') { others.set(c.peer, d.p); const pid = d.p.pid; if (pid) for (const [k, v] of others) if (k !== c.peer && v && v.pid === pid) { others.delete(k); rx.delete(k); } } });
+      let gn = 0; c.on('data', d => { rx.set(c.peer, now()); if (d && d.n != null) { if (d.n <= gn) return; gn = d.n; } if (d && d.t === 'p' && d.p && typeof d.p === 'object') { others.set(c.peer, d.p); const pid = d.p.pid; if (pid) for (const [k, v] of others) if (k !== c.peer && v && v.pid === pid) { others.delete(k); rx.delete(k); } } });
       const drop = () => { conns = conns.filter(x => x !== c); }; c.on('close', drop); c.on('error', drop);
     };
     const connectHost = () => {   // convidado: liga (ou religa) no anfitrião
-      try { if (hc) { try { hc.close(); } catch (e) { } } const c = hc = peer.connect(hid, { serialization: 'json', reliable: true });
+      try { if (hc) { try { hc.close(); } catch (e) { } } hn = 0; const c = hc = peer.connect(hid, { serialization: 'json', reliable: false });   // sem ordem obrigatória: um pacote perdido não trava os seguintes
         c.on('open', () => { if (c !== hc) return; hostRx = now(); flush(); finish(chan); });
-        c.on('data', d => { if (c !== hc) return; hostRx = now(); if (d && d.t === 'all' && d.all) { others.clear(); for (const k in d.all) if (k !== myId) others.set(k, d.all[k]); } });
+        c.on('data', d => { if (c !== hc) return; hostRx = now(); if (d && d.n != null) { if (d.n <= hn) return; hn = d.n; } if (d && d.t === 'all' && d.all) { others.clear(); for (const k in d.all) if (k !== myId) others.set(k, d.all[k]); } });
         c.on('error', () => { });
       } catch (e) { }
     };
@@ -125,17 +129,17 @@ function peerChan(code, asHost) {
     const heal = () => {   // religa sozinho depois de segundo plano, troca de rede ou queda
       if (closed || !done || !peer) return; const t = now(); if (t - lastTry < 2500) return;
       if (asHost) { if (peer.destroyed) { lastTry = t; setup(); } else if (peer.disconnected) { lastTry = t; try { peer.reconnect(); } catch (e) { } } return; }
-      if (hostRx && t - hostRx < 3000) return; lastTry = t;
+      if (hostRx && t - hostRx < 5000) return; lastTry = t;
       if (peer.destroyed) return setup();
       if (peer.disconnected) { try { peer.reconnect(); } catch (e) { } }
-      if (peer.open && (!hc || !hc.open || t - hostRx > 6000)) connectHost();
+      if (peer.open && (!hc || !hc.open || t - hostRx > 10000)) connectHost();
     };
     const onVis = () => { if (!document.hidden) { lastTry = 0; heal(); } };
     document.addEventListener('visibilitychange', onVis);
     timer = setInterval(() => {
       const t = now();
       if (asHost) { for (const [k] of others) if (t - (rx.get(k) || 0) > 600000) { others.delete(k); rx.delete(k); } for (const c of conns.slice()) if (t - (rx.get(c.peer) || t) > 20000) { conns = conns.filter(x => x !== c); try { c.close(); } catch (e) { } } }
-      else if (hostRx && t - hostRx > 4000) others.clear();
+      else if (hostRx && t - hostRx > 7000) others.clear();
       heal(); flush();
     }, 1000);
     setup();
@@ -151,6 +155,11 @@ async function openChan(code, asHost) {
   return { presence: p => R.presence(p).catch(() => { }), peers: () => R.peers().filter(x => x.presence && x.presence.bc === code), leave: () => R.presence({ bc: null, g: null, p: null, q: null, nm: null, ch: null, host: null, jt: null, r: null, e: null, v: null }).catch(() => { }) };
 }
 function findSelf() { if (!Net.chan) return; for (const p of Net.chan.peers()) if (p.isMe && p.sameTab) { Net.myPeer = p.peer; return; } }
+setInterval(() => {   // indicador discreto da qualidade da conexão
+  const el = document.getElementById('netq'); if (!el) return; const ch = Net.chan;
+  if (!ch || !ch.stats || (Game.mode !== 'host' && Game.mode !== 'client')) { el.textContent = ''; return; }
+  ch.stats().then(r => { el.textContent = r ? (r.relay ? 'conexão por relé' : 'conexão direta') + (r.rtt ? ' · ' + r.rtt + ' ms' : '') : ''; el.style.color = r && (r.relay || r.rtt > 250) ? '#ffb347' : ''; });
+}, 3000);
 function netLeave() { Net.frozen = false; try { show('recon', false); } catch (e) { } if (Net.chan) { try { Net.chan.leave(); } catch (e) { } } Net.chan = null; Net.code = ''; Net.myI = -1; Net.lastN = -1; Net.q = []; Net.lastSent = ''; }
 
 function snap() {
