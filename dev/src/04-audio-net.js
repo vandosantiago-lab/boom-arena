@@ -32,6 +32,7 @@ const Au = {
       else if (name === 'shing') { if (this.gate('shing', 400)) return; this.nz(0.14, 9000, 3000, 0.16 * v); this.tone(2400, 1500, 0.12, 'sawtooth', 0.05 * v); }
       else if (name === 'alarm') [0, 0.32, 0.64].forEach(d => { this.tone(880, 880, 0.15, 'square', 0.2 * v, d); this.tone(660, 660, 0.15, 'square', 0.2 * v, d + 0.16); });
       else if (name === 'step') this.nz(0.035, 900, 300, 0.07 * v);
+      else if (name === 'zap') { this.tone(2400, 300, 0.28, 'sawtooth', 0.16 * v); this.tone(1200, 150, 0.35, 'square', 0.1 * v); this.nz(0.25, 9000, 1200, 0.2 * v); }
       else if (name === 'freeze') { this.tone(1800, 600, 0.35, 'sine', 0.2 * v); this.nz(0.3, 8000, 2500, 0.18 * v); }
       else if (name === 'curse') [0, 0.1, 0.2].forEach((d, i) => this.tone(330 - i * 50, 200 - i * 30, 0.14, 'sawtooth', 0.14 * v, d));
       else if (name === 'dizzy') [0, 0.12, 0.24, 0.36].forEach((d, i) => this.tone(900 - i * 120, 1200 - i * 120, 0.1, 'sine', 0.16 * v, d));
@@ -68,7 +69,7 @@ const Mu = {
 // ===================== REDE (salas em tempo real) =====================
 const ART_URL = 'https://claude.ai/artifact/C2d8SVBCHgbuGeJdBjc5Zd';
 const HOSTED = /*__HOSTED__*/false;
-const Net = { gid: '', frozen: false, room: null, ready: false, chan: null, code: '', myPeer: null, myI: -1, n: 0, lastN: -1, sendT: 0, q: [], qseq: 0, em: [0, 0], lostT: 0, jt: 0, ackEp: -1, lastSent: '', lastSentT: 0, opt: null };
+const Net = { gid: '', frozen: false, room: null, ready: false, chan: null, code: '', myPeer: null, myI: -1, n: 0, lastN: -1, sendT: 0, q: [], qseq: Date.now() % 1e9, em: [0, 0], lostT: 0, jt: 0, ackEp: -1, lastSent: '', lastSentT: 0, opt: null };
 (() => {
   const mk = () => Math.random().toString(36).slice(2, 12), tab = mk(); let g = '';
   try { g = window.__gid || localStorage.getItem('boom.gid') || ''; if (!g) { g = mk(); localStorage.setItem('boom.gid', g); } } catch (e) { g = mk(); }
@@ -168,10 +169,10 @@ function snap() {
   const R = Math.round; Net.n++;
   if (gr !== Net.grLast) { Net.grLast = gr; Net.grV = (Net.grV | 0) + 1; Net.grHot = 4; }
   const sig = JSON.stringify([V.ph, V.epoch, V.rnd, V.map, V.win, V.mwin, V.diff, V.wn, V.teams, V.revOn, Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, Game.opt.shuf, V.slots.map(s => [s.k, s.peer, s.nm, s.ch, s.w, s.tm, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.glove, s.curse, s.punch, s.ice, s.rev])]);
-  const key = sig !== Net.sig || Net.n - (Net.keyN | 0) >= 8 || HOSTED === false;
+  if (sig !== Net.sig) Net.keyHot = 3; const key = Net.keyHot > 0 || Net.n - (Net.keyN | 0) >= 8 || HOSTED === false; if (Net.keyHot > 0) Net.keyHot--;
   const bfp = {
     b: V.bombs.map(b => [b.id, R(b.x * 100), R(b.y * 100), b.o, R(b.fuse * 10), b.type, b.fly ? [b.fly.fx, b.fly.fy, R(b.fly.p * 100)] : 0]),
-    f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice ? 1 : 0]),
+    f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0]),
     p: V.pus.map(p => [p.x, p.y, p.type]),
   };
   if (!key) {
@@ -185,7 +186,7 @@ function snap() {
     n: Net.n, gv: Net.grV | 0, ph: V.ph, rnd: V.rnd, ep: V.epoch, map: V.map, t: R(V.t * 10), el: R(V.el * 10), c: V.c | 0, win: V.win, mw: V.mwin, sh: V.sh, ld: V.ld ? [R(V.ld[0] * 10) / 10, R(V.ld[1] * 10) / 10] : 0, df: V.diff, o: [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, V.wn, Game.opt.shuf, V.teams ? 1 : 0, V.revOn ? 1 : 0], rk: (V.ph === 'lobby' || V.ph === 'mend') ? rankList() : 0, pz: V.pz ? 1 : 0, pb: V.pzBy | 0, gr,
     s: V.slots.map(s => [s.k, s.peer || 0, s.nm, s.ch, s.w, s.al, R(s.x * 100), R(s.y * 100), s.d, s.m, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.inv, R(s.cd * 10), s.e[0], s.e[1], s.dash ? 1 : 0, s.glove, s.stun, s.away ? 1 : 0, s.curse, s.punch, s.ice, s.rev, s.tm, s.pq | 0, R(s.px * 100), R(s.py * 100)]),
     b: V.bombs.map(b => [b.id, R(b.x * 100), R(b.y * 100), b.o, R(b.fuse * 10), b.type, b.fly ? [b.fly.fx, b.fly.fy, R(b.fly.p * 100)] : 0]),
-    f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice ? 1 : 0]),
+    f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0]),
     p: V.pus.map(p => [p.x, p.y, p.type]),
   };
 }
@@ -208,7 +209,7 @@ function applySnap(g) {
     Net.keyOk = [g.ep | 0, String(g.ph)];
   }
   V.bombs = (g.b || []).map(b => ({ id: b[0], x: b[1] / 100, y: b[2] / 100, o: b[3], fuse: b[4] / 10, type: b[5], range: 2, pierce: 0, sl: -1, fly: b[6] ? { fx: b[6][0], fy: b[6][1], p: b[6][2] / 100 } : null }));
-  V.flames = (g.f || []).map(f => { const cells = [], s = String(f[4]); for (let i = 0; i + 1 < s.length; i += 2) cells.push([s.charCodeAt(i) - 97, s.charCodeAt(i + 1) - 97]); return { id: f[0], ttl: f[1] / 100, x: f[2], y: f[3], cells, ice: f[5] ? 1 : 0 }; });
+  V.flames = (g.f || []).map(f => { const cells = [], s = String(f[4]); for (let i = 0; i + 1 < s.length; i += 2) cells.push([s.charCodeAt(i) - 97, s.charCodeAt(i + 1) - 97]); return { id: f[0], ttl: f[1] / 100, x: f[2], y: f[3], cells, ice: f[5] | 0 }; });
   V.pus = (g.p || []).map(p => ({ x: p[0], y: p[1], type: p[2] }));
   Net.myI = V.slots.findIndex(s => s.k === 'h' && s.peer === Net.gid);
   if ((g.ep | 0) !== V.epoch) {
@@ -223,7 +224,7 @@ function netClientPoll(dt) {
   const peers = Net.chan.peers(); let host = null;
   for (const p of peers) { if (p.isMe && p.sameTab) { Net.myPeer = p.peer; continue; } const pr = p.presence; if (pr && pr.host && pr.g && (!host || (+pr.jt || 0) < (+host.presence.jt || 0))) host = p; }
   if (!host) { const n = performance.now(); if (!Net.lostT) Net.lostT = n; Net.frozen = n - Net.lostT > 1200; show('recon', Net.frozen); if (n - Net.lostT > 180000) { netLeave(); goHome('A conexão com o anfitrião foi perdida.'); } return; }
-  if (Net.frozen) show('recon', false); Net.lostT = 0; Net.frozen = false;
+  { const n = performance.now(), g0 = host.presence.g; if (g0.n !== Net.seenN) { Net.seenN = g0.n; Net.seenT = n; } const st = V.ph === 'play' && !V.pz && n - (Net.seenT || n) > 2500; if (st !== Net.frozen || Net.frozen) show('recon', st); Net.frozen = st; Net.lostT = 0; }
   const g = host.presence.g;
   for (const q of (Net.chan.take ? Net.chan.take() : [g])) if (q && q.n !== Net.lastN) { Net.lastN = q.n; try { applySnap(q); } catch (e) { Net.snapErr = String(e && e.stack || e).slice(0, 300); } }
   for (const s of V.slots) {
@@ -248,8 +249,8 @@ function netHostPoll() {
     const q = Array.isArray(pr.q) ? pr.q : [];
     if (s._ack !== V.epoch) { s._ack = V.epoch; s._lastQ = 0; s._eSeq = -1; for (const e of q) if (Array.isArray(e) && e[0] > s._lastQ) s._lastQ = e[0]; }
     if (!s.al && s.rev && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= -1 && y >= -1 && x <= GW && y <= GH && (x <= -1 || x >= GW || y <= -1 || y >= GH)) { s.x = x; s.y = y; s.d = pr.p[2] & 3; s.m = pr.p[3] ? 1 : 0; } }
-    if (s.al && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= 0 && y >= 0 && x <= GW - 1 && y <= GH - 1) { s.x = x; s.y = y; } s.d = pr.p[2] & 3; s.m = pr.p[3] ? 1 : 0; s.dash = pr.p[4] ? 1 : 0; }
     for (const e of q) if (Array.isArray(e) && e[0] > s._lastQ) { s._lastQ = e[0]; if (e[1] === 'z') simTogglePause(s.i); else if (e[1] === 'v') reqRevenge(s.i, e[2], e[3]); else if (e[1] === 'b') reqBomb(s.i, e[2], e[3]); else reqAbility(s.i, e[1] === 'p' ? 'p' : 'a', e[2], e[3], e[4] | 0); }
+    if (s.al && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= 0 && y >= 0 && x <= GW - 1 && y <= GH - 1) { s.x = x; s.y = y; } s.d = pr.p[2] & 3; s.m = pr.p[3] ? 1 : 0; s.dash = pr.p[4] ? 1 : 0; }
     if (Array.isArray(pr.e) && pr.e[0] !== s._eSeq) { if (s._eSeq !== undefined && s._eSeq !== -1) s.e = [s.e[0] + 1, pr.e[1] & 3]; s._eSeq = pr.e[0]; }
   }
 }

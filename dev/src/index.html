@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a0d18;color:#eef1f8;
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 button:disabled{opacity:.45;cursor:default}
 .screen{position:fixed;inset:0;display:flex;overflow-y:auto;padding:14px;background:linear-gradient(rgba(6,8,18,.5),rgba(6,8,18,.82));touch-action:pan-y;z-index:20}
-.panel{width:min(430px,100%);margin:auto;background:rgba(14,17,30,.86);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:18px 16px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.panel{width:min(430px,100%);margin:auto;background:rgba(14,17,30,.86);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:18px 16px;-webkit-box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .logo{font-family:"Russo One",system-ui,sans-serif;font-size:40px;line-height:.95;margin:2px 0 12px;text-align:center;letter-spacing:1px;color:#fff;text-shadow:0 3px 0 #b34700,0 0 26px rgba(255,140,0,.55)}
 .logo span{color:#ffb300}.logo small{display:inline-block;font-size:15px;background:#ff4d4d;color:#fff;border-radius:7px;padding:3px 7px;margin-left:6px;vertical-align:middle;text-shadow:none;letter-spacing:0}
 .field{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;color:#aab3c8}
@@ -55,7 +55,7 @@ input:focus{border-color:#ffb300}
 .av.sm{width:30px;height:30px;border-width:2px}.av.big{width:92px;height:92px;border-width:4px;margin:0 auto}
 .srow{margin-top:12px}.srow>span{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8f99b3;margin-bottom:6px}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
-.chips.seg{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}.chips.avs{grid-template-columns:repeat(6,1fr);gap:4px}
+.chips.seg{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}.chips.avs{grid-template-columns:repeat(7,1fr);gap:4px}
 .chip{padding:9px 6px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:13px;font-weight:700;text-align:center;white-space:nowrap}
 .chip.sel{background:#ffb300;color:#231300;border-color:#ffd97a}.chip:disabled{opacity:.6}.chip.sel:disabled{opacity:1}
 .av-chip{padding:2px;background:none;border-color:transparent;border-radius:50%;display:flex;justify-content:center}.av-chip .av{width:100%;height:auto;aspect-ratio:1;max-width:44px}.av-chip.sel{background:#ffb300}
@@ -73,9 +73,9 @@ input:focus{border-color:#ffb300}
 #clock{position:absolute;left:50%;top:5px;transform:translateX(-50%);text-align:center;pointer-events:none}
 #tm{display:block;font-family:"Russo One",system-ui,sans-serif;font-size:24px;line-height:1.05;text-shadow:0 2px 6px #000}#rd{font-size:11px;color:#c9d0e0;text-shadow:0 1px 4px #000;white-space:nowrap}
 #clock.hot #tm{color:#ff5a4d}#clock.hot #rd{color:#ffb0a8;font-weight:700}
-#b-set{width:40px;height:40px;border-radius:12px;background:rgba(14,17,30,.7);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+#b-set{width:44px;height:44px;border-radius:12px;background:rgba(14,17,30,.7);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
 #b-set svg,#b-pause svg{width:20px;height:20px}
-#topr{display:flex;gap:6px}#b-pause{width:40px;height:40px;border-radius:12px;background:rgba(14,17,30,.7);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+#topr{display:flex;gap:6px}#b-pause{width:44px;height:44px;border-radius:12px;background:rgba(14,17,30,.7);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
 #chips.many{gap:3px}#chips.many .av.sm{width:23px;height:23px}#chips.many .pchip{font-size:8px}
 #recon{position:fixed;left:0;right:0;top:64px;z-index:31;display:flex;justify-content:center;padding:0 12px;pointer-events:none}#recon .panel{max-width:340px;text-align:center;padding:12px 14px}#recon h3{margin:0 0 4px;font-size:17px;font-family:"Russo One",system-ui,sans-serif}#recon p{margin:0;font-size:12.5px;color:#c9d0e0}
 #pause{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(4,6,14,.72);padding:16px}#pause .panel{text-align:center;max-width:320px}#pause h3{font-family:"Russo One",system-ui,sans-serif;font-size:26px;margin:0 0 6px}#pause p{margin:0 0 6px;color:#c9d0e0;font-size:13.5px;min-height:18px}
@@ -91,7 +91,7 @@ input:focus{border-color:#ffb300}
 #bt-ab{position:absolute;left:0;bottom:62px;width:78px;height:78px;border-radius:50%;--c:#ffb300;--p:0%;background:var(--c);border:3px solid rgba(255,255,255,.75);box-shadow:0 5px 0 rgba(0,0,0,.45);overflow:hidden;color:#fff}
 #bt-ab::before{content:"";position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.72) var(--p),transparent 0)}
 #ab-l{position:relative;font-size:11.5px;font-weight:900;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-#bt-ab.cool{filter:saturate(.5)}#bt-ab.arm{animation:arm .5s infinite alternate}@keyframes arm{to{box-shadow:0 0 0 6px rgba(255,60,60,.55),0 5px 0 rgba(0,0,0,.45)}}
+#ab-s{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font-size:30px;font-weight:900;text-shadow:0 2px 4px #000;pointer-events:none}#bt-ab.cool #ab-l{opacity:.25}#bt-ab.rdy{animation:rdy .5s}@keyframes rdy{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.45)}100%{box-shadow:0 0 0 18px rgba(255,255,255,0),0 5px 0 rgba(0,0,0,.45)}}#banner.cnt b{font-size:clamp(90px,30vw,150px)}#bt-ab.cool{filter:saturate(.5)}#bt-ab.arm{animation:arm .5s infinite alternate}@keyframes arm{to{box-shadow:0 0 0 6px rgba(255,60,60,.55),0 5px 0 rgba(0,0,0,.45)}}
 #bt-emo{position:absolute;right:6px;bottom:112px;width:48px;height:48px;border-radius:50%;background:rgba(14,17,30,.72);border:2px solid rgba(255,255,255,.4);font-size:22px}
 #emos{position:absolute;right:10px;bottom:206px;display:flex;gap:6px;background:rgba(14,17,30,.88);border-radius:999px;padding:6px 8px;border:1px solid rgba(255,255,255,.18)}#emos button{font-size:26px;width:44px;height:44px}
 #spec{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(14,17,30,.82);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:600;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
@@ -132,7 +132,7 @@ input:focus{border-color:#ffb300}
     <div id="joy"><div id="joyk"></div></div>
     <div id="btns">
       <button id="bt-emo" aria-label="Emotes">😀</button>
-      <button id="bt-ab" aria-label="Habilidade"><span id="ab-l">PODER</span></button>
+      <button id="bt-ab" aria-label="Habilidade"><span id="ab-l">PODER</span><b id="ab-s"></b></button>
       <button id="bt-bomb" aria-label="Soltar bomba"></button>
     </div>
     <div id="emos" class="hide"></div>
@@ -141,6 +141,7 @@ input:focus{border-color:#ffb300}
 </div>
 <div id="flash"></div>
 <div id="banner" class="hide"></div>
+<div id="vig" style="position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(8,12,30,.38) 100%)"></div>
 <div id="netq" style="position:fixed;left:6px;bottom:3px;z-index:6;font-size:10px;opacity:.65;pointer-events:none;color:#c9d0e0"></div>
 <div id="recon" class="hide"><div class="panel"><h3>Reconectando…</h3><p>Sem sinal do anfitrião. Pode ser a internet de um dos dois ou ele saiu do navegador. A partida continua assim que o sinal voltar.</p></div></div>
 <div id="pause" class="hide"><div class="panel"><h3>JOGO PAUSADO</h3><p id="pz-who"></p><button id="b-resume" class="btn pri">Continuar</button></div></div>

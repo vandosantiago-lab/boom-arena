@@ -84,7 +84,7 @@ function lobbyBuild() {
   for (let i = 0; i < NS; i++) {
     const s = V.slots[i], h = i < size ? hs[i] : null;
     if (h) { s.k = 'h'; s.peer = h.peer; s.nm = h.nm; s.ch = h.ch; }
-    else if (i < size && Game.opt.bots > 0) { s.k = 'b'; s.peer = null; s.ch = free.length ? free[fi++ % free.length] : i; s.nm = 'Bot ' + CHARS[s.ch].name; }
+    else if (i < size && Game.opt.bots > 0) { s.k = 'b'; s.peer = null; s.ch = free.length ? free[fi++ % free.length] : i; s.nm = CHARS[s.ch].name; }
     else { s.k = '-'; s.peer = null; s.nm = ''; }
     if (h && h.tm && h.tm[0] > 0 && Game.tmSeen[h.peer] !== h.tm[0]) { Game.tmSeen[h.peer] = h.tm[0]; Game.tmMap['h:' + h.peer] = h.tm[1] & 1; }   // o jogador pediu para trocar de time
     { const tk = s.k === 'h' ? 'h:' + s.peer : 'b:' + i; s.tm = Game.tmMap[tk] != null ? Game.tmMap[tk] : i & 1; }
@@ -100,14 +100,14 @@ function rankUpdate() {
 function rankList() { return Object.values(Game.rank).sort((a, b) => b.mw - a.mw || b.rw - a.rw).slice(0, 8).map(r => [r.nm, r.ch, r.mw, r.rw, r.mp]); }
 function rankHtml() {
   const L = isSim() ? rankList() : (Net.rk || []); if (!L.length) return '';
-  return '<div class="rank"><span>Ranking da sala</span>' + L.map((r, i) => `<div><b>${i + 1}º</b>${avatar(clamp(r[1] | 0, 0, NCH - 1), 'transparent', 'sm')}<em>${esc(cleanName(r[0]))}</em><u>${r[2] | 0} ${(r[2] | 0) === 1 ? 'partida ganha' : 'partidas ganhas'} · ${r[3] | 0} rodadas</u></div>`).join('') + '</div>';
+  return '<div class="rank"><span>Ranking da sala</span>' + L.map((r, i) => `<div><b>${i + 1}º</b>${avatar(clamp(r[1] | 0, 0, NCH - 1), 'transparent', 'sm')}<em>${esc(cleanName(r[0]))}</em><u>${r[2] | 0} ${(r[2] | 0) === 1 ? 'partida ganha' : 'partidas ganhas'} · ${r[3] | 0} ${(r[3] | 0) === 1 ? 'rodada' : 'rodadas'}</u></div>`).join('') + '</div>';
 }
 
 // ---------- eventos do jogo ----------
 function distToMe(x, y) { const i = myIdx(); if (i < 0) return 99; const p = rpos(i); return Math.abs(p.x - x) + Math.abs(p.y - y); }
 function onBoom(f) { const d = distToMe(f.x, f.y); Au.play('boom', clamp(1.1 - d * 0.06, 0.35, 1)); if (d < 5 && Game.mode !== 'attract') Au.buzz(d < 2.5 ? 70 : 35); }
 function onPickup(i, type) { if (i === myIdx()) { Au.play('pick'); toast(PU_NAMES[type], 900); Au.buzz(20); } }
-function onDeath(i) { G.hs = 0.16; G.shake = Math.max(G.shake, 0.4); const fl = $('flash'); if (fl) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
+function onDeath(i) { G.hs = 0.16; G.shake = Math.max(G.shake, 0.4); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
 function emote(id) { Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
 
 function togglePause() { const i = myIdx(); if (i < 0) return; if (isSim()) simTogglePause(i); else { Net.q.push([++Net.qseq, 'z', 0, 0, 0]); if (Net.q.length > 5) Net.q.shift(); } }
@@ -152,7 +152,7 @@ UI.init = function () {
   tap('b-again', () => { if (isSim()) { clearWorld(); V.ph = 'lobby'; } });
   tap('b-exit', () => goHome());
   $('bt-bomb').innerHTML = `<img src="${G.icons[0]}" alt="">`;
-  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Suas próximas 2 bombas congelam em vez de explodir', 'Maldição por 10 segundos; passa para quem você encostar'][j]}</span></div>`).join('');
+  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Raro: sua próxima bomba é atômica, cruza a arena inteira e atravessa blocos', 'Raro: rouba os itens do adversário mais próximo', 'Maldição por 10 segundos; passa para quem você encostar'][j]}</span></div>`).join('');
   // controles
   const jz = $('joyzone'), joy = $('joy'), knob = $('joyk');
   const hasTouch = 'ontouchstart' in window, RS = [28, 21, 16], DS = [6, 5, 4];
@@ -219,15 +219,15 @@ UI.renderLobby = function () {
   const sig = JSON.stringify([Game.mode, Net.code, mi, opt, Game.ch, MD.ver, isSim() ? rankList() : Net.rk, V.slots.map(s => [s.k, s.nm, s.ch, s.peer, s.tm])]); if (sig === UI.sig.lobby) return; UI.sig.lobby = sig;
   $('lb-head').innerHTML = online ? `<div class="code"><small>CÓDIGO DA SALA</small><b>${esc(Net.code)}</b><button class="link" id="b-copy">Copiar código</button></div><canvas id="qr" width="132" height="132" class="hide"></canvas>` : `<div class="code"><small>MODO</small><b class="solo">Solo</b></div>`;
   $('lb-hint').textContent = online ? (HOSTED ? 'Os outros apontam a câmera do celular para o QR, ou abrem este mesmo link, tocam em "Entrar em sala" e digitam o código.' : 'Os outros jogadores abrem este mesmo jogo, tocam em "Entrar em sala" e digitam o código.') : 'Você contra os bots. Escolha o mapa e a dificuldade.';
-  $('lb-slots').innerHTML = V.slots.slice(0, size).map((s, i) => s.k === '-' ? `<div class="slot empty"><span class="dot" style="background:${colOf(i)}"></span><em>Vaga livre</em></div>` : `<div class="slot"><span class="dot" style="background:${colOf(i)}"></span>${avatar(s.ch, colOf(i))}<div><b>${esc(s.nm)}</b>${opt[6] | 0 ? `<button class="tmb" data-i="${i}" style="background:${TEAMCOL[s.tm]}" ${host || i === mi ? '' : 'disabled'}>${s.tm ? 'Azul' : 'Vermelho'}${host || i === mi ? ' ⇄' : ''}</button>` : `<i>${CHARS[s.ch].name} · ${CHARS[s.ch].tag}</i>`}</div>${i === mi ? '<u>Você</u>' : s.k === 'b' ? '<u>Bot</u>' : i === 0 ? '<u>Anfitrião</u>' : ''}</div>`).join('');
+  $('lb-slots').innerHTML = V.slots.slice(0, size).map((s, i) => s.k === '-' ? `<div class="slot empty"><span class="dot" style="background:${colOf(i)}"></span><em>Vaga livre</em></div>` : `<div class="slot"><span class="dot" style="background:${colOf(i)}"></span>${avatar(s.ch, colOf(i))}<div><b>${esc(s.nm)}</b>${opt[6] | 0 ? `<button class="tmb" data-i="${i}" style="background:${TEAMCOL[s.tm]}" ${host || i === mi ? '' : 'disabled'}>${s.tm ? 'Azul' : 'Vermelho'}${host || i === mi ? ' ⇄' : ''}</button>` : `<i>${CHARS[s.ch].tag}</i>`}</div>${i === mi ? '<u>Você</u>' : s.k === 'b' ? '<u>Bot</u>' : i === 0 ? '<u>Anfitrião</u>' : ''}</div>`).join('');
   $('lb-slots').classList.toggle('tms', !!(opt[6] | 0));
   const chips = (key, names, cur, first) => names.map((n, i) => `<button class="chip${i + first === cur ? ' sel' : ''}" data-k="${key}" data-v="${i + first}" ${host ? '' : 'disabled'}>${n}</button>`).join('');
   const vchips = (key, list, cur) => list.map(q => `<button class="chip${q[0] === cur ? ' sel' : ''}" data-k="${key}" data-v="${q[0]}" ${host ? '' : 'disabled'}>${q[1]}</button>`).join('');
   $('lb-opts').innerHTML = `<div class="srow"><span>Seu personagem · ${CHARS[Game.ch].name} · ${CHARS[Game.ch].tag}</span><div class="chips avs">${CHARS.map((c, i) => `<button class="chip av-chip${i === Game.ch ? ' sel' : ''}" data-k="ch" data-v="${i}">${avatar(i, i === Game.ch ? '#fff' : 'transparent', 'sm')}</button>`).join('')}</div></div>
    <div class="srow"><span>Jogadores</span><div class="chips seg">${chips('size', ['2', '3', '4', '5', '6'], size, 2)}</div></div>
-   <div class="srow"><span>Modo de jogo</span><div class="chips seg">${vchips('teams', [[0, 'Todos contra todos'], [1, 'Times (vermelho x azul)']], opt[6] | 0)}</div></div>
+   <div class="srow"><span>Modo de jogo</span><div class="chips seg">${vchips('teams', [[0, 'Todos contra todos'], [1, 'Times']], opt[6] | 0)}</div></div>
    <div class="srow"><span>Vingança dos eliminados</span><div class="chips seg">${vchips('rev', [[0, 'Desligada'], [1, 'Ligada']], opt[7] | 0)}</div></div>
-   <div class="srow"><span>Posição inicial</span><div class="chips seg">${vchips('shuf', [[0, 'Fixa'], [1, 'Embaralhada a cada rodada']], opt[5] | 0)}</div></div>
+   <div class="srow"><span>Posição inicial</span><div class="chips seg">${vchips('shuf', [[0, 'Fixa'], [1, 'Embaralhada']], opt[5] | 0)}</div></div>
    <div class="srow"><span>Tempo de cada rodada</span><div class="chips seg">${vchips('time', [[120, '2 min'], [180, '3 min'], [300, '5 min'], [480, '8 min']], opt[3] || 120)}</div></div>
    <div class="srow"><span>Rodadas · vence quem ganhar</span><div class="chips seg">${vchips('wins', [[1, '1'], [2, '2'], [3, '3'], [5, '5']], opt[4] || 2)}</div></div>
    <div class="srow"><span>Mapa</span><div class="chips">${chips('map', ['Sorteio', ...MAPS], opt[0], -1)}</div></div>
@@ -278,7 +278,7 @@ UI.tick = function (dt) {
   if (Game.mode !== 'attract' && (V.ph === 'count' || V.ph === 'play') && Mu.on && Au.on && !document.hidden && !V.pz) Mu.start(); else Mu.stop();
   if (Game.mode === 'attract') return;
   if (V.ph === 'lobby') return UI.renderLobby();
-  if (V.ph === 'count' && V.c !== UI.c) { UI.c = V.c; banner(String(V.c), 950, 'Rodada ' + V.rnd + ' · ' + MAPS[V.map]); Au.play('beep'); }
+  if (V.ph === 'count' && V.c !== UI.c) { UI.c = V.c; banner(String(V.c), 950, 'Rodada ' + V.rnd + ' · ' + MAPS[V.map]); $('banner').classList.add('cnt'); Au.play('beep'); } else if (V.ph !== 'count') $('banner').classList.remove('cnt');
   { const pz = V.pz && G.inGame; if (pz !== UI.pzWas) { UI.pzWas = pz; show('pause', pz); if (pz) { const w = V.slots[V.pzBy | 0]; $('pz-who').textContent = w && w.k === 'h' ? (V.pzBy === myIdx() ? 'Você pausou a partida.' : w.nm + ' pausou a partida.') : ''; } } }
   if (!G.inGame) return;
   const hurry = V.ph === 'play' && V.t <= SHRINK_AT; if (hurry && !UI.hurry) { banner('DEPRESSA!', 1400, 'A arena está fechando'); Au.play('alarm'); } UI.hurry = hurry;
@@ -296,13 +296,14 @@ UI.tick = function (dt) {
     if (st !== UI.sig.stats) { UI.sig.stats = st; const it = (t, v) => `<span><img src="${G.icons[t]}" alt="">${v}</span>`; $('stats').innerHTML = it(0, s.maxB) + it(1, s.range) + it(2, s.spd) + (s.shield ? it(3, '') : '') + (s.kick || CHARS[s.ch].k === 3 ? it(4, '') : '') + (s.pierce ? it(5, '') : '') + (s.glove ? it(6, '') : '') + (s.punch ? it(8, '') : '') + (s.ice ? it(9, s.ice) : '') + (s.curse ? it(7, '') : ''); }
     const remote = CHARS[s.ch].k === 0 && V.bombs.some(b => b.o === mi && b.type === 1), label = remote ? 'DETONAR' : CHARS[s.ch].btn;
     if (label !== UI.sig.ab) { UI.sig.ab = label; $('ab-l').textContent = label; $('bt-ab').style.setProperty('--c', CHARS[s.ch].col); $('bt-ab').classList.toggle('arm', remote); }
-    const p = clamp(s.cd / CHARS[s.ch].cd, 0, 1); $('bt-ab').style.setProperty('--p', (p * 100).toFixed(0) + '%'); $('bt-ab').classList.toggle('cool', p > 0.01 && !remote);
+    const p = clamp(s.cd / CHARS[s.ch].cd, 0, 1), pk = (p * 50) | 0, sec = s.cd > 0.05 && !remote ? String(Math.ceil(s.cd)) : ''; if (pk !== UI.sig.abp) { UI.sig.abp = pk; $('bt-ab').style.setProperty('--p', (p * 100).toFixed(0) + '%'); $('bt-ab').classList.toggle('cool', p > 0.01 && !remote); } if (sec !== UI.sig.abs) { UI.sig.abs = sec; $('ab-s').textContent = sec; }
+    if (s.cd <= 0.05 && UI.cdWas > 0.05) { const el = $('bt-ab'); el.classList.remove('rdy'); void el.offsetWidth; el.classList.add('rdy'); Au.buzz(15); }
     if (s.cd > 0.05 && UI.cdWas <= 0.05) Au.play('abil'); UI.cdWas = s.cd;
   }
 };
 
 function autoQuality(dt) {
-  if (Game.qLock || G.q === 0 || V.ph !== 'play' || document.hidden) { Game.fpsT = 0; Game.fpsN = 0; return; }
+  if (Game.qLock || G.q === 0 || V.ph !== 'play' || document.hidden || Game.mode === 'attract' || V.el < 2) { Game.fpsT = 0; Game.fpsN = 0; return; }
   Game.fpsT += dt; Game.fpsN++;
   if (Game.fpsT >= 3) { const fps = Game.fpsN / Game.fpsT; Game.fpsT = 0; Game.fpsN = 0; if (fps < 27) { setQuality(G.q - 1); if (Game.mode !== 'attract') toast('Gráficos ajustados para manter o jogo fluido.'); } }
 }
