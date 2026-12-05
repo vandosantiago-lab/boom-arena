@@ -1080,7 +1080,8 @@ function bombGet(ty) {
   if (!o) { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: ty === 5 ? 0.25 : 0.16, metalness: 0.35, emissive: [0, 0, 0x1a6a9a, 0x145a30, 0x4a0f5a, 0x6a9a00, 0][ty], emissiveIntensity: ty === 5 ? 1.4 : 1 }); if (ty === 3) { mat.transparent = true; mat.opacity = 0.5; } const g = new THREE.Mesh(bombGeo(ty), mat); scene.add(g); G.warm.push(g); o = { g, mat, ty }; }
   o.g.visible = true; o.sq = 1; o.fl = false; o.mv = false; return o;
 }
-function bombFree(o) { o.g.visible = false; G.bombPool[o.ty].push(o); }
+function bombFree(o) { if (o.ch) { charFree(o.ch); return; } o.g.visible = false; G.bombPool[o.ty].push(o); }
+function cloneGet(b) { const sl = V.slots[b.o] || V.slots[0], c = buildChar(sl.ch, b.o); if (c.ring) c.ring.visible = false; if (c.tag) c.tag.visible = false; scene.add(c.g); if (c.mixer) setAnim(c, 'Running_A', 0); return { g: c.g, ch: c, ty: 7, mat: null, sq: 1, fl: false, mv: false }; }   // clone-bomba: um boneco igual ao dono, correndo
 function puGet(ty) {
   if (!G.puMats) { G.puPool = []; G.puMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => { const tx = ctex(iconCanvas(i, 128, true)); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; return new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2 }); }); }
   let m = G.puPool.pop(); if (!m) { m = new THREE.Mesh(GEO.pu, G.puMats[ty]); m.rotation.order = 'YXZ'; scene.add(m); G.warm.push(m); } m.material = G.puMats[ty]; m.visible = true; return m;
@@ -1117,7 +1118,7 @@ function gfxSync(dt) {
   // bombas
   const seen = G.seen; seen.clear();
   for (const b of V.bombs) {
-    seen.add(b.id); let o = G.bombs.get(b.id); const hidden = b.type === 3 && !mineSeen(b.o); if (!o) { o = bombGet(b.type); o.x = b.fly ? b.fly.fx : b.x; o.y = b.fly ? b.fly.fy : b.y; o.born = t; G.bombs.set(b.id, o); if (!hidden) Au.play(b.fly ? 'whoosh' : 'place', 0.5); if (t - G.arenaT > 0.3) actOnce(chars[b.o], b.fly ? 'Throw' : b.sl >= 0 ? 'Unarmed_Melee_Attack_Kick' : 'Interact', 0.42); }
+    seen.add(b.id); let o = G.bombs.get(b.id); const hidden = b.type === 3 && !mineSeen(b.o); if (!o) { o = b.type === 7 ? cloneGet(b) : bombGet(b.type); o.x = b.fly ? b.fly.fx : b.x; o.y = b.fly ? b.fly.fy : b.y; o.born = t; G.bombs.set(b.id, o); if (!hidden) Au.play(b.fly ? 'whoosh' : 'place', 0.5); if (t - G.arenaT > 0.3) actOnce(chars[b.o], b.fly ? 'Throw' : b.sl >= 0 ? 'Unarmed_Melee_Attack_Kick' : 'Interact', 0.42); }
     if (b.fly && !o.fl && t - o.born > 0.1) actOnce(chars[b.o], 'Throw', 0.45); o.fl = !!b.fly;
     if (!b.fly) { const mv = Math.abs(b.x - o.x) + Math.abs(b.y - o.y) > 0.25; if (mv && !o.mv) Au.play('kick'); o.mv = mv; }
     let y = 0;
@@ -1126,7 +1127,8 @@ function gfxSync(dt) {
     // um herói em cima da bomba? ela encolhe para não esconder o boneco
     let on = 0; if (!b.fly) for (let i = 0; i < NS; i++) { const c = chars[i]; if (c && c.alive && Math.abs(c.x - o.x) < 0.62 && Math.abs(c.y - o.y) < 0.62) { on = 1; break; } } o.sq += ((on ? 0.62 : 1) - o.sq) * Math.min(1, dt * 12);
     const X = wx(o.x), Z = wz(o.y) + (1 - o.sq) * 0.75; o.g.position.set(X, y, Z); o.g.visible = !hidden;
-    const urg = b.type === 1 ? 6 : 6 + (FUSE - b.fuse) * 5, pop = Math.min(1, (t - o.born) * 9), pu = 1 + Math.sin(t * urg) * 0.13, sc = pop * pu * 1.02 * o.sq; o.g.scale.setScalar(sc);
+    const urg = b.type === 1 ? 6 : 6 + (FUSE - b.fuse) * 5, pop = Math.min(1, (t - o.born) * 9), pu = 1 + Math.sin(t * urg) * 0.13, sc = pop * pu * 1.02 * o.sq; o.g.scale.setScalar(o.ch ? 0.82 * pop : sc);
+    if (o.ch) { const mx = b.x - (o.lx == null ? b.x : o.lx), my = b.y - (o.ly == null ? b.y : o.ly); if (Math.abs(mx) + Math.abs(my) > 0.002) o.g.rotation.y = Math.atan2(mx, my); o.lx = b.x; o.ly = b.y; o.g.rotation.x = 0; if (o.ch.mixer) o.ch.mixer.update(dt * 1.5); o.g.visible = !(b.fuse < 1.2 && Math.sin(t * 38) > 0.25); }
     if (b.type === 0 || b.type === 6) { const hot = clamp(1 - b.fuse / FUSE, 0, 1), k = hot * hot * (0.5 + 0.5 * Math.sin(t * urg)); o.mat.emissive.setRGB(1.6 * k, 0.12 * k, 0.04 * k); }
     if (!hidden) { const R = b.type === 5 ? 0.44 : b.type === 4 ? 0.4 : 0.33, fl = b.type === 1 ? (Math.sin(t * 9) > 0 ? 0.42 : 0.12) : 0.26 + Math.random() * 0.16, q = BSPK[b.type] || BSPK[0]; qN(X, 0.022, Z, 1.25 * sc * (1 - y * 0.12), 0, 0, 0, 0.62 * Math.max(0.2, 1 - y * 0.3), 0, 0, 0); if (!b.fly) qA(X + 0.07 * sc, y + (0.57 + R) * sc, Z, fl * sc * 1.5, q[0], q[1], q[2], 1, 0, 0, 1); }
   }
@@ -1167,7 +1169,7 @@ function syncPlayers(dt, fdt, t) {
   const me = myIdx();
   for (let i = 0; i < NS; i++) {
     const s = V.slots[i], lab = UI.labs[i]; let c = G.chars[i];
-    if (c && CHARS[s.ch].k === 11) { if (s.al && s.cd > 0.3 && (c.cdW || 0) <= 0.05 && t - G.arenaT > 0.5) { for (let a = 0; a < 8; a++) fxDust(wx(c.x) + Math.cos(a * 0.785) * 1.1, wz(c.y) + Math.sin(a * 0.785) * 1.1); G.shake = Math.max(G.shake, 0.3); Au.play('thud', 1); actOnce(c, 'Jump_Full_Short', 0.5); } c.cdW = s.cd; }
+    if (c && CHARS[s.ch].k === 14) { if (s.al && s.cd > 0.3 && (c.cdW || 0) <= 0.05 && t - G.arenaT > 0.5) { for (let a = 0; a < 8; a++) fxDust(wx(c.x) + Math.cos(a * 0.785) * 1.1, wz(c.y) + Math.sin(a * 0.785) * 1.1); G.shake = Math.max(G.shake, 0.3); Au.play('thud', 1); actOnce(c, 'Jump_Full_Short', 0.5); } c.cdW = s.cd; }
     if (s.k === '-') { if (c) c.g.visible = false; if (lab) lab.style.display = 'none'; continue; }
     if (!c || c.ch !== s.ch || c.ver !== MD.ver || c.lo !== G.lo || c.tm !== (V.teams ? s.tm : -1)) { charFree(c); c = G.chars[i] = buildChar(s.ch, i); c.tm = V.teams ? s.tm : -1; lab.style.color = colOf(i); scene.add(c.g); c.g.visible = false; }
     const p = rpos(i); let ring = false, tag = false, gy = 0;
@@ -1184,7 +1186,7 @@ function syncPlayers(dt, fdt, t) {
       const tr = win ? 0 : [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.d & 3]; let dr = tr - c.rot; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.rot += dr * Math.min(1, dt * 16); if (s.stun) { c.rot += dt * 16; if (Math.random() < 0.3) pSpawn(0, wx(c.x) + Math.cos(t * 9) * 0.3, 1.5, wz(c.y) + Math.sin(t * 9) * 0.3, 0, 0.2, 0, 0.35, 0.09, 0.02, CP.stun); } c.g.rotation.y = c.rot;
       const dash = p.dash ? 1 : 0;
       _st.moving = p.m && (V.ph === 'play' || G.replay); _st.dash = dash; _st.win = win; _st.stun = s.stun; animChar(c, _st, fdt, t);
-      if (win) { c.rig.position.y = Math.abs(Math.sin(t * 6.5)) * 0.3; c.g.rotation.y = Math.sin(t * 3.2) * 1.2; if (Math.random() < 0.35) pSpawn(0, wx(c.x) + rnd(0.5), 1.9 + Math.random() * 0.5, wz(c.y) + rnd(0.5), rnd(1.2), 1.2 + Math.random(), rnd(1.2), 0.9, 0.09, 0.05, [CP.pink, CP.stun, CP.dash][(Math.random() * 3) | 0]); } else if (c.wasWin) c.rig.position.y = 0; c.wasWin = win;
+      if (win) { c.rig.position.y = Math.abs(Math.sin(t * 6.5)) * 0.3; c.g.rotation.y = Math.sin(t * 3.2) * 1.2; if (Math.random() < 0.35) pSpawn(0, wx(c.x) + rnd(0.5), 1.9 + Math.random() * 0.5, wz(c.y) + rnd(0.5), rnd(1.2), 1.2 + Math.random(), rnd(1.2), 0.9, 0.09, 0.05, [CP.pink, CP.stun, CP.dash][(Math.random() * 3) | 0]); } else if (c.wasWin) c.rig.position.y = 0; c.wasWin = win; { const sw = s.sw ? 1 : 0; if (sw || c.wasSw) c.g.scale.setScalar(sw ? 1.28 + Math.sin(t * 14) * 0.06 : 1); c.wasSw = sw; }
       if (dash && Math.random() < 0.7) pSpawn(0, wx(c.x) + rnd(0.15), 0.25, wz(c.y) + rnd(0.15), 0, 0.4, 0, 0.3, 0.16, 0.02, CP.dash);
       if (c.hadShield && !s.shield) { Au.play('clang'); actOnce(c, 'Block', 0.45); } c.hadShield = !!s.shield; c.shield.visible = !!s.shield; if (s.shield) c.shield.scale.setScalar((c.mixer ? 0.72 : 0.62) + Math.sin(t * 5) * 0.02);
       c.rig.visible = !(s.inv && !dash && Math.sin(t * 40) > 0.2); ring = tag = true;

@@ -34,7 +34,7 @@ function simStartRound() {
   const act = V.slots.filter(s => s.k !== '-'), sp = Sim.shuf ? [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5) : null; V.pz = false;
   for (const s of V.slots) {
     const q = SPAWNS[sp && s.k !== '-' ? sp[act.indexOf(s)] : s.i];
-    s.al = s.k !== '-' ? 1 : 0; s.x = q[0]; s.y = q[1]; s.d = 0; s.m = 0; s.glove = 0; s.stun = 0; s._stunT = 0; s.curse = 0; s.punch = 0; s.ice = 0; s.rev = 0; s._curT = 0; s._shT = 0; s._revT = 0; s._curX = 0; s.tsh = 0; s.rv = 0;
+    s.al = s.k !== '-' ? 1 : 0; s.x = q[0]; s.y = q[1]; s.d = 0; s.m = 0; s.glove = 0; s.stun = 0; s._stunT = 0; s.curse = 0; s.punch = 0; s.ice = 0; s.rev = 0; s.sw = 0; s._sw = null; s._curT = 0; s._shT = 0; s._revT = 0; s._curX = 0; s.tsh = 0; s.rv = 0;
     s.maxB = 1; s.range = 2; s.spd = 0; s.shield = 0; s.kick = 0; s.pierce = 0; s.inv = 0; s.cd = 0;
     s._cdT = 0; s._invT = 0; s.dashT = 0; s.tl = 0; s.lim = 0;
     s.bot = s.k === 'b' ? { t: Math.random() * 0.4, path: [], goal: -1 } : null;
@@ -107,7 +107,8 @@ function tickBombs(dt) {
       if (b.fly.p >= 1) { b.fly = null; { const hit = playerAtCell(b.x, b.y); if (hit && !b.rvb && Sim.time >= hit._invT) { hit._stunT = Sim.time + 0.9; hit.dashT = 0; hit.m = 0; if (b.type !== 1) b.fuse = Math.max(b.fuse, 2.1); } } if (V.grid[idx(b.x, b.y)] !== EMPTY || Sim.flameGrid[idx(b.x, b.y)] || bombAtCell(b.x, b.y, b)) b.fuse = 0; }
       else continue;
     }
-    if (b.sl >= 0) { if (!slideBomb(b, b.sl, b.slSpd, dt)) b.sl = -1; }
+    if (b.sl >= 0) { if (!slideBomb(b, b.sl, b.slSpd, dt)) { b.sl = -1; if (b.cl) b.fuse = Math.min(b.fuse, Math.max(0.12, 0.7 - (Sim.time - b.born))); } }
+    if (b.cl && b.fuse > 0.12) for (const o of V.slots) if (o.al && o.i !== b.o && Math.abs(o.x - b.x) < 0.75 && Math.abs(o.y - b.y) < 0.75) { b.fuse = 0.12; break; }
     else { const cd = V.tiles.convAt[idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1))]; if (cd >= 0) slideBomb(b, cd, 1.5, dt); }
     b.fuse -= dt;
     if (b.fuse > 0.08 && Sim.flameGrid[idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1))]) b.fuse = 0.08;
@@ -148,6 +149,11 @@ function findLanding(cx, cy, dir) {   // devolve [x, y, casas]; passando da bord
 }
 function flyFrom(L, dir) { return { fx: L[0] - DX[dir] * L[2], fy: L[1] - DY[dir] * L[2], p: 0 }; }   // origem "virtual": se deu a volta, a bomba entra voando pela borda oposta
 
+function spitBomb(s, dir) {   // cospe a bomba engolida: voa 4 casas (dando a volta se precisar) e explode logo ao cair
+  const cx = clamp(Math.round(s.x), 0, GW - 1), cy = clamp(Math.round(s.y), 0, GH - 1), q = s._sw || { range: 2, pierce: 0 }; s.sw = 0; s._sw = null; s._cdT = Sim.time + CHARS[s.ch].cd;
+  let L = null; for (let k = 4; k <= 4 + Math.max(GW, GH) && !L; k++) { const x = ((cx + DX[dir] * k) % GW + GW) % GW, y = ((cy + DY[dir] * k) % GH + GH) % GH; if (V.grid[idx(x, y)] === EMPTY && !bombAtCell(x, y)) L = [x, y, k]; } if (!L) L = findLanding(cx, cy, dir) || [cx, cy, 0];
+  const b = mkBomb(s.i, L[0], L[1], 6, 0.75); b.range = q.range; b.pierce = q.pierce; if (L[2]) b.fly = flyFrom(L, dir);
+}
 function beamCells(cx, cy, dir, apply) {   // até 6 casas; para em pilar e no primeiro bloco (que quebra)
   const cells = []; for (let k = 1; k <= 6; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y)) break; const c = idx(x, y), g = V.grid[c]; if (g === PILLAR || g === SOLID || g === BURN) break; cells.push([x, y]); if (g === BLOCK) { if (apply) burnBlock(c); break; } if (apply) { for (const o of V.bombs) if (!o.fly && Math.round(o.x) === x && Math.round(o.y) === y && o.fuse > 0.08) o.fuse = 0.08; for (let q = V.pus.length - 1; q >= 0; q--) if (V.pus[q].x === x && V.pus[q].y === y && !(V.pus[q].fresh > 0)) V.pus.splice(q, 1); } }
   return cells;
@@ -164,7 +170,12 @@ function reqAbility(i, type, cx, cy, dir) {
     if (Sim.time < s._cdT || V.grid[idx(cx, cy)] !== EMPTY || bombAtCell(cx, cy)) return false;
     mkBomb(i, cx, cy, 1, 7); return true;
   }
+  if (ch === 16 && s.sw) { spitBomb(s, dir); return true; }
   if (Sim.time < s._cdT) return false;
+  if (ch === 16) {   // engole a bomba à frente ou embaixo
+    const b = bombAtCell(cx + DX[dir], cy + DY[dir]) || bombAtCell(cx, cy); if (!b || b.fly) return false;
+    V.bombs.splice(V.bombs.indexOf(b), 1); s.sw = 1; s._sw = { range: Math.max(b.range, 2), pierce: b.pierce }; s._swT = Sim.time + 4; return true;
+  }
   if (ch === 1) {
     if (ownBombs(i) >= s.maxB) return false;
     const L = findLanding(cx, cy, dir); if (!L) return false;
@@ -203,6 +214,15 @@ function reqAbility(i, type, cx, cy, dir) {
     V.flames.push({ id: Sim.nextId++, x: cells[0][0], y: cells[0][1], cells, ttl: 0.65, ice: 3, o: i }); Sim.beams.push({ t: Sim.time + 0.65, o: i, cx, cy, dir });
     s._cdT = Sim.time + cd; return true;
   }
+  if (ch === 14) {   // terremoto: quebra os blocos em volta e atordoa quem está colado
+    for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) { const x = cx + ex, y = cy + ey; if (inb(x, y) && V.grid[idx(x, y)] === BLOCK) burnBlock(idx(x, y)); }
+    for (const o of V.slots) if (o.al && o.i !== i && teamOf(o.i) !== teamOf(i) && Sim.time >= o._invT && Math.abs(o.x - s.x) <= 1.6 && Math.abs(o.y - s.y) <= 1.6) { o._stunT = Sim.time + 1.4; o.dashT = 0; o.m = 0; }
+    s._cdT = Sim.time + cd; return true;
+  }
+  if (ch === 15) {   // clone-bomba: corre reto e explode ao bater
+    const ax = cx + DX[dir], ay = cy + DY[dir]; if (solidCell(ax, ay) || bombAtCell(ax, ay) || playerAtCell(ax, ay) || V.bombs.some(b => b.o === i && b.type === 7)) return false;
+    const b = mkBomb(i, ax, ay, 7, 3.2); b.born = Sim.time; b.range = Math.max(2, s.range); b.sl = dir; b.slSpd = 4.6; b.cl = 1; s._cdT = Sim.time + cd; return true;
+  }
   if (ch === 13) {   // bombardeio: três bombas extras caem 2, 3 e 4 casas à frente
     let n = 0; for (let k = 2; k <= 4; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y) || V.grid[idx(x, y)] !== EMPTY || bombAtCell(x, y)) continue; const b = mkBomb(i, x, y, 6, FUSE * 0.85 + n * 0.12); b.fly = { fx: cx, fy: cy, p: 0 }; n++; }
     if (!n) return false; s._cdT = Sim.time + cd; return true;
@@ -232,7 +252,7 @@ function applyPU(s, t) {
     if (o) { if (o.maxB > 1) { o.maxB--; s.maxB = Math.min(6, s.maxB + 1); } if (o.range > 2) { o.range--; s.range = Math.min(7, s.range + 1); } if (o.spd > 0) { o.spd--; s.spd = Math.min(6, s.spd + 1); } for (const f of ['kick', 'pierce', 'glove', 'punch', 'ice']) if (o[f]) { o[f] = 0; s[f] = 1; } if (o.shield && !o.tsh) { o.shield = 0; s.shield = 1; s.tsh = 0; } }
   }
 }
-function killSlot(s, by) { by = by == null ? -1 : by; V.feed.push({ id: Sim.nextId++, k: by, v: s.i }); if (V.feed.length > 6) V.feed.shift(); if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) V.slots[by].kl = (V.slots[by].kl | 0) + 1; s.al = 0; s.m = 0; s.dashT = 0; s.curse = 0; s.stun = 0; V.ld = [s.x, s.y]; if (V.revOn && s.k === 'h' && s.i === 0 && typeof Game !== 'undefined' && Game.mode !== 'client') { perimStart(s); s.rv = 1; } s._revT = Sim.time + 1.5; }
+function killSlot(s, by) { by = by == null ? -1 : by; s.sw = 0; s._sw = null; V.feed.push({ id: Sim.nextId++, k: by, v: s.i }); if (V.feed.length > 6) V.feed.shift(); if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) V.slots[by].kl = (V.slots[by].kl | 0) + 1; s.al = 0; s.m = 0; s.dashT = 0; s.curse = 0; s.stun = 0; V.ld = [s.x, s.y]; if (V.revOn && s.k === 'h' && s.i === 0 && typeof Game !== 'undefined' && Game.mode !== 'client') { perimStart(s); s.rv = 1; } s._revT = Sim.time + 1.5; }
 
 function endRound(w) {
   V.win = w ? w.i : -1;
@@ -282,6 +302,7 @@ function simTick(dt) {
         if (Sim.time > s._curX) for (const o of V.slots) if (o !== s && o.al && !o.curse && Sim.time > o._curX && Math.round(o.x) === cx && Math.round(o.y) === cy) { o.curse = s.curse; o._curT = s._curT; o._curX = Sim.time + 1.5; s.curse = 0; s._curX = Sim.time + 1.5; break; } }
     }
     if (s.tsh && Sim.time > s._shT) { s.tsh = 0; s.shield = 0; }
+    if (s.sw && Sim.time > s._swT) spitBomb(s, s.d);
     for (let k = V.pus.length - 1; k >= 0; k--) { const p = V.pus[k]; if (p.x === cx && p.y === cy) { applyPU(s, p.type); V.pus.splice(k, 1); } }
     if (V.grid[c] === SOLID) { killSlot(s); continue; }
     const lethal = Sim.flameGrid[c] || (V.tiles.spkAt[c] && spikeState(cx, cy, V.el) === 2);
@@ -387,6 +408,8 @@ function botPlan(s) {
   if (skill && s.cd <= 0 && (V.diff > 0 || Math.random() < 0.12)) {   // no fácil os bots quase não usam o poder para atacar
     if (CHARS[s.ch].k === 8 && !Sim.BG[c0] && enemies.some(e => Math.abs(e.x - s.x) + Math.abs(e.y - s.y) <= 2.2)) { if (reqAbility(me, 'a', cx, cy, s.d)) { b.t = 0; return; } }
     if (CHARS[s.ch].k === 12) for (let d = 0; d < 4; d++) for (let k = 1; k <= 9; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (solidCell(x, y)) break; const e = playerAtCell(x, y); if (e && e.i !== me) { if (teamOf(e.i) !== teamOf(me) && Sim.time >= e._invT) { s.d = d; if (reqAbility(me, 'a', cx, cy, d)) return; } break; } }
+    if (CHARS[s.ch].k === 14) { let nb = 0; for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) if (inb(cx + ex, cy + ey) && V.grid[idx(cx + ex, cy + ey)] === BLOCK) nb++; if (nb >= 3 || enemies.some(e => Math.abs(e.x - s.x) <= 1.5 && Math.abs(e.y - s.y) <= 1.5)) { if (reqAbility(me, 'a', cx, cy, s.d)) return; } }
+    if (CHARS[s.ch].k === 15) for (let d = 0; d < 4; d++) for (let k = 1; k <= 7; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (solidCell(x, y) || bombAtCell(x, y)) break; const e = playerAtCell(x, y); if (e && e.i !== me) { if (k >= 2 && teamOf(e.i) !== teamOf(me)) { s.d = d; if (reqAbility(me, 'a', cx, cy, d)) return; } break; } }
     if (CHARS[s.ch].k === 13) for (let d = 0; d < 4; d++) for (let k = 2; k <= 4; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (!inb(x, y) || V.grid[idx(x, y)] === PILLAR || V.grid[idx(x, y)] === SOLID) break; const e = playerAtCell(x, y); if (e && e.i !== me && teamOf(e.i) !== teamOf(me)) { s.d = d; if (reqAbility(me, 'a', cx, cy, d)) { b.t = 0; return; } } }
     if (CHARS[s.ch].k === 1 && ownBombs(me) < s.maxB) for (let d = 0; d < 4; d++) for (let k = 2; k <= 5; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (playerAtCell(x, y) && playerAtCell(x, y).i !== me && teamOf(playerAtCell(x, y).i) !== teamOf(me)) { s.d = d; if (reqAbility(me, 'a', cx, cy, d)) return; } }
     if (CHARS[s.ch].k === 3) for (let d = 0; d < 4; d++) { for (let k = 1; k <= 7; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (solidCell(x, y) || Sim.BG[idx(x, y)]) break; const e = playerAtCell(x, y); if (e && e.i !== me && k >= 3) { s.d = d; if (reqAbility(me, 'a', cx, cy, d)) return; } } }

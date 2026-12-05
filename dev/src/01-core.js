@@ -22,9 +22,9 @@ const CHARS = [
   { name: 'Prisma', tag: 'Raio', desc: 'Carrega por um instante e dispara um raio até 6 casas à frente: elimina quem ficar na linha e quebra o primeiro bloco.', btn: 'RAIO', col: '#ff4fd8', cd: 12, k: 12 },
   { name: 'Ás', tag: 'Bombardeio', desc: 'Lança três bombas de uma vez, que caem duas, três e quatro casas à frente.', btn: 'BOMBAS', col: '#d08a3c', cd: 9, k: 13 },
   { name: 'Relâmpago', tag: 'Raio', desc: 'Carrega por um instante e dispara um raio até 6 casas à frente: elimina quem ficar na linha e quebra o primeiro bloco.', btn: 'RAIO', col: '#2b3350', cd: 12, k: 12, fam: 1 },
-  { name: 'Aurora', tag: 'Escudo', desc: 'Ergue um escudo por 3 segundos que aguenta uma explosão.', btn: 'ESCUDO', col: '#d9281e', cd: 9, k: 5, fam: 1 },
-  { name: 'Meteoro', tag: 'Bombardeio', desc: 'Lança três bombas de uma vez, que caem duas, três e quatro casas à frente.', btn: 'BOMBAS', col: '#e6dcc6', cd: 9, k: 13, fam: 1 },
-  { name: 'Vupt', tag: 'Teleporte', desc: 'Some e reaparece até três casas à frente, atravessando blocos.', btn: 'SUMIR', col: '#8fa3c4', cd: 7.5, k: 6, fam: 1 },
+  { name: 'Aurora', tag: 'Engolir bomba', desc: 'Engole a bomba à frente (ou embaixo de você) e, no segundo toque, cospe longe. Se demorar 4 s, cospe sozinha.', btn: 'ENGOLIR', col: '#d9281e', cd: 5, k: 16, fam: 1 },
+  { name: 'Meteoro', tag: 'Terremoto', desc: 'Pisa forte: quebra todos os blocos em volta e deixa tontos os adversários colados.', btn: 'TREMOR', col: '#e6dcc6', cd: 9, k: 14, fam: 1 },
+  { name: 'Vupt', tag: 'Clone-bomba', desc: 'Solta um clone que corre em linha reta e explode ao encostar em alguém ou num obstáculo.', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
 ];
 const NCH = CHARS.length;
 const SLOTCOL = ['#ff4d4d', '#3db8ff', '#ffd23d', '#5dea8c', '#c77dff', '#ff9f43'];
@@ -66,7 +66,7 @@ const SPIRAL = spiralOrder();
 
 // Estado do mundo (o anfitrião escreve direto; convidados preenchem a partir do snapshot)
 const V = { ph: 'idle', rnd: 0, epoch: 0, map: 0, t: ROUND_T, el: 0, c: 0, grid: new Uint8Array(N), slots: [], bombs: [], flames: [], pus: [], feed: [], tiles: mapTiles(0), ld: null, wn: WINS, pz: false, teams: false, revOn: false, win: -1, mwin: -1, sh: 0, diff: 1 };
-function mkSlot(i) { return { i, tm: i & 1, pq: 0, px: 0, py: 0, kl: 0, k: '-', peer: null, nm: '', ch: i, w: 0, al: 0, x: SPAWNS[i][0], y: SPAWNS[i][1], d: 0, m: 0, maxB: 1, range: 2, spd: 0, shield: 0, kick: 0, pierce: 0, inv: 0, cd: 0, glove: 0, stun: 0, away: 0, _stunT: 0, curse: 0, punch: 0, ice: 0, rev: 0, _curT: 0, _shT: 0, _revT: 0, _curX: 0, tsh: 0, e: [0, 0], dashT: 0, dashDir: 0, tl: 0, lim: 0, _cdT: 0, _invT: 0, _lastQ: 0, _eSeq: 0, bot: null }; }
+function mkSlot(i) { return { i, tm: i & 1, pq: 0, px: 0, py: 0, kl: 0, sw: 0, k: '-', peer: null, nm: '', ch: i, w: 0, al: 0, x: SPAWNS[i][0], y: SPAWNS[i][1], d: 0, m: 0, maxB: 1, range: 2, spd: 0, shield: 0, kick: 0, pierce: 0, inv: 0, cd: 0, glove: 0, stun: 0, away: 0, _stunT: 0, curse: 0, punch: 0, ice: 0, rev: 0, _curT: 0, _shT: 0, _revT: 0, _curX: 0, tsh: 0, e: [0, 0], dashT: 0, dashDir: 0, tl: 0, lim: 0, _cdT: 0, _invT: 0, _lastQ: 0, _eSeq: 0, bot: null }; }
 V.slots = [0, 1, 2, 3, 4, 5].map(mkSlot);
 
 function bombAtCell(x, y, except) { for (const b of V.bombs) if (b !== except && !b.fly && Math.round(b.x) === x && Math.round(b.y) === y) return b; return null; }

@@ -432,7 +432,7 @@ UI.tick = function (dt) {
     const ck = CHARS[s.ch], kick = s.kick || ck.k === 3 ? 1 : 0;
     const sh = s.maxB + s.range * 32 + s.spd * 1024 + (s.shield ? 32768 : 0) + kick * 65536 + (s.pierce ? 131072 : 0) + (s.glove ? 262144 : 0) + (s.punch ? 524288 : 0) + (s.curse ? 1048576 : 0) + (s.ice | 0) * 2097152;
     if (sh !== S.sth || S.stats === '') { S.sth = sh; S.stats = '1'; const it = (t, v) => `<span${v === '' ? ' class="f"' : ''}><img src="${G.icons[t]}" alt="">${v}</span>`; $('stats').innerHTML = it(0, s.maxB) + it(1, s.range) + (s.spd ? it(2, s.spd) : '') + (s.shield ? it(3, '') : '') + (kick ? it(4, '') : '') + (s.pierce ? it(5, '') : '') + (s.glove ? it(6, '') : '') + (s.punch ? it(8, '') : '') + (s.ice ? it(9, s.ice) : '') + (s.curse ? it(7, '') : ''); }
-    const remote = ck.k === 0 && hasRemote(mi), label = remote ? 'DETONAR' : ck.btn;
+    const remote = (ck.k === 0 && hasRemote(mi)) || (ck.k === 16 && s.sw), label = remote ? (ck.k === 16 ? 'CUSPIR' : 'DETONAR') : ck.btn;
     if (label !== S.ab || s.ch !== S.abch) { S.ab = label; S.abch = s.ch; $('ab-l').textContent = label; $('ab-i').innerHTML = abIcon(ck.k); $('bt-ab').style.setProperty('--c', ck.col); $('bt-ab').classList.toggle('arm', remote); S.abp = -1; }
     UI.abT = (UI.abT || 0) - dt;
     if (UI.abT <= 0 || S.abp === -1) { UI.abT = 0.1; const p = clamp(s.cd / ck.cd, 0, 1), pk = Math.round(p * 100) + (remote ? 1000 : 0); if (pk !== S.abp) { S.abp = pk; $('bt-ab').style.setProperty('--p', Math.round(p * 100) + '%'); $('bt-ab').classList.toggle('cool', p > 0.01 && !remote); } }
