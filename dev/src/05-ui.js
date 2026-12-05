@@ -7,6 +7,33 @@ const show = (id, on) => $(id).classList.toggle('hide', !on);
 
 const isSim = () => Game.mode !== 'client';
 function myIdx() { if (Game.mode === 'attract') return -1; if (Game.mode === 'client') return Net.myI; return V.slots[0].k === 'h' ? 0 : -1; }
+// ---------- replay em câmera lenta da jogada final ----------
+// Grava ~2 s do que está na tela; no fim da rodada troca o estado visível pelos quadros gravados só enquanto desenha.
+const Replay = {
+  buf: [], fr: null, on: false, pt: 0, t0: 0, t1: 0, sv: null, n: 0, after: null,
+  rec() {
+    if ((this.n++ & 1) || Game.mode === 'attract') return;
+    this.buf.push({ t: G.time, grid: V.grid.slice(), sl: V.slots.map((s, i) => { const p = rpos(i); return [s.al, p.x, p.y, p.d, p.m, s.stun, s.inv, s.shield, p.dash ? 1 : 0]; }), b: V.bombs.map(b => Object.assign({}, b, { fly: b.fly ? Object.assign({}, b.fly) : null })), f: V.flames.map(f => Object.assign({}, f)), p: V.pus.map(q => Object.assign({}, q)) });
+    while (this.buf.length && G.time - this.buf[0].t > 2.3) this.buf.shift();
+  },
+  start() {
+    const B = this.buf; this.buf = []; if (B.length < 6 || Game.mode === 'attract' || V.win < 0 && !V.ld) return false;
+    this.fr = B; this.t1 = B[B.length - 1].t; this.t0 = Math.max(B[0].t, this.t1 - 1.6); this.pt = this.t0; this.on = true; G.replay = true; G.replayP = 0; document.body.classList.add('rp'); return true;
+  },
+  stop() { if (!this.on) return; this.on = false; this.fr = null; G.replay = false; document.body.classList.remove('rp'); const a = this.after; this.after = null; if (a) a(); },
+  step(dt) { if (!this.on) return; if (V.ph !== 'rend') { this.after = null; this.stop(); return; } this.pt += dt * 0.4; G.replayP = clamp((this.pt - this.t0) / Math.max(0.01, this.t1 - this.t0), 0, 1); if (this.pt >= this.t1) this.stop(); },
+  apply() {
+    if (!this.on) return; const F = this.fr; let k = 0; while (k < F.length - 1 && F[k + 1].t <= this.pt) k++; const f = F[k], me = Game.mode === 'client' ? Game.me : null;
+    this.sv = { grid: V.grid.slice(), sl: V.slots.map(s => [s.al, s.x, s.y, s.d, s.m, s.stun, s.inv, s.shield, s.dash]), b: V.bombs, f: V.flames, p: V.pus, me: me ? [me.x, me.y, me.d, me.m, me.dashT] : null };
+    V.grid.set(f.grid); V.bombs = f.b; V.flames = f.f; V.pus = f.p;
+    for (let i = 0; i < V.slots.length; i++) { const s = V.slots[i], a = f.sl[i]; if (!a) continue; s.al = a[0]; s.x = a[1]; s.y = a[2]; s.d = a[3]; s.m = a[4]; s.stun = a[5]; s.inv = a[6]; s.shield = a[7]; s.dash = a[8]; if (me && i === Net.myI) { me.x = a[1]; me.y = a[2]; me.d = a[3]; me.m = a[4]; me.dashT = a[8] ? 0.1 : 0; } }
+  },
+  restore() {
+    const v = this.sv; if (!v) return; this.sv = null; V.grid.set(v.grid); V.bombs = v.b; V.flames = v.f; V.pus = v.p;
+    for (let i = 0; i < V.slots.length; i++) { const s = V.slots[i], a = v.sl[i]; s.al = a[0]; s.x = a[1]; s.y = a[2]; s.d = a[3]; s.m = a[4]; s.stun = a[5]; s.inv = a[6]; s.shield = a[7]; s.dash = a[8]; }
+    if (v.me) { const m = Game.me; m.x = v.me[0]; m.y = v.me[1]; m.d = v.me[2]; m.m = v.me[3]; m.dashT = v.me[4]; }
+  },
+};
 function rpos(i) { if (Game.mode === 'client' && i === Net.myI) { const m = Game.me; m.dash = m.dashT > 0 ? 1 : 0; return m; } return V.slots[i]; }
 
 function request(type, cx, cy, dir) {
@@ -108,7 +135,7 @@ function distToMe(x, y) { const i = myIdx(); if (i < 0) return 99; const p = rpo
 function onBoom(f) { const d = distToMe(f.x, f.y), bt = f.bt | 0, at = bt === 5; Au.play(bt === 1 ? 'boomR' : bt === 3 ? 'boomM' : at ? 'boomA' : bt === 6 ? 'boomS' : 'boom', at ? 1 : clamp(1.1 - d * 0.06, 0.35, 1)); if (at) G.shake = Math.max(G.shake, 0.9); if ((d < 5 || at) && Game.mode !== 'attract') Au.buzz(at ? [90, 40, 160] : d < 2.5 ? 70 : 35); }
 function onPickup(i, type) { if (i === myIdx()) { Au.play('pick'); toast(PU_NAMES[type], 900); Au.buzz(20); } }
 function onDeath(i) { G.hs = 0.16; G.shake = Math.max(G.shake, 0.4); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
-function evilSet(on) { Game.evilT = on ? performance.now() + 9000 : 0; const b = $('bt-emo'); if (b) { b.textContent = on ? '😈' : '😀'; b.classList.toggle('evil', !!on); } }
+function evilSet(on) { Game.evilT = on ? performance.now() + 5000 : 0; const b = $('bt-emo'); if (b) { b.textContent = on ? '😈' : '😀'; b.classList.toggle('evil', !!on); } }
 function emote(id) { if (id === 4) { if (!(Game.evilT > performance.now())) return; evilSet(false); if (!isSim()) Au.play('evil'); } else Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
 
 function togglePause() { const i = myIdx(); if (i < 0) return; if (isSim()) simTogglePause(i); else { Net.q.push([++Net.qseq, 'z', 0, 0, 0]); if (Net.q.length > 5) Net.q.shift(); } }
@@ -365,7 +392,8 @@ UI.onPhase = function () {
   if (ph === 'rend') {
     const w = V.win >= 0 ? V.slots[V.win] : null, mi = myIdx(), mine = w && (w.i === mi || (V.teams && mi >= 0 && teamOf(mi) === teamOf(w.i))), col = w ? colOf(w.i) : '#9ba5bf';
     const title = w ? (V.teams ? TEAMNAME[w.tm] + ' venceu a rodada!' : w.i === mi ? 'Você venceu a rodada!' : w.nm + ' venceu a rodada!') : 'Empate!';
-    bannerSet(`<div class="rcard" style="--c:${col}"><div class="rc-h">${w ? avatar(w.ch, col) : ''}<div><small>Rodada ${V.rnd}${V.teams || !w ? '' : ' · ' + CHARS[w.ch].name}</small><b>${esc(title)}</b></div></div><div class="rc-s">${V.slots.filter(q => q.k !== '-').map(q => `<span class="${w && (q === w || (V.teams && teamOf(q.i) === teamOf(w.i))) ? 'w' : ''}">${avatar(q.ch, colOf(q.i))}${pips(q.w, V.wn)}</span>`).join('')}</div></div>`, 3900, 'rc');
+    const showCard = () => { if (V.ph !== 'rend') return; bannerSet(`<div class="rcard" style="--c:${col}"><div class="rc-h">${w ? avatar(w.ch, col) : ''}<div><small>Rodada ${V.rnd}${V.teams || !w ? '' : ' · ' + CHARS[w.ch].name}</small><b>${esc(title)}</b></div></div><div class="rc-s">${V.slots.filter(q => q.k !== '-').map(q => `<span class="${w && (q === w || (V.teams && teamOf(q.i) === teamOf(w.i))) ? 'w' : ''}">${avatar(q.ch, colOf(q.i))}${pips(q.w, V.wn)}</span>`).join('')}</div></div>`, 2900, 'rc'); };
+    if (Replay.start()) { Replay.after = showCard; show('banner', false); } else showCard();
     Au.play(mine ? 'win' : 'lose'); UI.obEnd();
   }
   if (ph === 'mend') { UI.renderEnd(); Au.play(V.mwin === myIdx() ? 'win' : 'lose'); }
@@ -442,8 +470,9 @@ function frame(now) {
   const real = Math.min(0.14, Math.max(0.001, (now - lastT) / 1000)); lastT = now; G.time += real;
   try {
     const t0 = performance.now(), n = Math.ceil(real / 0.035); for (let i = 0; i < n; i++) step(real / n);
-    G.fx = (V.ph === 'rend' && UI.phT < 1.5 && Game.mode !== 'attract') ? 0.3 : 1; if (G.hs > 0) { G.hs -= real; G.fx = Math.min(G.fx, 0.12); }
-    const t1 = performance.now(); gfxSync(real); camUpdate(real); autoQuality(real); const t2 = performance.now(); gfxRender();
+    if (V.ph === 'play' && !V.pz) Replay.rec(); else if (V.ph !== 'rend') Replay.buf.length = 0; Replay.step(real);
+    G.fx = Replay.on ? 0.4 : 1; if (G.hs > 0 && !Replay.on) { G.hs -= real; G.fx = Math.min(G.fx, 0.12); }
+    const t1 = performance.now(); Replay.apply(); try { gfxSync(real); camUpdate(real); } finally { Replay.restore(); } autoQuality(real); const t2 = performance.now(); gfxRender();
     const pf = G.prof; pf[0] += t1 - t0; pf[1] += t2 - t1; pf[2] += performance.now() - t2; pf[3]++;
   } catch (e) { if (!window.__boomErr) { window.__boomErr = String(e && e.stack || e); console.error(e); } }
 }

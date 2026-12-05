@@ -238,7 +238,7 @@ function endRound(w) {
   V.win = w ? w.i : -1;
   if (w) { for (const o of V.slots) if (o.k !== '-' && o !== w && V.teams && teamOf(o.i) === teamOf(w.i)) o.w++; w.w++; if (w.w >= V.wn) V.mwin = w.i; }
   if (V.mwin < 0 && V.rnd >= V.wn * 4) { const o = V.slots.filter(s => s.k !== '-').sort((a, b) => b.w - a.w); const o2 = V.teams ? o.find(q => teamOf(q.i) !== teamOf(o[0].i)) : o[1]; V.mwin = (o2 && o[0].w === o2.w) ? -2 : o[0].i; }
-  V.ph = 'rend'; Sim.phT = 4.2;
+  V.ph = 'rend'; Sim.phT = 6.6;
 }
 
 function simTogglePause(i) { if (V.ph !== 'play' && V.ph !== 'count') return; const n = performance.now(); if (n - (Sim.pzAt || 0) < 400) return; Sim.pzAt = n; V.pz = !V.pz; V.pzBy = i; }
