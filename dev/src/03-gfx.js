@@ -377,6 +377,11 @@ const LOOKS = [
   { base: 1, body: 0x3ddc84, arm: 0x1f9a58, leg: 0x1f9a58, mask: 'cowl', mc: 0x1f9a58, eye: 'gog', vc: 0xfff06a, top: 'crest', tc: 0xb6ff5a, emb: 'swirl', ec: 0xfff06a },  // Camaleoa
   { base: 1, body: 0xf2f4ff, arm: 0xff4fd8, leg: 0x35c8ff, mask: 'cowl', mc: 0xf2f4ff, eye: 'visor', vc: 0xff4fd8, top: 'halo', tc: 0x5ff2ff, emb: 'prism', ec: 0xffe14a },   // Prisma
   { base: 2, body: 0x8a5a2c, arm: 0x8a5a2c, leg: 0x4a5a3a, cape: 0xd9281e, mask: 'cowl', mc: 0x5a3a1c, eye: 'gog', vc: 0xbfe9ff, emb: 'wings', ec: 0xffd23d, sc: 1.02 },     // Ás
+  // família: bonecos inspirados nas fotos (cabelo, barba, roupa e porte)
+  { base: 3, body: 0x1c1f2a, arm: 0xb5794f, leg: 0x2a3550, skin: 0xc89f86, hair: 'afro', hc: 0x17120f, sc: 1.04 },                              // Paizão
+  { base: 2, body: 0xd9281e, arm: 0xe2b08a, leg: 0x2a3550, skin: 0xfff4ea, hair: 'long', hc: 0x8f7446, hc2: 0xd2b77c, sc: 0.98 },             // Mamãe
+  { base: 0, body: 0xe6dcc6, arm: 0xe6dcc6, leg: 0xa5682a, skin: 0xd8b6a2, hair: 'short', hc: 0x1d1612, sc: 0.93 },                           // Mano
+  { base: 0, body: 0x9db0cf, arm: 0x9db0cf, leg: 0x15171c, skin: 0xd8b6a2, hair: 'curly', hc: 0x1a1410, sc: 0.88 },                           // Maninho
 ];
 const HMAT = new Map();
 function heroMat(c, o) { const k = c + JSON.stringify(o || 0); let m = HMAT.get(k); if (!m) { m = o && o.glow ? new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.5), toneMapped: false, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.62, metalness: 0.04 }, o || {})); HMAT.set(k, m); } return m; }
@@ -396,6 +401,14 @@ function dressHero(m, L) {
     o.visible = false;
   });
   const hd = new THREE.Group();
+  if (L.skin != null) m.traverse(o => { if (o.isSkinnedMesh && /Head$/.test(o.name)) { o.material = o.material.clone(); o.material.color.set(L.skin); } });
+  if (L.hair) {   // cabelo feito por cima da cabeça base
+    const H = heroMat(L.hc, { roughness: 0.95 }), HD = heroMat(L.hc, { roughness: 0.95, side: THREE.DoubleSide }), ball = (x, y, z, r, mt) => hd.add(mesh(GEO.sphLo, mt || H, x, HY + y, z, r, r, r));
+    hd.add(mesh(sph(HR * 1.24, 0, Math.PI * 2, 0, L.hair === 'long' ? 1.24 : 1.13), HD, 0, HY + 0.03, 0, 1, 1.14, 1)); hd.add(mesh(sph(HR * 1.24, F + 1.7, Math.PI * 2 - 3.4, 1.05, 0.7), HD, 0, HY + 0.03, 0));
+    if (L.hair === 'curly') { const r = mulberry(7); for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2, t = 0.1 + r() * 0.72; if (Math.sin(a) > 0.2 && t > 0.5) continue; ball(Math.cos(a) * Math.sin(t) * HR * 1.24, Math.cos(t) * HR * 1.24 + 0.03, Math.sin(a) * Math.sin(t) * HR * 1.24, 0.1 + r() * 0.04); } }
+    if (L.hair === 'afro') { const r = mulberry(11); for (let i = 0; i < 34; i++) { const a = r() * Math.PI * 2, t = r() * 0.95, R = HR * (1.16 + r() * 0.12); ball(Math.cos(a) * Math.sin(t) * R * 0.95, Math.cos(t) * R * 1.3 + 0.05, Math.sin(a) * Math.sin(t) * R * 0.92 - 0.05, 0.17 + r() * 0.07); } ball(0, 0.62, -0.02, 0.36); ball(0.2, 0.55, 0.12, 0.26); ball(-0.2, 0.55, 0.12, 0.26); }
+    if (L.hair === 'long') { const H2 = heroMat(L.hc2, { roughness: 0.9 }); hd.add(mesh(sph(HR * 1.26, F + 0.95, Math.PI * 2 - 1.9, 0.8, 1.5), HD, 0, HY - 0.1, 0, 1, 1.5, 1)); for (const sx of [-1, 1]) { hd.add(mesh(GEO.sphLo, H, sx * 0.6, HY - 0.4, 0.16, 0.17, 0.55, 0.22)); hd.add(mesh(GEO.sphLo, H2, sx * 0.64, HY - 0.5, 0.24, 0.09, 0.4, 0.1)); hd.add(mesh(GEO.sphLo, H2, sx * 0.34, HY + 0.5, 0.36, 0.2, 0.1, 0.16)); } hd.add(mesh(GEO.sphLo, H2, 0.05, HY + 0.66, 0.1, 0.34, 0.08, 0.3)); }
+  }
   if (L.mask === 'band') { hd.add(band(L.mc, 1.42, 1.9, 1.35)); hd.add(eyes(0xffffff)); }
   if (L.mask === 'visor') hd.add(band(L.mc, 1.48, 1.84, 1.2, 1.06, 1));
   if (L.mask === 'head') hd.add(mesh(sph(HR * 1.04, 0, Math.PI * 2, 1.0, 0.3), heroMat(L.mc, D2), 0, HY, 0));
