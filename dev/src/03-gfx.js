@@ -912,7 +912,7 @@ function flInit() {
 function flameNew(f) {
   const n = f.cells.length, d = new Float32Array(n * 7), set = G.seen2 || (G.seen2 = new Set()); set.clear(); for (const c of f.cells) set.add(c[0] + c[1] * 32);
   for (let i = 0; i < n; i++) { const c = f.cells[i], o = i * 7, k = c[0] + c[1] * 32; d[o] = wx(c[0]); d[o + 1] = wz(c[1]); d[o + 2] = Math.random() * 7; d[o + 3] = set.has(k - 1) ? 1 : 0; d[o + 4] = set.has(k + 1) ? 1 : 0; d[o + 5] = set.has(k - 32) ? 1 : 0; d[o + 6] = set.has(k + 32) ? 1 : 0; }
-  return { d, n, v: f.ice === 2 ? 2 : f.ice ? 1 : 0 };
+  return { d, n, v: f.ice >= 2 ? 2 : f.ice ? 1 : 0 };
 }
 function flPush(o, th) { const A = FL.A.array, B = FL.Nb.array, Vv = FL.V.array, d = o.d; for (let i = 0; i < o.n && FL.n < FL.cap; i++) { const s = i * 7, j = FL.n++ * 4; A[j] = d[s]; A[j + 1] = d[s + 1]; A[j + 2] = d[s + 2]; A[j + 3] = th; B[j] = d[s + 3]; B[j + 1] = d[s + 4]; B[j + 2] = d[s + 5]; B[j + 3] = d[s + 6]; Vv[j >> 2] = o.v; } }
 function flSend() { const n = FL.n; FL.g.instanceCount = n; FL.mesh.visible = n > 0; if (n) { aSend(FL.A, n * 4); aSend(FL.Nb, n * 4); aSend(FL.V, n); } FL.n = 0; }
@@ -1135,9 +1135,9 @@ function gfxSync(dt) {
     seen.add(f.id); let o = G.flames.get(f.id);
     if (!o) {
       o = flameNew(f); G.flames.set(f.id, o);
-      if (f.ttl > 0.3) { if (f.ice === 2) { Au.play('zap'); G.shake = Math.max(G.shake, 0.25); for (const c of f.cells) for (let k = 0; k < 2; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.4 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1.5), 1.5 + Math.random(), rnd(1.5), 0.4, 0.09, 0.02, CP.pink); fxLight(wx(f.x), wz(f.y), 0xff66dd, 90); } else if (f.ice) { Au.play('freeze'); for (const c of f.cells) for (let k = 0; k < 3; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.3 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1), 1 + Math.random(), rnd(1), 0.6, 0.1, 0.02, CP.ice); fxLight(wx(f.x), wz(f.y), 0x66ccff, 70); } else { fxExplosion(f); onBoom(f); } }
+      if (f.ice === 3) Au.play('charge', clamp(1.1 - distToMe(f.x, f.y) * 0.06, 0.3, 1)); else if (f.ttl > 0.3) { if (f.ice === 2) { Au.play('zap'); G.shake = Math.max(G.shake, 0.25); for (const c of f.cells) for (let k = 0; k < 2; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.4 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1.5), 1.5 + Math.random(), rnd(1.5), 0.4, 0.09, 0.02, CP.pink); fxLight(wx(f.x), wz(f.y), 0xff66dd, 90); } else if (f.ice) { Au.play('freeze'); for (const c of f.cells) for (let k = 0; k < 3; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.3 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1), 1 + Math.random(), rnd(1), 0.6, 0.1, 0.02, CP.ice); fxLight(wx(f.x), wz(f.y), 0x66ccff, 70); } else { fxExplosion(f); onBoom(f); } }
     }
-    const k = clamp(f.ttl / 0.6, 0, 1); flPush(o, k > 0.86 ? (1 - k) / 0.14 : Math.pow(k / 0.86, 0.55));
+    const k = clamp(f.ttl / 0.6, 0, 1); flPush(o, f.ice === 3 ? 0.16 + 0.1 * Math.sin(t * 30) + (1 - clamp(f.ttl / 0.65, 0, 1)) * 0.18 : k > 0.86 ? (1 - k) / 0.14 : Math.pow(k / 0.86, 0.55));
   }
   for (const id of G.flames.keys()) if (!seen.has(id)) G.flames.delete(id);
   // power-ups
@@ -1200,7 +1200,7 @@ function syncPlayers(dt, fdt, t) {
       if (tag) { const ty = (c.tagY || 1.5) + gy + Math.sin(t * 4 + c.ch) * 0.04; if (own) { const b = Math.abs(Math.sin(t * 3.2)) * 0.14; qN(X, ty + 0.16 + b, Z, 0.56, 1, 1, 1, 1, 0, 2, 1); qN(X, ty + 0.17 + b, Z, 0.4, k.r, k.g, k.b, 1, 0, 2, 1); } else qN(X, ty, Z, 0.27, k.r, k.g, k.b, 1, 0, 2, 1); }
     }
     // rótulos
-    if (s.e[0] !== G.eSeen[i]) { if (s.e[0] > G.eSeen[i]) { G.emoT[i] = 2.4; lab.textContent = EMOTES[s.e[1] & 3]; lab.className = 'lab emo'; } G.eSeen[i] = s.e[0]; }
+    if (s.e[0] !== G.eSeen[i]) { if (s.e[0] > G.eSeen[i]) { const ei = clamp(s.e[1] | 0, 0, EMOTES.length - 1); G.emoT[i] = ei === 4 ? 3.2 : 2.4; lab.textContent = EMOTES[ei]; lab.className = 'lab emo'; if (ei === 4 && t - G.arenaT > 0.5) Au.play('evil'); } G.eSeen[i] = s.e[0]; }
     let show = false;
     if (G.emoT[i] > 0) { G.emoT[i] -= dt; show = c.g.visible; }
     else if (i === me && c.alive && G.youT > 0 && G.inGame) { if (lab.textContent !== 'VOCÊ') { lab.textContent = 'VOCÊ'; lab.className = 'lab you'; } show = true; }

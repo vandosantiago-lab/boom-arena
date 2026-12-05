@@ -1,5 +1,5 @@
 // ===================== SIMULAÇÃO (anfitrião / solo) =====================
-const Sim = { time: 0, nextId: 1, burn: new Map(), walls: new Map(), flameOwn: new Int8Array(N).fill(-1), flameGrid: new Uint8Array(N), phT: 0, shT: 0, endT: 0, mapChoice: -1, order: [0, 1, 2, 3], BG: new Uint8Array(N) };
+const Sim = { time: 0, nextId: 1, burn: new Map(), walls: new Map(), beams: [], flameOwn: new Int8Array(N).fill(-1), flameGrid: new Uint8Array(N), phT: 0, shT: 0, endT: 0, mapChoice: -1, order: [0, 1, 2, 3], BG: new Uint8Array(N) };
 
 function rollPU() { const r = Math.random() * 100; return r < 20 ? 0 : r < 40 ? 1 : r < 64 ? 2 : r < 71 ? 3 : r < 78 ? 4 : r < 83 ? 5 : r < 89 ? 6 : r < 92 ? 7 : r < 95 ? 8 : r < 97 ? 9 : 10; }   // velocidade é o item mais comum; bomba de gelo saiu do jogo
 
@@ -30,7 +30,7 @@ function simStartRound() {
   V.map = Sim.mapChoice >= 0 ? Sim.mapChoice : Sim.order[(V.rnd - 1) % NMAP];
   V.tiles = mapTiles(V.map);
   genGrid();
-  V.bombs.length = 0; V.flames.length = 0; V.pus.length = 0; Sim.burn.clear(); Sim.walls.clear(); Sim.flameGrid.fill(0);
+  V.bombs.length = 0; V.flames.length = 0; V.pus.length = 0; Sim.burn.clear(); Sim.walls.clear(); Sim.beams.length = 0; Sim.flameGrid.fill(0);
   const act = V.slots.filter(s => s.k !== '-'), sp = Sim.shuf ? [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5) : null; V.pz = false;
   for (const s of V.slots) {
     const q = SPAWNS[sp && s.k !== '-' ? sp[act.indexOf(s)] : s.i];
@@ -79,7 +79,7 @@ function explode(b) {
     else if (g === EMPTY) { for (const o of V.bombs) if (!o.fly && Math.round(o.x) === x && Math.round(o.y) === y && o.fuse > 0.08) o.fuse = 0.08; for (let k = V.pus.length - 1; k >= 0; k--) { const p = V.pus[k]; if (p.x === x && p.y === y && !(p.fresh > 0)) V.pus.splice(k, 1); } }
     V.flames.push({ id: Sim.nextId++, x, y, cells: [[x, y]], ttl: 0.3, o: b.o }); Sim.flameGrid[c] = 1;
   }
-  V.flames.push({ id: Sim.nextId++, x: cx, y: cy, cells, ttl: 0.6, o: b.o }); for (const q of cells) Sim.flameOwn[idx(q[0], q[1])] = b.o;
+  V.flames.push({ id: Sim.nextId++, x: cx, y: cy, cells, ttl: 0.6, o: b.o, bt: b.type }); for (const q of cells) Sim.flameOwn[idx(q[0], q[1])] = b.o;
   for (const c of cells) Sim.flameGrid[idx(c[0], c[1])] = 1;
 }
 
@@ -148,6 +148,11 @@ function findLanding(cx, cy, dir) {   // devolve [x, y, casas]; passando da bord
 }
 function flyFrom(L, dir) { return { fx: L[0] - DX[dir] * L[2], fy: L[1] - DY[dir] * L[2], p: 0 }; }   // origem "virtual": se deu a volta, a bomba entra voando pela borda oposta
 
+function beamCells(cx, cy, dir, apply) {   // até 6 casas; para em pilar e no primeiro bloco (que quebra)
+  const cells = []; for (let k = 1; k <= 6; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y)) break; const c = idx(x, y), g = V.grid[c]; if (g === PILLAR || g === SOLID || g === BURN) break; cells.push([x, y]); if (g === BLOCK) { if (apply) burnBlock(c); break; } if (apply) { for (const o of V.bombs) if (!o.fly && Math.round(o.x) === x && Math.round(o.y) === y && o.fuse > 0.08) o.fuse = 0.08; for (let q = V.pus.length - 1; q >= 0; q--) if (V.pus[q].x === x && V.pus[q].y === y && !(V.pus[q].fresh > 0)) V.pus.splice(q, 1); } }
+  return cells;
+}
+function tickBeams() { for (let j = Sim.beams.length - 1; j >= 0; j--) { const q = Sim.beams[j]; if (Sim.time < q.t) continue; Sim.beams.splice(j, 1); const s = V.slots[q.o]; if (!s || !s.al) continue; const cells = beamCells(q.cx, q.cy, q.dir, true); if (!cells.length) continue; V.flames.push({ id: Sim.nextId++, x: cells[0][0], y: cells[0][1], cells, ttl: 0.4, ice: 2, o: q.o }); for (const c of cells) { Sim.flameGrid[idx(c[0], c[1])] = 1; Sim.flameOwn[idx(c[0], c[1])] = q.o; } } }
 function reqAbility(i, type, cx, cy, dir) {
   const s = V.slots[i]; if (V.ph !== 'play' || !s || !s.al || s.stun) return false;
   cx |= 0; cy |= 0; dir = dir & 3; if (!inb(cx, cy) || Math.abs(cx - s.x) > 1.6 || Math.abs(cy - s.y) > 1.6) return false;
@@ -193,10 +198,9 @@ function reqAbility(i, type, cx, cy, dir) {
     if (!b) { if (solidCell(ax, ay) || playerAtCell(ax, ay) || ownBombs(i) >= s.maxB) return false; b = mkBomb(i, ax, ay, 0, FUSE); }
     if (!punchBomb(b, dir)) return false; s._cdT = Sim.time + cd; return true;
   }
-  if (ch === 12) {   // raio: feixe pelo corredor à frente
-    const cells = []; for (let k = 1; k < 16; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y)) break; const c = idx(x, y), g = V.grid[c]; if (g === PILLAR || g === SOLID || g === BURN) break; cells.push([x, y]); if (g === BLOCK) { burnBlock(c); break; } for (const o of V.bombs) if (!o.fly && Math.round(o.x) === x && Math.round(o.y) === y && o.fuse > 0.08) o.fuse = 0.08; for (let q = V.pus.length - 1; q >= 0; q--) if (V.pus[q].x === x && V.pus[q].y === y && !(V.pus[q].fresh > 0)) V.pus.splice(q, 1); }
-    if (!cells.length) return false;
-    V.flames.push({ id: Sim.nextId++, x: cells[0][0], y: cells[0][1], cells, ttl: 0.45, ice: 2, o: i }); for (const c of cells) { Sim.flameGrid[idx(c[0], c[1])] = 1; Sim.flameOwn[idx(c[0], c[1])] = i; }
+  if (ch === 12) {   // raio: primeiro mostra a linha (aviso), 0,65 s depois dispara
+    const cells = beamCells(cx, cy, dir, false); if (!cells.length) return false;
+    V.flames.push({ id: Sim.nextId++, x: cells[0][0], y: cells[0][1], cells, ttl: 0.65, ice: 3, o: i }); Sim.beams.push({ t: Sim.time + 0.65, o: i, cx, cy, dir });
     s._cdT = Sim.time + cd; return true;
   }
   if (ch === 13) {   // bombardeio: três bombas extras caem 2, 3 e 4 casas à frente
@@ -254,7 +258,7 @@ function simTick(dt) {
   for (const s of V.slots) { s.cd = Math.max(0, s._cdT - Sim.time); s.inv = Sim.time < s._invT ? 1 : 0; s.stun = Sim.time < s._stunT ? 1 : 0; if (s.al && s.k === 'b') { if (s.stun) s.m = 0; else botUpdate(s, dt); } }
   tickBombs(dt);
   for (let i = V.flames.length - 1; i >= 0; i--) { V.flames[i].ttl -= dt; if (V.flames[i].ttl <= 0) V.flames.splice(i, 1); }
-  Sim.flameGrid.fill(0); for (const f of V.flames) if (f.ice !== 1) for (const c of f.cells) { const q = idx(c[0], c[1]); Sim.flameGrid[q] = 1; Sim.flameOwn[q] = f.o == null ? -1 : f.o; }
+  Sim.flameGrid.fill(0); tickBeams(); for (const f of V.flames) if (!f.ice || f.ice === 2) for (const c of f.cells) { const q = idx(c[0], c[1]); Sim.flameGrid[q] = 1; Sim.flameOwn[q] = f.o == null ? -1 : f.o; }
   tickBurn(dt);
   for (const p of V.pus) if (p.fresh > 0) p.fresh -= dt;
   // encolhimento da arena

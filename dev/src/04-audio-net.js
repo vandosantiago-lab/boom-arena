@@ -11,10 +11,24 @@ const Au = {
   play(name, v = 1) {
     if (!this.on || !this.ctx || Game.mode === 'attract') return;
     try {
-      if (name === 'boom') { const n = performance.now(); if (n - this.lastBoom < 50) return; this.lastBoom = n; this.nz(0.7, 2400, 90, 0.9 * v); this.tone(120, 36, 0.5, 'sine', 0.9 * v); }
+      if (name.startsWith('boom')) {   // cada tipo de bomba tem a sua explosão
+        const n = performance.now(); if (n - this.lastBoom < 50) return; this.lastBoom = n;
+        if (name === 'boomR') { this.nz(0.32, 7000, 500, 0.95 * v); this.tone(340, 60, 0.22, 'square', 0.45 * v); this.tone(90, 40, 0.3, 'sine', 0.6 * v); }                                   // remota: estalo seco
+        else if (name === 'boomM') { this.tone(95, 28, 0.7, 'sine', 0.95 * v); this.nz(0.55, 700, 70, 0.7 * v); this.nz(0.7, 5200, 2600, 0.14 * v, 0.12); }                                   // mina: "fuump" abafado com chiado
+        else if (name === 'boomA') { this.nz(1.9, 1900, 40, 1.0 * v); this.tone(72, 20, 1.7, 'sine', 1.0 * v); this.tone(150, 30, 1.2, 'triangle', 0.5 * v); this.nz(1.3, 520, 60, 0.6 * v, 0.4); this.tone(1800, 300, 0.5, 'sine', 0.12 * v); }   // atômica: estrondo longo
+        else if (name === 'boomS') { this.nz(0.3, 3400, 220, 0.6 * v); this.tone(230, 70, 0.22, 'sine', 0.6 * v); }                                                                       // bombardeio: estouro curto
+        else { this.nz(0.7, 2400, 90, 0.9 * v); this.tone(120, 36, 0.5, 'sine', 0.9 * v); }
+      }
       else if (name === 'place') this.tone(210, 110, 0.09, 'triangle', 0.35 * v);
       else if (name === 'pick') { this.tone(660, 990, 0.09, 'square', 0.16 * v); this.tone(990, 1480, 0.12, 'square', 0.16 * v, 0.08); }
-      else if (name === 'die') { this.tone(520, 70, 0.6, 'sawtooth', 0.28 * v); this.nz(0.3, 1800, 200, 0.3 * v); }
+      else if (name === 'die') {   // sorteia um som engraçado
+        const k = (Math.random() * 3) | 0;
+        if (k === 0) { this.tone(1500, 170, 0.75, 'sine', 0.32 * v); this.tone(170, 460, 0.13, 'triangle', 0.34 * v, 0.76); this.tone(460, 240, 0.16, 'triangle', 0.26 * v, 0.9); }                       // apito escorregando + "boing"
+        else if (k === 1) { [311, 293, 277].forEach((f, j) => this.tone(f, f * 0.94, 0.24, 'sawtooth', 0.2 * v, j * 0.27)); this.tone(262, 200, 0.75, 'sawtooth', 0.22 * v, 0.81); this.tone(131, 100, 0.75, 'triangle', 0.2 * v, 0.81); }   // trombone triste
+        else { this.tone(900, 1700, 0.08, 'square', 0.16 * v); this.tone(1700, 520, 0.2, 'square', 0.16 * v, 0.08); this.tone(620, 1300, 0.07, 'square', 0.14 * v, 0.34); this.tone(1300, 380, 0.22, 'square', 0.14 * v, 0.41); this.nz(0.2, 900, 180, 0.3 * v, 0.66); }   // brinquedo de apertar + "ploft"
+      }
+      else if (name === 'evil') { this.tone(140, 200, 0.38, 'sawtooth', 0.24 * v); for (let j = 0; j < 7; j++) { const f = 330 - j * 24; this.tone(f, f * 0.72, 0.12, 'sawtooth', (0.3 - j * 0.02) * v, 0.42 + j * 0.15); this.tone(f / 2, f * 0.36, 0.12, 'square', 0.1 * v, 0.42 + j * 0.15); } }   // "muahahaha"
+      else if (name === 'charge') { this.tone(300, 2200, 0.6, 'sawtooth', 0.12 * v); this.tone(150, 1100, 0.6, 'sine', 0.14 * v); }
       else if (name === 'beep') this.tone(520, 520, 0.14, 'square', 0.2 * v);
       else if (name === 'go') this.tone(880, 1040, 0.35, 'square', 0.24 * v);
       else if (name === 'win') [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.22, 'square', 0.2 * v, i * 0.13));
@@ -173,7 +187,7 @@ function snap() {
   const bfp = {
     fd: V.feed.slice(-4).map(f => [f.id, f.k, f.v]),
     b: V.bombs.map(b => [b.id, R(b.x * 100), R(b.y * 100), b.o, R(b.fuse * 10), b.type, b.fly ? [b.fly.fx, b.fly.fy, R(b.fly.p * 100)] : 0]),
-    f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0]),
+    f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0, f.bt | 0]),
     p: V.pus.map(p => [p.x, p.y, p.type]),
   };
   if (!key) {
@@ -187,7 +201,7 @@ function snap() {
     n: Net.n, gv: Net.grV | 0, ph: V.ph, rnd: V.rnd, ep: V.epoch, map: V.map, t: R(V.t * 10), el: R(V.el * 10), c: V.c | 0, win: V.win, mw: V.mwin, sh: V.sh, ld: V.ld ? [R(V.ld[0] * 10) / 10, R(V.ld[1] * 10) / 10] : 0, df: V.diff, o: [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, V.wn, Game.opt.shuf, V.teams ? 1 : 0, V.revOn ? 1 : 0], rk: (V.ph === 'lobby' || V.ph === 'mend') ? rankList() : 0, pz: V.pz ? 1 : 0, pb: V.pzBy | 0, gr,
     s: V.slots.map(s => [s.k, s.peer || 0, s.nm, s.ch, s.w, s.al, R(s.x * 100), R(s.y * 100), s.d, s.m, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.inv, R(s.cd * 10), s.e[0], s.e[1], s.dash ? 1 : 0, s.glove, s.stun, s.away ? 1 : 0, s.curse, s.punch, s.ice, s.rev, s.tm, s.pq | 0, R(s.px * 100), R(s.py * 100), s.kl | 0]),
     b: V.bombs.map(b => [b.id, R(b.x * 100), R(b.y * 100), b.o, R(b.fuse * 10), b.type, b.fly ? [b.fly.fx, b.fly.fy, R(b.fly.p * 100)] : 0]),
-    f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0]),
+    f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0, f.bt | 0]),
     fd: V.feed.slice(-4).map(f => [f.id, f.k, f.v]),
     p: V.pus.map(p => [p.x, p.y, p.type]),
   };
@@ -212,7 +226,7 @@ function applySnap(g) {
   }
   if (Array.isArray(g.fd)) V.feed = g.fd.map(f => ({ id: f[0], k: f[1] | 0, v: f[2] | 0 }));
   V.bombs = (g.b || []).map(b => ({ id: b[0], x: b[1] / 100, y: b[2] / 100, o: b[3], fuse: b[4] / 10, type: b[5], range: 2, pierce: 0, sl: -1, fly: b[6] ? { fx: b[6][0], fy: b[6][1], p: b[6][2] / 100 } : null }));
-  V.flames = (g.f || []).map(f => { const cells = [], s = String(f[4]); for (let i = 0; i + 1 < s.length; i += 2) cells.push([s.charCodeAt(i) - 97, s.charCodeAt(i + 1) - 97]); return { id: f[0], ttl: f[1] / 100, x: f[2], y: f[3], cells, ice: f[5] | 0 }; });
+  V.flames = (g.f || []).map(f => { const cells = [], s = String(f[4]); for (let i = 0; i + 1 < s.length; i += 2) cells.push([s.charCodeAt(i) - 97, s.charCodeAt(i + 1) - 97]); return { id: f[0], ttl: f[1] / 100, x: f[2], y: f[3], cells, ice: f[5] | 0, bt: f[6] | 0 }; });
   V.pus = (g.p || []).map(p => ({ x: p[0], y: p[1], type: p[2] }));
   Net.myI = V.slots.findIndex(s => s.k === 'h' && s.peer === Net.gid);
   if ((g.ep | 0) !== V.epoch) {
@@ -254,7 +268,7 @@ function netHostPoll() {
     if (!s.al && s.rev && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= -1 && y >= -1 && x <= GW && y <= GH && (x <= -1 || x >= GW || y <= -1 || y >= GH)) { s.x = x; s.y = y; s.d = pr.p[2] & 3; s.m = pr.p[3] ? 1 : 0; } }
     for (const e of q) if (Array.isArray(e) && e[0] > s._lastQ) { s._lastQ = e[0]; if (e[1] === 'z') simTogglePause(s.i); else if (e[1] === 'v') reqRevenge(s.i, e[2], e[3]); else if (e[1] === 'b') reqBomb(s.i, e[2], e[3]); else reqAbility(s.i, e[1] === 'p' ? 'p' : 'a', e[2], e[3], e[4] | 0); }
     if (s.al && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= 0 && y >= 0 && x <= GW - 1 && y <= GH - 1) { s.x = x; s.y = y; } s.d = pr.p[2] & 3; s.m = pr.p[3] ? 1 : 0; s.dash = pr.p[4] ? 1 : 0; }
-    if (Array.isArray(pr.e) && pr.e[0] !== s._eSeq) { if (s._eSeq !== undefined && s._eSeq !== -1) s.e = [s.e[0] + 1, pr.e[1] & 3]; s._eSeq = pr.e[0]; }
+    if (Array.isArray(pr.e) && pr.e[0] !== s._eSeq) { if (s._eSeq !== undefined && s._eSeq !== -1) s.e = [s.e[0] + 1, clamp(pr.e[1] | 0, 0, EMOTES.length - 1)]; s._eSeq = pr.e[0]; }
   }
 }
 function netHostSend(dt) {
