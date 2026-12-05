@@ -301,7 +301,8 @@ function dangerMap(extra, me) {
   const D = new Float32Array(N).fill(Infinity), BG = Sim.BG; BG.fill(0);
   const L = [];
   for (const b of V.bombs) {
-    if (b.type === 3 && me != null && V.diff < 2 && teamOf(b.o) !== teamOf(me)) continue;   // mina invisível: bots adversários só a percebem no difícil
+    if (b.type === 3 && me != null && V.diff < 2 && teamOf(b.o) !== teamOf(me)) continue;
+    if (V.diff === 0 && me != null && b.o !== me && !b.fly && b.fuse > 1.1) continue;   // fácil: o bot só percebe a bomba dos outros quando ela está perto de explodir   // mina invisível: bots adversários só a percebem no difícil
     const x = clamp(Math.round(b.x), 0, GW - 1), y = clamp(Math.round(b.y), 0, GH - 1);
     if (!b.fly) BG[idx(x, y)] = 1;
     if (!b.fly && b.sl < 0 && V.tiles.convAt[idx(x, y)] >= 0) {
@@ -379,7 +380,7 @@ function botPlan(s) {
     }
     b.path = best >= 0 ? pathFrom(R, c0, best) : []; b.goal = best; return;
   }
-  if (skill && s.cd <= 0) {
+  if (skill && s.cd <= 0 && (V.diff > 0 || Math.random() < 0.12)) {   // no fácil os bots quase não usam o poder para atacar
     if (CHARS[s.ch].k === 8 && !Sim.BG[c0] && enemies.some(e => Math.abs(e.x - s.x) + Math.abs(e.y - s.y) <= 2.2)) { if (reqAbility(me, 'a', cx, cy, s.d)) { b.t = 0; return; } }
     if (CHARS[s.ch].k === 12) for (let d = 0; d < 4; d++) for (let k = 1; k <= 9; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (solidCell(x, y)) break; const e = playerAtCell(x, y); if (e && e.i !== me) { if (teamOf(e.i) !== teamOf(me) && Sim.time >= e._invT) { s.d = d; if (reqAbility(me, 'a', cx, cy, d)) return; } break; } }
     if (CHARS[s.ch].k === 13) for (let d = 0; d < 4; d++) for (let k = 2; k <= 4; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (!inb(x, y) || V.grid[idx(x, y)] === PILLAR || V.grid[idx(x, y)] === SOLID) break; const e = playerAtCell(x, y); if (e && e.i !== me && teamOf(e.i) !== teamOf(me)) { s.d = d; if (reqAbility(me, 'a', cx, cy, d)) { b.t = 0; return; } } }
@@ -395,7 +396,7 @@ function botPlan(s) {
     Sim.BG[c0] = 1; const Re = bfs(ex, ey, D2, speedOf(e), 0.5 / speedOf(e)); Sim.BG[c0] = 0;
     if ((D2[ec] < Infinity || ec === c0) && nearestSafe(Re, D2) < 0 && botTryBomb(s, false)) return;
   }
-  const sd = V.t <= SHRINK_AT ? 1.4 : 1, eW = [18, 40, 70][V.diff] * sd, cand = [];
+  const sd = V.t <= SHRINK_AT ? 1.4 : 1, eW = [5, 40, 70][V.diff] * sd, cand = [];
   const nearEnemy = cells => { for (const e of enemies) for (const q of cells) if (Math.abs(q[0] - e.x) + Math.abs(q[1] - e.y) < 1.5) return true; return false; };
   for (let c = 0; c < N; c++) {
     if (R.dist[c] < 0 || D[c] < Infinity) continue; const d = R.dist[c]; if (d > 14) continue;
@@ -406,7 +407,7 @@ function botPlan(s) {
       for (const q of cells) if (V.grid[idx(q[0], q[1])] === BLOCK) nb++;
       bvx = nb * 11 + (hitsEnemy(cells) ? eW : V.diff > 0 && nearEnemy(cells) ? eW * 0.4 : 0);
     }
-    if (enemies.length) { let md = 99; for (const e of enemies) md = Math.min(md, Math.abs(e.x - x) + Math.abs(e.y - y)); v -= md * [2.1, 2.5, 3.0][V.diff] * sd; }
+    if (enemies.length) { let md = 99; for (const e of enemies) md = Math.min(md, Math.abs(e.x - x) + Math.abs(e.y - y)); v -= md * [0.5, 2.5, 3.0][V.diff] * sd; }
     cand.push({ c, v: v + bvx, bvx });
   }
   let best = c0, bBomb = false;
@@ -430,7 +431,7 @@ function botPlan(s) {
 function botUpdate(s, dt) {
   const b = s.bot; if (!b) return;
   b.t -= dt;
-  if (b.t <= 0) { b.t = [0.34, 0.2, 0.11][V.diff] + Math.random() * 0.05; botPlan(s); }
+  if (b.t <= 0) { b.t = [0.6, 0.2, 0.11][V.diff] + Math.random() * (V.diff ? 0.05 : 0.25); botPlan(s); }
   if (s.dashT > 0) { updateMover(s, 0, 0, dt); return; }
   let ix = 0, iy = 0; s.lim = 0;
   while (b.path.length) {
