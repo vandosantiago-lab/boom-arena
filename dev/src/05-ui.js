@@ -106,13 +106,14 @@ function startMatch() {
 }
 function lobbyBuild() {
   const hs = [{ peer: Net.gid, nm: Game.name, ch: Game.ch, jt: -1 }];
-  if (Game.mode === 'host') { for (const p of Net.chan.peers()) { if (p.isMe && p.sameTab) continue; const pr = p.presence; if (!pr || pr.v !== 1 || pr.host || p.stale) continue; hs.push({ peer: pidOf(p), nm: cleanName(pr.nm), ch: clamp(pr.ch | 0, 0, NCH - 1), jt: +pr.jt || 0, tm: Array.isArray(pr.tm) ? pr.tm : null }); } hs.sort((a, b) => a.jt - b.jt); }
+  if (Game.mode === 'host') { for (const p of Net.chan.peers()) { if (p.isMe && p.sameTab) continue; const pr = p.presence; if (!pr || pr.v !== 1 || pr.host || p.stale) continue; hs.push({ peer: pidOf(p), nm: cleanName(pr.nm), ch: clamp(pr.ch | 0, 0, NCH - 1), jt: +pr.jt || 0, rd: pr.rd ? 1 : 0, tm: Array.isArray(pr.tm) ? pr.tm : null }); } hs.sort((a, b) => a.jt - b.jt); }
   const size = clamp(Game.opt.size | 0, 2, NS), used = hs.slice(0, size).map(h => h.ch), free = CHARS.map((c, i) => i).filter(c => !used.includes(c)); let fi = 0;
   for (let i = 0; i < NS; i++) {
     const s = V.slots[i], h = i < size ? hs[i] : null;
     if (h) { s.k = 'h'; s.peer = h.peer; s.nm = h.nm; s.ch = h.ch; }
     else if (i < size && Game.opt.bots > 0) { s.k = 'b'; s.peer = null; s.ch = free.length ? free[fi++ % free.length] : i; s.nm = CHARS[s.ch].name; }
     else { s.k = '-'; s.peer = null; s.nm = ''; }
+    s.rd = h ? (h.rd ? 1 : 0) : 1;
     if (h && h.tm && h.tm[0] > 0 && Game.tmSeen[h.peer] !== h.tm[0]) { Game.tmSeen[h.peer] = h.tm[0]; Game.tmMap['h:' + h.peer] = h.tm[1] & 1; }   // o jogador pediu para trocar de time
     { const tk = s.k === 'h' ? 'h:' + s.peer : 'b:' + i; s.tm = Game.tmMap[tk] != null ? Game.tmMap[tk] : i & 1; }
     s.al = 0;
@@ -176,6 +177,7 @@ UI.init = function () {
   tap('b-full', () => toggleFull());
   tap('b-how', () => show('how', true)); tap('b-howx', () => show('how', false));
   tap('b-start', () => startMatch());
+  tap('b-ready', () => { Game.ready = !Game.ready; UI.sig.lobby = ''; });
   tap('b-leave', () => goHome());
   tap('b-pause', () => togglePause()); tap('b-resume', () => togglePause());
   tap('b-set', () => UI.openSettings()); tap('b-hset', () => UI.openSettings()); tap('b-lset', () => UI.openSettings()); tap('pz-set', () => UI.openSettings()); tap('pz-quit', () => goHome());
@@ -186,7 +188,7 @@ UI.init = function () {
   tap('b-again', () => { if (isSim()) { clearWorld(); V.ph = 'lobby'; } });
   tap('b-exit', () => goHome());
   $('bt-bomb').innerHTML = `<img src="${G.icons[0]}" alt="">`;
-  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Raro: sua próxima bomba é atômica, cruza a arena inteira e atravessa blocos', 'Raro: rouba os itens do adversário mais próximo', 'Maldição por 10 segundos; passa para quem você encostar'][j]}</span></div>`).join('');
+  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Raro: sua próxima bomba é atômica, cruza a arena inteira e atravessa blocos', 'Raro: rouba os itens do adversário mais próximo', 'Bomba de tinta: suja a tela de todos os adversários por 4,5 segundos', 'Maldição por 10 segundos; passa para quem você encostar'][j]}</span></div>`).join('');
   // controles
   const jz = $('joyzone'), joy = $('joy'), knob = $('joyk');
   const hasTouch = 'ontouchstart' in window, RS = [28, 21, 16], DS = [6, 5, 4];
@@ -292,7 +294,7 @@ UI.openSettings = function () { UI.renderSettings(); show('settings', true); };
 UI.renderLobby = function () {
   const host = isSim(), online = Game.mode !== 'solo', mi = myIdx(), opt = host ? [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, Game.opt.wins, Game.opt.shuf, Game.opt.teams, Game.opt.rev] : (Net.opt || [-1, 0, 4, 120, 2, 0, 0, 0]), size = clamp(opt[2] | 0 || 4, 2, NS), teams = !!(opt[6] | 0);
   if (isSim()) V.teams = !!Game.opt.teams;
-  const sig = JSON.stringify([Game.mode, Net.code, mi, opt, Game.ch, MD.ver, UI.more ? 1 : 0, isSim() ? rankList() : Net.rk, V.slots.map(s => [s.k, s.nm, s.ch, s.peer, s.tm])]); if (sig === UI.sig.lobby) return; UI.sig.lobby = sig;
+  const sig = JSON.stringify([Game.mode, Net.code, mi, opt, Game.ch, MD.ver, UI.more ? 1 : 0, isSim() ? rankList() : Net.rk, V.slots.map(s => [s.k, s.nm, s.ch, s.peer, s.tm, s.rd]), Game.ready ? 1 : 0, UI.rdOver ? 1 : 0]); if (sig === UI.sig.lobby) return; UI.sig.lobby = sig;
   const hs = Game.mode + '|' + Net.code;
   if (hs !== UI.sig.head) {
     UI.sig.head = hs; $('lb-title').textContent = online ? 'Sala online' : 'Partida solo';
@@ -305,7 +307,7 @@ UI.renderLobby = function () {
     }
   }
   const n = V.slots.filter(s => s.k !== '-').length; $('lb-count').textContent = n + ' de ' + size;
-  $('lb-slots').innerHTML = V.slots.slice(0, size).map((s, i) => s.k === '-' ? `<div class="slot empty">${online ? 'Aguardando jogador…' : 'Vaga livre'}</div>` : `<div class="slot${i === mi ? ' me' : ''}">${avatar(s.ch, colOf(i))}<div><b>${esc(s.nm)}</b>${teams ? `<button class="tmb" data-i="${i}" style="background:${TEAMCOL[s.tm]}" ${host || i === mi ? '' : 'disabled'}>${s.tm ? 'Azul' : 'Vermelho'}${host || i === mi ? ' ⇄' : ''}</button>` : `<i>${CHARS[s.ch].tag}</i>`}</div>${i === mi ? '<u>Você</u>' : s.k === 'b' ? '<u>Bot</u>' : i === 0 ? '<u>Anfitrião</u>' : ''}</div>`).join('');
+  $('lb-slots').innerHTML = V.slots.slice(0, size).map((s, i) => s.k === '-' ? `<div class="slot empty">${online ? 'Aguardando jogador…' : 'Vaga livre'}</div>` : `<div class="slot${i === mi ? ' me' : ''}">${avatar(s.ch, colOf(i))}<div><b>${esc(s.nm)}</b>${teams ? `<button class="tmb" data-i="${i}" style="background:${TEAMCOL[s.tm]}" ${host || i === mi ? '' : 'disabled'}>${s.tm ? 'Azul' : 'Vermelho'}${host || i === mi ? ' ⇄' : ''}</button>` : `<i>${CHARS[s.ch].tag}</i>`}</div>${i === mi ? '<u>Você</u>' : s.k === 'b' ? '<u>Bot</u>' : i === 0 ? '<u>Anfitrião</u>' : ''}${online && s.k === 'h' && i !== 0 ? `<em class="rdy ${s.rd ? 'ok' : ''}">${s.rd ? '✓ pronto' : 'escolhendo…'}</em>` : ''}</div>`).join('');
   $('lb-slots').classList.toggle('tms', teams);
   const dis = host ? '' : 'disabled';
   const chips = (key, names, cur, first) => names.map((nm, i) => `<button class="chip${i + first === cur ? ' sel' : ''}" data-k="${key}" data-v="${i + first}" ${dis}>${nm}</button>`).join('');
@@ -319,9 +321,14 @@ UI.renderLobby = function () {
    <div class="${UI.more ? '' : 'hide'}">${vrow('Modo de jogo', 'teams', [[0, 'Todos contra todos'], [1, 'Times']], opt[6] | 0)}${vrow('Rodadas para vencer', 'wins', [[1, '1'], [2, '2'], [3, '3'], [5, '5']], wins)}${vrow('Tempo de cada rodada', 'time', [[120, '2 min'], [180, '3 min'], [300, '5 min'], [480, '8 min']], time)}${vrow('Vingança dos eliminados', 'rev', [[0, 'Desligada'], [1, 'Ligada']], opt[7] | 0)}${vrow('Posição inicial', 'shuf', [[0, 'Fixa'], [1, 'Embaralhada']], opt[5] | 0)}</div>`;
   $('lb-rank').innerHTML = rankHtml();
   const act = V.slots.filter(s => s.k !== '-'), oneTeam = teams && n >= 2 && new Set(act.map(s => s.tm)).size < 2;
-  $('b-start').classList.toggle('hide', !host); $('b-start').disabled = n < 2 || oneTeam;
-  show('lb-guest', !host); if (!host) $('lb-guest').textContent = mi < 0 ? 'Sala cheia ou partida em andamento — aguarde uma vaga.' : 'Aguardando o anfitrião começar…';
-  $('lb-wait').textContent = host ? (n < 2 ? 'Aguardando mais jogadores ou ative os bots.' : oneTeam ? 'Cada time precisa de pelo menos um jogador.' : teams ? 'Toque no botão do time para trocar alguém de lado.' : '') : (teams && mi >= 0 ? 'Toque no seu time para trocar de lado.' : '');
+  // convidados precisam confirmar "pronto" antes de o anfitrião poder começar
+  const wait = online ? act.filter(s => s.k === 'h' && s.i !== 0 && !s.rd) : [];
+  if (host) { if (!wait.length) { UI.rdT = 0; UI.rdOver = false; } else if (!UI.rdT) UI.rdT = performance.now(); if (wait.length && performance.now() - UI.rdT > 30000) UI.rdOver = true; }
+  const hold = host && wait.length > 0 && !UI.rdOver;
+  $('b-start').classList.toggle('hide', !host); $('b-start').disabled = n < 2 || oneTeam || hold; $('b-start').textContent = host && wait.length && UI.rdOver ? 'Começar sem esperar' : 'Começar partida';
+  show('lb-guest', !host && mi < 0); if (!host && mi < 0) $('lb-guest').textContent = 'Sala cheia ou partida em andamento — aguarde uma vaga.';
+  show('b-ready', !host && mi >= 0); if (!host && mi >= 0) { const b = $('b-ready'); b.textContent = Game.ready ? '✓ Pronto! Aguardando o anfitrião…' : 'ESTOU PRONTO'; b.classList.toggle('on', !!Game.ready); }
+  $('lb-wait').textContent = host ? (n < 2 ? 'Aguardando mais jogadores ou ative os bots.' : oneTeam ? 'Cada time precisa de pelo menos um jogador.' : wait.length ? 'Esperando ficar pronto: ' + wait.map(s => s.nm).join(', ') + (UI.rdOver ? '' : '. Se demorar 30 s, você poderá começar assim mesmo.') : teams ? 'Toque no botão do time para trocar alguém de lado.' : '') : (teams && mi >= 0 ? 'Toque no seu time para trocar de lado.' : '');
   if (!UI.lobbyBound) {
     UI.lobbyBound = true;
     $('lb-slots').addEventListener('click', e => {
@@ -369,6 +376,7 @@ UI.feedTick = function (dt) {
   const F = V.feed;
   if (Array.isArray(F) && F.length) { const last = F[F.length - 1], lid = last ? last.id : null; if (F.length !== UI.fLen || lid !== UI.fLast) { UI.fLen = F.length; UI.fLast = lid; for (const e of F) { if (!e || UI.fSeen.has(e.id)) continue; UI.fSeen.add(e.id); const v = e.v | 0; if (v < 0 || v >= NS || UI.fDone[v]) continue; UI.fDone[v] = 1; feedPush(e.k == null ? -1 : e.k | 0, v); if (e.k != null && (e.k | 0) === myIdx() && v !== (e.k | 0) && V.slots[v] && teamOf(v) !== teamOf(e.k | 0)) evilSet(true); } } }
   if (Game.evilT && Game.evilT < performance.now()) evilSet(false);
+  { const mi2 = myIdx(), ik = mi2 >= 0 && V.ph === 'play' && V.slots[mi2].al && V.slots[mi2].ink ? 1 : 0; if (ik !== UI.inkOn) { UI.inkOn = ik; $('ink').classList.toggle('on', !!ik); if (ik) { Au.play('splat'); Au.buzz(60); } } }
   for (let i = 0; i < NS; i++) { const q = V.slots[i], al = q.k !== '-' && q.al ? 1 : 0; if (UI.alWas[i] === 1 && !al && q.k !== '-' && V.ph === 'play') UI.fPend.push([i, 0.6]); UI.alWas[i] = al; }
   for (let j = UI.fPend.length - 1; j >= 0; j--) { const p = UI.fPend[j]; p[1] -= dt; if (p[1] <= 0) { UI.fPend.splice(j, 1); if (!UI.fDone[p[0]]) { UI.fDone[p[0]] = 1; feedPush(-1, p[0]); } } }
 };
@@ -386,7 +394,7 @@ UI.onPhase = function () {
   show('home', false); show('lobby', ph === 'lobby'); show('hud', inGame); show('end', ph === 'mend'); show('joinbox', false); if (ph !== 'lobby') show('heroes', false); if (!inGame) { show('banner', false); show('settings', false); show('emos', false); }
   document.body.classList.toggle('ing', inGame); $('hud').classList.toggle('rend', ph === 'rend'); if (ph !== 'mend') confetti(false);
   if (G.inGame !== inGame) { G.inGame = inGame; fitCamera(); }
-  if (ph === 'lobby') UI.sig.lobby = '';
+  if (ph === 'lobby') { UI.sig.lobby = ''; Game.ready = false; UI.rdT = 0; UI.rdOver = false; }
   if (ph === 'count') { UI.c = -1; UI.sig.chips = ''; UI.sig.stats = ''; UI.sig.ab = ''; UI.sig.abp = -1; UI.sig.tt = -1; UI.feedReset(); UI.obStart(); }
   if (ph === 'play') { banner('VAI!', 700); Au.play('go'); }
   if (ph === 'rend') {

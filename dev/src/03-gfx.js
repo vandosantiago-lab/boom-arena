@@ -539,7 +539,7 @@ function fxAtlas() {
 }
 
 // ---------- ícones ----------
-const PU_BG = ['#3a3f4f', '#c0271d', '#b08a00', '#0e5ea8', '#1f7a3c', '#7a22b5', '#c2185b', '#2a1a3a', '#d9541e', '#3a4a00', '#3b2a6b'];
+const PU_BG = ['#3a3f4f', '#c0271d', '#b08a00', '#0e5ea8', '#1f7a3c', '#7a22b5', '#c2185b', '#2a1a3a', '#d9541e', '#3a4a00', '#3b2a6b', '#0d6b7a'];
 function drawIcon(x, t) {
   x.lineJoin = 'round'; x.lineCap = 'round';
   const circ = (a, b, r) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
@@ -551,6 +551,7 @@ function drawIcon(x, t) {
   if (t === 7) { x.fillStyle = '#f2efe6'; x.strokeStyle = '#1a1020'; x.lineWidth = 5; x.beginPath(); x.arc(0, -8, 32, 0, 7); x.fill(); x.stroke(); x.beginPath(); if (x.roundRect) x.roundRect(-18, 14, 36, 24, 6); else x.rect(-18, 14, 36, 24); x.fill(); x.stroke(); x.fillStyle = '#1a1020'; circ(-13, -8, 9); circ(13, -8, 9); x.beginPath(); x.moveTo(0, 4); x.lineTo(-5, 13); x.lineTo(5, 13); x.fill(); for (const q of [-8, 0, 8]) { x.beginPath(); x.moveTo(q, 18); x.lineTo(q, 34); x.stroke(); } }
   if (t === 8) { x.fillStyle = '#ffd9b0'; x.strokeStyle = '#5a2a10'; x.lineWidth = 5; const rr = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); x.fill(); x.stroke(); }; rr(-34, -6, 30, 34, 8); for (let k = 0; k < 4; k++) rr(-30 + k * 16, -32, 15, 34, 7); rr(-36, 2, 62, 30, 10); x.strokeStyle = '#fff'; x.lineWidth = 6; for (const q of [-30, -12, 6]) { x.beginPath(); x.moveTo(34, q); x.lineTo(46, q - 4); x.stroke(); } }
   if (t === 9) { x.fillStyle = '#d8ff3a'; for (let k = 0; k < 3; k++) { const a0 = -Math.PI / 2 + k * 2 * Math.PI / 3 - 0.52; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 44, a0, a0 + 1.04); x.closePath(); x.fill(); } x.globalCompositeOperation = 'destination-out'; circ(0, 0, 15); x.globalCompositeOperation = 'source-over'; x.fillStyle = '#d8ff3a'; circ(0, 0, 9); }
+  if (t === 11) { x.fillStyle = '#0a0a12'; circ(0, 2, 27); for (let k = 0; k < 9; k++) { const a = k * 0.698 + 0.2, r = 30 + (k % 3) * 9; circ(Math.cos(a) * r, 2 + Math.sin(a) * r, 8 - (k % 3) * 1.6); x.lineWidth = 9; x.strokeStyle = '#0a0a12'; x.beginPath(); x.moveTo(0, 2); x.lineTo(Math.cos(a) * r, 2 + Math.sin(a) * r); x.stroke(); } x.fillStyle = 'rgba(255,255,255,.55)'; circ(-9, -8, 6); }
   if (t === 10) { x.fillStyle = '#14151b'; x.beginPath(); x.moveTo(-44, -14); x.quadraticCurveTo(0, -30, 44, -14); x.quadraticCurveTo(40, 14, 14, 12); x.quadraticCurveTo(0, 2, -14, 12); x.quadraticCurveTo(-40, 14, -44, -14); x.fill(); x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(-22, -5, 11, 7, 0.15, 0, 7); x.fill(); x.beginPath(); x.ellipse(22, -5, 11, 7, -0.15, 0, 7); x.fill(); x.strokeStyle = '#ffd23d'; x.lineWidth = 7; x.beginPath(); x.moveTo(-18, 34); x.lineTo(18, 34); x.moveTo(8, 24); x.lineTo(20, 34); x.lineTo(8, 44); x.stroke(); }
   if (t === 6) { x.fillStyle = '#fff'; x.strokeStyle = '#3a2030'; x.lineWidth = 5; const rr = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); x.fill(); x.stroke(); }; rr(-26, 14, 52, 26, 8); rr(-30, -30, 60, 52, 18); rr(-46, -8, 24, 34, 11); x.beginPath(); for (const q of [-10, 6]) { x.moveTo(q, -26); x.lineTo(q, -6); } x.stroke(); }
   if (t === 4) { x.fillStyle = '#fff'; circ(0, 0, 36); x.fillStyle = '#16171c'; x.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; x.lineTo(Math.cos(a) * 14, Math.sin(a) * 14); } x.fill(); x.strokeStyle = '#16171c'; x.lineWidth = 4; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; x.beginPath(); x.moveTo(Math.cos(a) * 14, Math.sin(a) * 14); x.lineTo(Math.cos(a) * 34, Math.sin(a) * 34); x.stroke(); } x.beginPath(); x.arc(0, 0, 36, 0, 7); x.stroke(); }
@@ -841,7 +842,7 @@ function makePortraits() {
   if (MD.ready) { pc.position.set(0.5, 1.15, 2.1); pc.lookAt(0, 0.92, 0); } else { pc.position.set(0.35, 0.98, 1.75); pc.lookAt(0, 0.8, 0); }
   ren.setPixelRatio(1); ren.setSize(432, 480, false);
   for (let i = 0; i < NCH; i++) { const c = buildChar(i, i & 3); poseBoard(c, false); c.g.rotation.y = 0.35; if (c.armL) c.armL.rotation.z = -0.1; ps.add(c.g); ren.render(ps, pc); try { G.portraits[i] = ren.domElement.toDataURL('image/png'); } catch (e) { G.portraits[i] = ''; } charFree(c); }
-  for (let t = 0; t < 11; t++) G.icons[t] = iconCanvas(t, 64, false).toDataURL();
+  for (let t = 0; t < 12; t++) G.icons[t] = iconCanvas(t, 64, false).toDataURL();
 }
 
 // ---------- efeitos: partículas, brilhos, sombras de contato e anéis em 2 draw calls + chamas em 1 ----------
@@ -1083,7 +1084,7 @@ function bombGet(ty) {
 function bombFree(o) { if (o.ch) { charFree(o.ch); return; } o.g.visible = false; G.bombPool[o.ty].push(o); }
 function cloneGet(b) { const sl = V.slots[b.o] || V.slots[0], c = buildChar(sl.ch, b.o); if (c.ring) c.ring.visible = false; if (c.tag) c.tag.visible = false; scene.add(c.g); if (c.mixer) setAnim(c, 'Running_A', 0); return { g: c.g, ch: c, ty: 7, mat: null, sq: 1, fl: false, mv: false }; }   // clone-bomba: um boneco igual ao dono, correndo
 function puGet(ty) {
-  if (!G.puMats) { G.puPool = []; G.puMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => { const tx = ctex(iconCanvas(i, 128, true)); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; return new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2 }); }); }
+  if (!G.puMats) { G.puPool = []; G.puMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => { const tx = ctex(iconCanvas(i, 128, true)); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; return new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2 }); }); }
   let m = G.puPool.pop(); if (!m) { m = new THREE.Mesh(GEO.pu, G.puMats[ty]); m.rotation.order = 'YXZ'; scene.add(m); G.warm.push(m); } m.material = G.puMats[ty]; m.visible = true; return m;
 }
 function puFree(m) { m.visible = false; G.puPool.push(m); }

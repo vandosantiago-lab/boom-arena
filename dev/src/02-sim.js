@@ -1,7 +1,7 @@
 // ===================== SIMULAÇÃO (anfitrião / solo) =====================
 const Sim = { time: 0, nextId: 1, burn: new Map(), walls: new Map(), beams: [], flameOwn: new Int8Array(N).fill(-1), flameGrid: new Uint8Array(N), phT: 0, shT: 0, endT: 0, mapChoice: -1, order: [0, 1, 2, 3], BG: new Uint8Array(N) };
 
-function rollPU() { const r = Math.random() * 100; return r < 20 ? 0 : r < 40 ? 1 : r < 64 ? 2 : r < 71 ? 3 : r < 78 ? 4 : r < 83 ? 5 : r < 89 ? 6 : r < 92 ? 7 : r < 95 ? 8 : r < 97 ? 9 : 10; }   // velocidade é o item mais comum; bomba de gelo saiu do jogo
+function rollPU() { const r = Math.random() * 100; return r < 20 ? 0 : r < 40 ? 1 : r < 64 ? 2 : r < 71 ? 3 : r < 78 ? 4 : r < 83 ? 5 : r < 89 ? 6 : r < 91 ? 7 : r < 94 ? 8 : r < 96 ? 9 : r < 98 ? 10 : 11; }   // velocidade é o item mais comum; bomba de gelo saiu do jogo
 
 function genGrid() {
   const g = V.grid, keep = new Uint8Array(N);
@@ -34,7 +34,7 @@ function simStartRound() {
   const act = V.slots.filter(s => s.k !== '-'), sp = Sim.shuf ? [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5) : null; V.pz = false;
   for (const s of V.slots) {
     const q = SPAWNS[sp && s.k !== '-' ? sp[act.indexOf(s)] : s.i];
-    s.al = s.k !== '-' ? 1 : 0; s.x = q[0]; s.y = q[1]; s.d = 0; s.m = 0; s.glove = 0; s.stun = 0; s._stunT = 0; s.curse = 0; s.punch = 0; s.ice = 0; s.rev = 0; s.sw = 0; s._sw = null; s._curT = 0; s._shT = 0; s._revT = 0; s._curX = 0; s.tsh = 0; s.rv = 0;
+    s.al = s.k !== '-' ? 1 : 0; s.x = q[0]; s.y = q[1]; s.d = 0; s.m = 0; s.glove = 0; s.stun = 0; s._stunT = 0; s.curse = 0; s.punch = 0; s.ice = 0; s.rev = 0; s.sw = 0; s._sw = null; s.ink = 0; s._inkT = 0; s._curT = 0; s._shT = 0; s._revT = 0; s._curX = 0; s.tsh = 0; s.rv = 0;
     s.maxB = 1; s.range = 2; s.spd = 0; s.shield = 0; s.kick = 0; s.pierce = 0; s.inv = 0; s.cd = 0;
     s._cdT = 0; s._invT = 0; s.dashT = 0; s.tl = 0; s.lim = 0;
     s.bot = s.k === 'b' ? { t: Math.random() * 0.4, path: [], goal: -1 } : null;
@@ -155,7 +155,7 @@ function spitBomb(s, dir) {   // cospe a bomba engolida: voa 4 casas (dando a vo
   const b = mkBomb(s.i, L[0], L[1], 6, 0.75); b.range = q.range; b.pierce = q.pierce; if (L[2]) b.fly = flyFrom(L, dir);
 }
 function beamCells(cx, cy, dir, apply) {   // até 6 casas; para em pilar e no primeiro bloco (que quebra)
-  const cells = []; for (let k = 1; k <= 6; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y)) break; const c = idx(x, y), g = V.grid[c]; if (g === PILLAR || g === SOLID || g === BURN) break; cells.push([x, y]); if (g === BLOCK) { if (apply) burnBlock(c); break; } if (apply) { for (const o of V.bombs) if (!o.fly && Math.round(o.x) === x && Math.round(o.y) === y && o.fuse > 0.08) o.fuse = 0.08; for (let q = V.pus.length - 1; q >= 0; q--) if (V.pus[q].x === x && V.pus[q].y === y && !(V.pus[q].fresh > 0)) V.pus.splice(q, 1); } }
+  const cells = []; for (let k = 1; k <= 5; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y)) break; const c = idx(x, y), g = V.grid[c]; if (g === PILLAR || g === SOLID || g === BURN) break; cells.push([x, y]); if (g === BLOCK) { if (apply) burnBlock(c); break; } if (apply) { for (const o of V.bombs) if (!o.fly && Math.round(o.x) === x && Math.round(o.y) === y && o.fuse > 0.08) o.fuse = 0.08; for (let q = V.pus.length - 1; q >= 0; q--) if (V.pus[q].x === x && V.pus[q].y === y && !(V.pus[q].fresh > 0)) V.pus.splice(q, 1); } }
   return cells;
 }
 function tickBeams() { for (let j = Sim.beams.length - 1; j >= 0; j--) { const q = Sim.beams[j]; if (Sim.time < q.t) continue; Sim.beams.splice(j, 1); const s = V.slots[q.o]; if (!s || !s.al) continue; const cells = beamCells(q.cx, q.cy, q.dir, true); if (!cells.length) continue; V.flames.push({ id: Sim.nextId++, x: cells[0][0], y: cells[0][1], cells, ttl: 0.4, ice: 2, o: q.o }); for (const c of cells) { Sim.flameGrid[idx(c[0], c[1])] = 1; Sim.flameOwn[idx(c[0], c[1])] = q.o; } } }
@@ -211,7 +211,7 @@ function reqAbility(i, type, cx, cy, dir) {
   }
   if (ch === 12) {   // raio: primeiro mostra a linha (aviso), 0,65 s depois dispara
     const cells = beamCells(cx, cy, dir, false); if (!cells.length) return false;
-    V.flames.push({ id: Sim.nextId++, x: cells[0][0], y: cells[0][1], cells, ttl: 0.65, ice: 3, o: i }); Sim.beams.push({ t: Sim.time + 0.65, o: i, cx, cy, dir });
+    V.flames.push({ id: Sim.nextId++, x: cells[0][0], y: cells[0][1], cells, ttl: 0.85, ice: 3, o: i }); Sim.beams.push({ t: Sim.time + 0.85, o: i, cx, cy, dir });
     s._cdT = Sim.time + cd; return true;
   }
   if (ch === 14) {   // terremoto: quebra os blocos em volta e atordoa quem está colado
@@ -221,7 +221,7 @@ function reqAbility(i, type, cx, cy, dir) {
   }
   if (ch === 15) {   // clone-bomba: corre reto e explode ao bater
     const ax = cx + DX[dir], ay = cy + DY[dir]; if (solidCell(ax, ay) || bombAtCell(ax, ay) || playerAtCell(ax, ay) || V.bombs.some(b => b.o === i && b.type === 7)) return false;
-    const b = mkBomb(i, ax, ay, 7, 3.2); b.born = Sim.time; b.range = Math.max(2, s.range); b.sl = dir; b.slSpd = 4.6; b.cl = 1; s._cdT = Sim.time + cd; return true;
+    const b = mkBomb(i, ax, ay, 7, 3.6); b.born = Sim.time; b.range = Math.max(2, s.range); b.sl = dir; b.slSpd = 2.9; b.cl = 1; s._cdT = Sim.time + cd; return true;
   }
   if (ch === 13) {   // bombardeio: três bombas extras caem 2, 3 e 4 casas à frente
     let n = 0; for (let k = 2; k <= 4; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y) || V.grid[idx(x, y)] !== EMPTY || bombAtCell(x, y)) continue; const b = mkBomb(i, x, y, 6, FUSE * 0.85 + n * 0.12); b.fly = { fx: cx, fy: cy, p: 0 }; n++; }
@@ -247,6 +247,7 @@ function reqAbility(i, type, cx, cy, dir) {
 function applyPU(s, t) {
   if (t === 0) s.maxB = Math.min(6, s.maxB + 1); else if (t === 1) s.range = Math.min(7, s.range + 1);
   else if (t === 2) s.spd = Math.min(6, s.spd + 1); else if (t === 3) { s.shield = 1; s.tsh = 0; } else if (t === 4) s.kick = 1; else if (t === 5) s.pierce = 1; else if (t === 6) s.glove = 1; else if (t === 7) { s.curse = 1 + ((Math.random() * 4) | 0); s._curT = Sim.time + 10; s._curX = Sim.time + 1; } else if (t === 8) s.punch = 1; else if (t === 9) s.ice = 1;
+  else if (t === 11) { for (const q of V.slots) if (q.al && q.i !== s.i && teamOf(q.i) !== teamOf(s.i)) q._inkT = Sim.time + 4.5; }   // bomba de tinta: suja a tela de todos os adversários
   else if (t === 10) {   // ladrão: rouba os itens do adversário mais próximo
     let o = null, bd = 1e9; for (const q of V.slots) if (q.al && q.i !== s.i && teamOf(q.i) !== teamOf(s.i)) { const d = Math.abs(q.x - s.x) + Math.abs(q.y - s.y); if (d < bd) { bd = d; o = q; } }
     if (o) { if (o.maxB > 1) { o.maxB--; s.maxB = Math.min(6, s.maxB + 1); } if (o.range > 2) { o.range--; s.range = Math.min(7, s.range + 1); } if (o.spd > 0) { o.spd--; s.spd = Math.min(6, s.spd + 1); } for (const f of ['kick', 'pierce', 'glove', 'punch', 'ice']) if (o[f]) { o[f] = 0; s[f] = 1; } if (o.shield && !o.tsh) { o.shield = 0; s.shield = 1; s.tsh = 0; } }
@@ -303,6 +304,7 @@ function simTick(dt) {
     }
     if (s.tsh && Sim.time > s._shT) { s.tsh = 0; s.shield = 0; }
     if (s.sw && Sim.time > s._swT) spitBomb(s, s.d);
+    s.ink = Sim.time < (s._inkT || 0) ? 1 : 0;
     for (let k = V.pus.length - 1; k >= 0; k--) { const p = V.pus[k]; if (p.x === cx && p.y === cy) { applyPU(s, p.type); V.pus.splice(k, 1); } }
     if (V.grid[c] === SOLID) { killSlot(s); continue; }
     const lethal = Sim.flameGrid[c] || (V.tiles.spkAt[c] && spikeState(cx, cy, V.el) === 2);
@@ -458,7 +460,7 @@ function botPlan(s) {
 function botUpdate(s, dt) {
   const b = s.bot; if (!b) return;
   b.t -= dt;
-  if (b.t <= 0) { b.t = [0.6, 0.2, 0.11][V.diff] + Math.random() * (V.diff ? 0.05 : 0.25); botPlan(s); }
+  if (b.t <= 0) { b.t = ([0.6, 0.2, 0.11][V.diff] + Math.random() * (V.diff ? 0.05 : 0.25)) * (s.ink ? 3 : 1); botPlan(s); }   // bot com tinta na cara reage 3x mais devagar
   if (s.dashT > 0) { updateMover(s, 0, 0, dt); return; }
   let ix = 0, iy = 0; s.lim = 0;
   while (b.path.length) {
