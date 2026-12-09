@@ -267,7 +267,7 @@ input:focus{border-color:var(--acc)}input::placeholder{color:var(--dim);font-wei
 .lab{position:fixed;left:0;top:0;z-index:5;pointer-events:none;white-space:nowrap;font-weight:900}
 .lab.emo{font-size:30px;filter:drop-shadow(0 2px 4px #000)}
 .lab.you{font-size:12px;background:rgba(14,17,30,.9);padding:3px 9px;border-radius:var(--pill);border:1.5px solid currentColor}
-#b-ready.on{background:#1f9a58;box-shadow:0 5px 0 #0f5a32}.slot em.rdy{position:absolute;right:8px;bottom:5px;font:700 10px/1 system-ui,sans-serif;font-style:normal;color:#ffb347}.slot em.rdy.ok{color:#5dff9a}.slot{position:relative}#ink{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .8s}#ink.on{opacity:1;transition:opacity .12s}#ink i{position:absolute;border-radius:47% 53% 44% 56%/52% 45% 55% 48%;background:radial-gradient(circle at 38% 32%,#2a2a3a 0,#0a0a12 55%);box-shadow:0 0 0 6px rgba(10,10,18,.55);transform:scale(.2);transition:transform .25s cubic-bezier(.2,1.6,.4,1)}#ink.on i{transform:scale(.8)}#ink i:nth-child(1){left:6%;top:16%;width:44vmin;height:40vmin}#ink i:nth-child(2){right:4%;top:30%;width:38vmin;height:42vmin}#ink i:nth-child(3){left:26%;top:44%;width:50vmin;height:44vmin}#ink i:nth-child(4){left:2%;top:62%;width:30vmin;height:28vmin}#ink i:nth-child(5){right:10%;top:8%;width:26vmin;height:24vmin}#ink i:nth-child(6){right:22%;top:66%;width:32vmin;height:30vmin}#ink i:nth-child(7){left:40%;top:20%;width:22vmin;height:22vmin}#flash{position:fixed;inset:0;z-index:8;pointer-events:none;background:#fff;opacity:0}#flash.on{animation:fl .28s ease-out}@keyframes fl{0%{opacity:.55}100%{opacity:0}}
+#b-ready.on{background:#1f9a58;box-shadow:0 5px 0 #0f5a32}.slot em.rdy{position:absolute;right:8px;bottom:5px;font:700 10px/1 system-ui,sans-serif;font-style:normal;color:#ffb347}.slot em.rdy.ok{color:#5dff9a}.slot{position:relative}#ink{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;opacity:0;transition:opacity .7s}#ink.on{opacity:1;transition:opacity .08s}#flash{position:fixed;inset:0;z-index:8;pointer-events:none;background:#fff;opacity:0}#flash.on{animation:fl .28s ease-out}@keyframes fl{0%{opacity:.55}100%{opacity:0}}
 #vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(8,12,30,.38) 100%)}
 #netq{position:fixed;left:calc(6px + var(--sal));bottom:calc(3px + var(--sab));z-index:6;font-size:11px;opacity:.7;pointer-events:none;color:#c9d0e0}
 #toast{position:fixed;left:50%;top:calc(64px + var(--sat));transform:translate(-50%,-12px);background:rgba(14,17,30,.96);border:1px solid rgba(255,255,255,.2);padding:9px 16px;border-radius:var(--r3);font-size:var(--f2);font-weight:700;opacity:0;transition:opacity .2s,transform .2s;z-index:60;pointer-events:none;width:max-content;max-width:92%;text-align:center}
@@ -358,7 +358,7 @@ body.ing #toast{top:calc(100px + var(--sat))}
   <div id="spec" class="hide"></div>
 </div>
 <div id="flash"></div>
-<div id="ink"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<canvas id="ink"></canvas>
 <div id="cine"><i></i><i></i><b>● REPLAY</b></div>
 <div id="banner" class="hide"></div>
 <div id="vig"></div>

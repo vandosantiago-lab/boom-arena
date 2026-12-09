@@ -7,6 +7,38 @@ const show = (id, on) => $(id).classList.toggle('hide', !on);
 
 const isSim = () => Game.mode !== 'client';
 function myIdx() { if (Game.mode === 'attract') return -1; if (Game.mode === 'client') return Net.myI; return V.slots[0].k === 'h' ? 0 : -1; }
+// ---------- bomba de tinta: manchas coloridas que batem na tela e escorrem ----------
+const Ink = {
+  sp: null, t0: 0, raf: 0, endT: 0,
+  start() {
+    const cv = $('ink'), W = cv.width = Math.round(innerWidth), H = cv.height = Math.round(innerHeight), m = Math.min(W, H), cols = [[255, 42, 150], [0, 190, 255], [255, 214, 0], [118, 230, 40], [255, 112, 20], [150, 70, 255]], R = Math.random, off = (R() * 6) | 0;
+    this.sp = []; for (let i = 0; i < 7; i++) {
+      const c = cols[(i + off) % 6], r = m * (0.11 + R() * 0.1), x = W * (0.12 + R() * 0.76), y = H * (0.1 + R() * 0.55), lobes = [], drips = [], spray = [];
+      for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283 + R() * 0.4, d = r * (0.45 + R() * 0.5); lobes.push([Math.cos(a) * d, Math.sin(a) * d * 0.9, r * (0.32 + R() * 0.3)]); }
+      for (let k = 0; k < 9; k++) { const a = R() * 6.283, d = r * (1.25 + R() * 1.1); spray.push([Math.cos(a) * d, Math.sin(a) * d, r * (0.04 + R() * 0.09)]); }
+      for (let k = 0, n = 3 + ((R() * 3) | 0); k < n; k++) drips.push({ dx: (R() - 0.5) * r * 1.5, w: r * (0.07 + R() * 0.1), sp: m * (0.1 + R() * 0.28), max: m * (0.25 + R() * 0.75), dl: R() * 0.5 });
+      this.sp.push({ x, y, r, c, lobes, drips, spray, dl: i * 0.05 });
+    }
+    this.t0 = performance.now(); this.endT = 0; if (!this.raf) this.raf = requestAnimationFrame(() => this.draw());
+  },
+  end() { this.endT = performance.now(); },
+  draw() {
+    this.raf = 0; const cv = $('ink'), x = cv.getContext('2d'), now = performance.now(), t = (now - this.t0) / 1000; if (!this.sp || (this.endT && now - this.endT > 800)) { x.clearRect(0, 0, cv.width, cv.height); this.sp = null; return; }
+    x.clearRect(0, 0, cv.width, cv.height);
+    for (const s of this.sp) {
+      const tt = t - s.dl; if (tt <= 0) continue; const pop = Math.min(1, tt / 0.12), k = pop * (1 + 0.12 * Math.sin(Math.min(1, tt / 0.3) * 3.14)), [cr, cg, cb] = s.c, fill = `rgb(${cr},${cg},${cb})`, dark = `rgb(${cr * 0.72 | 0},${cg * 0.72 | 0},${cb * 0.72 | 0})`;
+      x.fillStyle = fill; x.beginPath(); x.arc(s.x, s.y, s.r * 0.75 * k, 0, 7); for (const l of s.lobes) { x.moveTo(s.x + l[0] * k + l[2] * k, s.y + l[1] * k); x.arc(s.x + l[0] * k, s.y + l[1] * k, l[2] * k, 0, 7); } for (const l of s.spray) { x.moveTo(s.x + l[0] * k + l[2], s.y + l[1] * k); x.arc(s.x + l[0] * k, s.y + l[1] * k, l[2], 0, 7); } x.fill();
+      for (const d of s.drips) {   // escorrido: começa rápido, vai freando, com gota grossa na ponta
+        const dt = tt - 0.15 - d.dl; if (dt <= 0) continue; const len = d.max * (1 - Math.exp(-dt * d.sp / d.max * 1.6)), X = s.x + d.dx, Y0 = s.y + s.r * 0.3, Y1 = Y0 + len, w = d.w;
+        x.fillStyle = fill; x.beginPath(); x.moveTo(X - w, Y0); x.lineTo(X - w * 0.62, Y1); x.arc(X, Y1, w * 0.95, Math.PI, 0, true); x.lineTo(X + w, Y0); x.closePath(); x.fill();
+        x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(X - w * 0.3, Y1 - w * 0.2, w * 0.22, w * 0.4, 0, 0, 7); x.fill();
+      }
+      x.fillStyle = dark; x.globalAlpha = 0.35; x.beginPath(); x.ellipse(s.x + s.r * 0.12, s.y + s.r * 0.22, s.r * 0.62 * k, s.r * 0.5 * k, 0, 0, 7); x.fill(); x.globalAlpha = 1;   // volume: sombra embaixo
+      x.fillStyle = 'rgba(255,255,255,.42)'; x.beginPath(); x.ellipse(s.x - s.r * 0.28, s.y - s.r * 0.32, s.r * 0.26 * k, s.r * 0.13 * k, -0.6, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.arc(s.x - s.r * 0.05, s.y - s.r * 0.42, s.r * 0.05 * k, 0, 7); x.fill();   // brilho de tinta molhada
+    }
+    this.raf = requestAnimationFrame(() => this.draw());
+  },
+};
 // ---------- replay em câmera lenta da jogada final ----------
 // Grava ~2 s do que está na tela; no fim da rodada troca o estado visível pelos quadros gravados só enquanto desenha.
 const Replay = {
@@ -376,7 +408,7 @@ UI.feedTick = function (dt) {
   const F = V.feed;
   if (Array.isArray(F) && F.length) { const last = F[F.length - 1], lid = last ? last.id : null; if (F.length !== UI.fLen || lid !== UI.fLast) { UI.fLen = F.length; UI.fLast = lid; for (const e of F) { if (!e || UI.fSeen.has(e.id)) continue; UI.fSeen.add(e.id); const v = e.v | 0; if (v < 0 || v >= NS || UI.fDone[v]) continue; UI.fDone[v] = 1; feedPush(e.k == null ? -1 : e.k | 0, v); if (e.k != null && (e.k | 0) === myIdx() && v !== (e.k | 0) && V.slots[v] && teamOf(v) !== teamOf(e.k | 0)) evilSet(true); } } }
   if (Game.evilT && Game.evilT < performance.now()) evilSet(false);
-  { const mi2 = myIdx(), ik = mi2 >= 0 && V.ph === 'play' && V.slots[mi2].al && V.slots[mi2].ink ? 1 : 0; if (ik !== UI.inkOn) { UI.inkOn = ik; $('ink').classList.toggle('on', !!ik); if (ik) { Au.play('splat'); Au.buzz(60); } } }
+  { const mi2 = myIdx(), ik = mi2 >= 0 && V.ph === 'play' && V.slots[mi2].al && V.slots[mi2].ink ? 1 : 0; if (ik !== UI.inkOn) { UI.inkOn = ik; $('ink').classList.toggle('on', !!ik); if (ik) { Ink.start(); Au.play('splat'); Au.buzz(60); } else Ink.end(); } }
   for (let i = 0; i < NS; i++) { const q = V.slots[i], al = q.k !== '-' && q.al ? 1 : 0; if (UI.alWas[i] === 1 && !al && q.k !== '-' && V.ph === 'play') UI.fPend.push([i, 0.6]); UI.alWas[i] = al; }
   for (let j = UI.fPend.length - 1; j >= 0; j--) { const p = UI.fPend[j]; p[1] -= dt; if (p[1] <= 0) { UI.fPend.splice(j, 1); if (!UI.fDone[p[0]]) { UI.fDone[p[0]] = 1; feedPush(-1, p[0]); } } }
 };

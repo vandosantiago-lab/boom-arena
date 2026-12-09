@@ -1142,7 +1142,7 @@ function gfxSync(dt) {
       o = flameNew(f); G.flames.set(f.id, o);
       if (f.ice === 3) Au.play('charge', clamp(1.1 - distToMe(f.x, f.y) * 0.06, 0.3, 1)); else if (f.ttl > 0.3) { if (f.ice === 2) { Au.play('zap'); G.shake = Math.max(G.shake, 0.25); for (const c of f.cells) for (let k = 0; k < 2; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.4 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1.5), 1.5 + Math.random(), rnd(1.5), 0.4, 0.09, 0.02, CP.pink); fxLight(wx(f.x), wz(f.y), 0xff66dd, 90); } else if (f.ice) { Au.play('freeze'); for (const c of f.cells) for (let k = 0; k < 3; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.3 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1), 1 + Math.random(), rnd(1), 0.6, 0.1, 0.02, CP.ice); fxLight(wx(f.x), wz(f.y), 0x66ccff, 70); } else { fxExplosion(f); onBoom(f); } }
     }
-    const k = clamp(f.ttl / 0.6, 0, 1); flPush(o, f.ice === 3 ? 0.16 + 0.1 * Math.sin(t * 30) + (1 - clamp(f.ttl / 0.65, 0, 1)) * 0.18 : k > 0.86 ? (1 - k) / 0.14 : Math.pow(k / 0.86, 0.55));
+    const k = clamp(f.ttl / 0.6, 0, 1); flPush(o, f.ice === 3 ? 0.16 + 0.1 * Math.sin(t * 30) + (1 - clamp(f.ttl / 1.1, 0, 1)) * 0.22 : k > 0.86 ? (1 - k) / 0.14 : Math.pow(k / 0.86, 0.55));
   }
   for (const id of G.flames.keys()) if (!seen.has(id)) G.flames.delete(id);
   // power-ups
