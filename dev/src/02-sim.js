@@ -224,7 +224,7 @@ function reqAbility(i, type, cx, cy, dir) {
     const b = mkBomb(i, ax, ay, 7, 3.6); b.born = Sim.time; b.range = Math.max(2, s.range); b.sl = dir; b.slSpd = 2.9; b.cl = 1; s._cdT = Sim.time + cd; return true;
   }
   if (ch === 13) {   // bombardeio: três bombas extras caem 2, 3 e 4 casas à frente
-    let n = 0; for (let k = 2; k <= 4; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y) || V.grid[idx(x, y)] !== EMPTY || bombAtCell(x, y)) continue; const b = mkBomb(i, x, y, 6, FUSE * 0.85 + n * 0.12); b.fly = { fx: cx, fy: cy, p: 0 }; n++; }
+    let n = 0; for (let k = 2; k <= 4; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y) || V.grid[idx(x, y)] !== EMPTY || bombAtCell(x, y)) continue; const b = mkBomb(i, x, y, 6, FUSE * 1.15 + n * 0.15); b.range = 2; b.pierce = 0; b.fly = { fx: cx, fy: cy, p: 0 }; n++; }
     if (!n) return false; s._cdT = Sim.time + cd; return true;
   }
   if (ch === 8 || ch === 10) {   // mina invisível / megabomba: bomba extra na própria casa
