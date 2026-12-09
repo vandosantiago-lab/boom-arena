@@ -8,6 +8,21 @@ const Au = {
   },
   tone(f0, f1, dur, type, vol, delay = 0) { const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02); },
   nz(dur, f0, f1, vol, delay = 0) { const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random() * 0.4, dur + 0.05); },
+  // risada "muahahaha": voz sintetizada com formantes (filtros que imitam a boca aberta em "a")
+  laugh(v = 1) {
+    const c = this.ctx, t0 = c.currentTime + 0.02, F = [[640, 0.9, 11], [1150, 0.5, 9], [2600, 0.22, 7], [3400, 0.1, 6]];
+    const syl = [[0.22, 148, 1.0], [0.3, 170, 1.25], [0.2, 138, 1.0], [0.19, 126, 0.9], [0.18, 115, 0.8], [0.26, 100, 0.75], [0.34, 86, 0.6]];
+    let t = t0; const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 5.2; vg.gain.value = 4.5; vib.connect(vg); vib.start(t0); vib.stop(t0 + 2.4);
+    for (const [dur, f0, amp] of syl) {
+      const src = c.createOscillator(), sg = c.createGain(); src.type = 'sawtooth';
+      src.frequency.setValueAtTime(f0 * 1.14, t); src.frequency.exponentialRampToValueAtTime(f0 * 0.88, t + dur); vg.connect(src.frequency);
+      // envelope de cada "ha": ataque com um sopro de "h", corpo cheio, queda rápida
+      sg.gain.setValueAtTime(0.0001, t); sg.gain.linearRampToValueAtTime(amp, t + 0.035); sg.gain.setValueAtTime(amp, t + dur * 0.55); sg.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.96);
+      for (const [ff, fa, q] of F) { const bp = c.createBiquadFilter(), fg = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = ff * (0.94 + Math.random() * 0.12); bp.Q.value = q; fg.gain.value = fa * 0.34 * v; src.connect(bp); bp.connect(fg); fg.connect(sg); }
+      this.nz(0.05, 3200, 1200, 0.1 * amp * v, t - c.currentTime);
+      sg.connect(this.master); src.start(t); src.stop(t + dur + 0.03); t += dur * 1.06;
+    }
+  },
   play(name, v = 1) {
     if (!this.on || !this.ctx || Game.mode === 'attract') return;
     try {
@@ -27,7 +42,8 @@ const Au = {
         else if (k === 1) { [311, 293, 277].forEach((f, j) => this.tone(f, f * 0.94, 0.24, 'sawtooth', 0.2 * v, j * 0.27)); this.tone(262, 200, 0.75, 'sawtooth', 0.22 * v, 0.81); this.tone(131, 100, 0.75, 'triangle', 0.2 * v, 0.81); }   // trombone triste
         else { this.tone(900, 1700, 0.08, 'square', 0.16 * v); this.tone(1700, 520, 0.2, 'square', 0.16 * v, 0.08); this.tone(620, 1300, 0.07, 'square', 0.14 * v, 0.34); this.tone(1300, 380, 0.22, 'square', 0.14 * v, 0.41); this.nz(0.2, 900, 180, 0.3 * v, 0.66); }   // brinquedo de apertar + "ploft"
       }
-      else if (name === 'evil') { this.tone(140, 200, 0.38, 'sawtooth', 0.24 * v); for (let j = 0; j < 7; j++) { const f = 330 - j * 24; this.tone(f, f * 0.72, 0.12, 'sawtooth', (0.3 - j * 0.02) * v, 0.42 + j * 0.15); this.tone(f / 2, f * 0.36, 0.12, 'square', 0.1 * v, 0.42 + j * 0.15); } }   // "muahahaha"
+      else if (name === 'evil') this.laugh(v);
+      else if (name === 'streak') { [[392, 0], [523, 0.09], [659, 0.18], [784, 0.27]].forEach(q => { this.tone(q[0], q[0] * 1.01, 0.22, 'square', 0.14 * v, q[1]); this.tone(q[0] / 2, q[0] / 2, 0.22, 'triangle', 0.12 * v, q[1]); }); this.tone(1568, 1200, 0.4, 'sine', 0.1 * v, 0.36); this.nz(0.3, 8000, 3000, 0.08 * v, 0.27); }   // "muahahaha"
       else if (name === 'splat') { this.nz(0.28, 1400, 160, 0.6 * v); this.tone(260, 70, 0.22, 'sine', 0.5 * v); this.nz(0.2, 600, 120, 0.4 * v, 0.12); }
       else if (name === 'charge') { this.tone(300, 2200, 0.6, 'sawtooth', 0.12 * v); this.tone(150, 1100, 0.6, 'sine', 0.14 * v); }
       else if (name === 'beep') this.tone(520, 520, 0.14, 'square', 0.2 * v);
