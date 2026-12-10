@@ -152,7 +152,8 @@ function flyFrom(L, dir) { return { fx: L[0] - DX[dir] * L[2], fy: L[1] - DY[dir
 function slipSlot(s) {   // escorregou na casca: desliza na direcao em que andava ate bater
   const cx = clamp(Math.round(s.x), 0, GW - 1), cy = clamp(Math.round(s.y), 0, GH - 1), d = s.d & 3; let lx = cx, ly = cy;
   for (let k = 1; k <= 14; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (solidCell(x, y) || bombAtCell(x, y)) break; const o = playerAtCell(x, y); if (o && o.i !== s.i) break; lx = x; ly = y; }
-  s.x = lx; s.y = ly; s.m = 0; s.dashT = 0; s._stunT = Sim.time + 0.9; s.pq = (s.pq | 0) + 1; s.px = lx; s.py = ly; if (s.bot) { s.bot.path = []; s.bot.t = 0.4; }
+  const dist = Math.abs(lx - cx) + Math.abs(ly - cy), remote = s.k === 'h' && s.i !== 0 && typeof Game !== 'undefined' && Game.mode === 'host';
+  s.m = 0; s.dashT = 0; s._stunT = Sim.time + dist / 10 + 0.7; s.pq = (s.pq | 0) + 1; s.px = lx; s.py = ly; if (!remote) s._gl = { x: lx, y: ly, v: 10, t: 2.5 }; if (s.bot) { s.bot.path = []; s.bot.t = 0.4; }
   V.slipFx = { n: (V.slipFx ? V.slipFx.n : 0) + 1, i: s.i };
 }
 function spitBomb(s, dir) {   // cospe a bomba engolida: voa 4 casas (dando a volta se precisar) e explode logo ao cair
@@ -209,7 +210,7 @@ function reqAbility(i, type, cx, cy, dir) {
     return false;
   }
   if (ch === 5) { if (s.shield && !s.tsh) return false; s.shield = 1; s.tsh = 1; s._shT = Sim.time + 3; s._cdT = Sim.time + cd; return true; }
-  if (ch === 6 || ch === 17) { s._invT = Math.max(s._invT, Sim.time + 0.4); s._cdT = Sim.time + cd; return true; }
+  if (ch === 6 || ch === 17) { s._invT = Math.max(s._invT, Sim.time + (ch === 17 ? 0.8 : 0.4)); s._cdT = Sim.time + cd; return true; }
   if (ch === 7) {
     const ax = cx + DX[dir], ay = cy + DY[dir]; let b = bombAtCell(ax, ay);
     if (!b) { if (solidCell(ax, ay) || playerAtCell(ax, ay) || ownBombs(i) >= s.maxB) return false; b = mkBomb(i, ax, ay, 0, FUSE); }
@@ -302,7 +303,8 @@ function simTick(dt) {
   }
   for (const s of V.slots) {
     s.rev = (!s.al && V.revOn && s.k === 'h' && V.t > SHRINK_AT) ? 1 : 0; if (s.rev) s.cd = Math.max(0, s._revT - Sim.time);
-    if (!s.al) continue;
+    if (!s.al) { s._gl = null; continue; }
+    if (s._gl) { const g = s._gl, dx = g.x - s.x, dy = g.y - s.y, d = Math.abs(dx) + Math.abs(dy), st = g.v * dt; if (d <= st || (g.t -= dt) <= 0) { s.x = g.x; s.y = g.y; s._gl = null; } else { s.x += Math.sign(dx) * Math.min(Math.abs(dx), st); s.y += Math.sign(dy) * Math.min(Math.abs(dy), st); } s.m = 0; }
     const cx = clamp(Math.round(s.x), 0, GW - 1), cy = clamp(Math.round(s.y), 0, GH - 1), c = idx(cx, cy);
     if (s.curse) {
       if (Sim.time > s._curT) s.curse = 0;
@@ -412,7 +414,7 @@ function botPlan(s) {
       let bt = -1; for (let c = 0; c < N; c++) if (R.dist[c] >= 0 && D[c] > bt) { bt = D[c]; best = c; }
       if (CHARS[s.ch].k === 5 && s.cd <= 0 && D[c0] < 0.9 && skill) reqAbility(me, 'a', cx, cy, s.d);
       if (CHARS[s.ch].k === 6 && s.cd <= 0 && D[c0] < 0.9 && skill) { for (let d = 0; d < 4; d++) { const tg = blinkTarget(cx, cy, d); if (tg && D[idx(tg[0], tg[1])] === Infinity && reqAbility(me, 'a', cx, cy, d)) { s.x = tg[0]; s.y = tg[1]; b.path = []; return; } } }
-      if (CHARS[s.ch].k === 17 && s.cd <= 0 && D[c0] < 0.9 && skill) { for (let d = 0; d < 4; d++) { const tg = hookTarget(cx, cy, d); if (tg && D[idx(tg[0], tg[1])] === Infinity && reqAbility(me, 'a', cx, cy, d)) { s.x = tg[0]; s.y = tg[1]; b.path = []; return; } } }
+      if (CHARS[s.ch].k === 17 && s.cd <= 0 && D[c0] < 0.9 && skill) { for (let d = 0; d < 4; d++) { const tg = hookTarget(cx, cy, d); if (tg && D[idx(tg[0], tg[1])] === Infinity && reqAbility(me, 'a', cx, cy, d)) { s.d = d; s._gl = { x: tg[0], y: tg[1], v: 13, t: 1.2 }; b.path = []; b.t = 0.5; return; } } }
       if (CHARS[s.ch].k === 2 && s.cd <= 0 && D[c0] < 0.7 && skill) { for (let d = 0; d < 4; d++) { const x = cx + DX[d], y = cy + DY[d]; if (!solidCell(x, y)) { if (reqAbility(me, 'a', cx, cy, d)) { s.dashT = 0.2; s.dashDir = d; } break; } } }
     }
     b.path = best >= 0 ? pathFrom(R, c0, best) : []; b.goal = best; return;
@@ -468,7 +470,7 @@ function botPlan(s) {
 }
 
 function botUpdate(s, dt) {
-  const b = s.bot; if (!b) return;
+  const b = s.bot; if (!b) return; if (s._gl) return;
   b.t -= dt;
   if (b.t <= 0) { b.t = ([0.6, 0.2, 0.11][V.diff] + Math.random() * (V.diff ? 0.05 : 0.25)) * (s.ink ? 3 : 1); botPlan(s); }   // bot com tinta na cara reage 3x mais devagar
   if (s.dashT > 0) { updateMover(s, 0, 0, dt); return; }

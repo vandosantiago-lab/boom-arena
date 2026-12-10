@@ -83,6 +83,7 @@ function localUpdate(dt) {
     if (In.bomb) { In.bomb = false; if (s.cd <= 0.05) request('v', Math.round(p.x), Math.round(p.y), p.d); }
     In.abil = false; return;
   }
+  if (p.gl && V.ph === 'play' && s.al) { const g = p.gl; g.w = (g.w || 0) - dt; if (g.w <= 0) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.abs(dx) + Math.abs(dy), st = g.v * dt; if (d <= st || (g.t -= dt) <= 0) { p.x = g.x; p.y = g.y; p.gl = null; } else { p.x += Math.sign(dx) * Math.min(Math.abs(dx), st); p.y += Math.sign(dy) * Math.min(Math.abs(dy), st); } } p.m = 0; p.dashT = 0; p.pdT = 0; p.tc = 0; In.bomb = In.abil = false; return; } else if (p.gl) p.gl = null;
   if (V.ph !== 'play' || !s.al || V.pz || s.stun || Net.frozen) { p.m = 0; p.dashT = 0; p.pdT = 0; p.tc = 0; In.bomb = In.abil = false; return; }
   if (Game.mode === 'client') { p.spd = s.spd; p.curse = s.curse; }
   let ix = In.x, iy = In.y;
@@ -96,7 +97,7 @@ function localUpdate(dt) {
   if (In.abil) {
     In.abil = false;
     if (CHARS[s.ch].k === 6) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { const tg = blinkTarget(cx, cy, p.d); if (tg) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.x = tg[0]; p.y = tg[1]; p.pdT = 0; Au.play('tele', 0.7); } } } }
-    else if (CHARS[s.ch].k === 17) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { const tg = hookTarget(cx, cy, p.d); if (tg) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.x = tg[0]; p.y = tg[1]; p.pdT = 0; Au.play('hook'); } } } }
+    else if (CHARS[s.ch].k === 17) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { const tg = hookTarget(cx, cy, p.d); if (tg) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.x = cx; p.y = cy; p.gl = { x: tg[0], y: tg[1], v: 13, t: 1.4, w: 0.16 }; p.pdT = 0; } } } }   // 0,16 s lancando a corda, depois e puxado
     else if (CHARS[s.ch].k === 2) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.dashT = 0.2; p.dashDir = p.d; } } }
     else request('a', cx, cy, p.d);
   }

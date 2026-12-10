@@ -254,7 +254,7 @@ function applySnap(g) {
     if (i >= 0) { m.x = V.slots[i].x; m.y = V.slots[i].y; m.d = 0; m.m = 0; m.dashT = 0; m.tl = 0; }
     Net.ackEp = V.epoch; Net.q = []; Net.pk = i >= 0 ? V.slots[i].pq : 0;
   }
-  { const i = Net.myI, m = Game.me; if (i >= 0 && Net.pk != null && V.slots[i].pq !== Net.pk) { Net.pk = V.slots[i].pq; m.x = V.slots[i].px; m.y = V.slots[i].py; m.m = 0; m.dashT = 0; m.pdT = 0; m.tc = 0; } }   // fui puxado pelo ímã: o anfitrião manda a nova posição
+  { const i = Net.myI, m = Game.me; if (i >= 0 && Net.pk != null && V.slots[i].pq !== Net.pk) { Net.pk = V.slots[i].pq; const gx = V.slots[i].px, gy = V.slots[i].py; if ((Math.abs(gx - m.x) < 0.3 || Math.abs(gy - m.y) < 0.3) && Math.abs(gx - m.x) + Math.abs(gy - m.y) > 0.6) m.gl = { x: gx, y: gy, v: 10, t: 2.5 }; else { m.x = gx; m.y = gy; } m.m = 0; m.dashT = 0; m.pdT = 0; m.tc = 0; } }   // fui puxado pelo ímã: o anfitrião manda a nova posição
 }
 
 function netClientPoll(dt) {

@@ -1092,6 +1092,25 @@ function puGet(ty) {
 function puFree(m) { m.visible = false; G.puPool.push(m); }
 
 // ---------- sincronização com o estado ----------
+// ---------- gancho: corda que dispara ate a parede, finca e puxa o heroi ----------
+function hookStart(i, c, t) {
+  const p = rpos(i), s = V.slots[i], g = p.gl || s._gl, cx = Math.round(p.x), cy = Math.round(p.y), tg = g ? [g.x, g.y] : hookTarget(cx, cy, p.d & 3); if (!tg) return;
+  let ux = Math.sign(tg[0] - p.x), uy = Math.sign(tg[1] - p.y); if (Math.abs(tg[0] - p.x) < 0.3) ux = 0; if (Math.abs(tg[1] - p.y) < 0.3) uy = 0; if (!ux && !uy) { ux = DX[p.d & 3]; uy = DY[p.d & 3]; }
+  if (!G.hk) { G.hk = []; G.hkRopeGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 6); G.hkRopeGeo.rotateX(Math.PI / 2); G.hkRopeMat = new THREE.MeshBasicMaterial({ color: 0xd8c08a }); G.hkHeadGeo = new THREE.ConeGeometry(0.15, 0.36, 4); G.hkHeadGeo.rotateX(Math.PI / 2); G.hkHeadMat = new THREE.MeshStandardMaterial({ color: 0xc9d2e0, metalness: 0.8, roughness: 0.3, emissive: 0x30343c }); }
+  let h = G.hk[i]; if (!h) { h = G.hk[i] = { rope: new THREE.Mesh(G.hkRopeGeo, G.hkRopeMat), head: new THREE.Mesh(G.hkHeadGeo, G.hkHeadMat) }; scene.add(h.rope); scene.add(h.head); }
+  h.on = true; h.t0 = t; h.tx = tg[0]; h.ty = tg[1]; h.ax = wx(tg[0] + ux * 0.5); h.az = wz(tg[1] + uy * 0.5); h.hit = false;
+  Au.play('hook', clamp(1.1 - distToMe(p.x, p.y) * 0.07, 0.35, 1));
+}
+function hookDraw(i, c, s, t) {
+  const h = G.hk && G.hk[i]; if (!h) return; const age = t - h.t0;
+  if (h.on && (!s.al || age > 1.8 || (age > 0.25 && Math.abs(c.x - h.tx) + Math.abs(c.y - h.ty) < 0.2))) h.on = false;
+  h.rope.visible = h.head.visible = h.on; if (!h.on) return;
+  const hx = wx(c.x), hz = wz(c.y), hy = 0.8, k = Math.min(1, age / 0.16), ex = hx + (h.ax - hx) * k, ez = hz + (h.az - hz) * k, len = Math.max(0.05, Math.hypot(ex - hx, ez - hz));
+  h.rope.position.set((hx + ex) / 2, hy, (hz + ez) / 2); h.rope.scale.set(1, 1, len); h.rope.lookAt(ex, hy, ez);
+  h.head.position.set(ex, hy, ez); h.head.lookAt(ex + (ex - hx), hy, ez + (ez - hz));
+  if (k >= 1 && !h.hit) { h.hit = true; fxBurst(h.ax, h.az, CP.stun, 8); G.shake = Math.max(G.shake, 0.12); }   // fincou na parede
+  if (k >= 1 && Math.random() < 0.5) pSpawn(0, hx, 0.3, hz, rnd(0.8), 0.6, rnd(0.8), 0.3, 0.06, 0.02, CP.dash);   // rastro enquanto e puxado
+}
 function mineSeen(o) { const mi = myIdx(); return mi < 0 ? Game.mode === 'attract' : (mi === o || (V.teams && teamOf(mi) === teamOf(o))); }   // só o dono (e o time dele) enxerga a mina
 function gfxSync(dt) {
   const fdt = dt * G.fx, t = G.time; U.t.value = t;
@@ -1174,6 +1193,7 @@ function syncPlayers(dt, fdt, t) {
   const me = myIdx();
   for (let i = 0; i < NS; i++) {
     const s = V.slots[i], lab = UI.labs[i]; let c = G.chars[i];
+    if (c && CHARS[s.ch].k === 17) { if (s.al && s.cd > 0.3 && (c.cdH || 0) <= 0.05 && t - G.arenaT > 0.5) hookStart(i, c, t); c.cdH = s.cd; hookDraw(i, c, s, t); }
     if (c && CHARS[s.ch].k === 14) { if (s.al && s.cd > 0.3 && (c.cdW || 0) <= 0.05 && t - G.arenaT > 0.5) { for (let a = 0; a < 8; a++) fxDust(wx(c.x) + Math.cos(a * 0.785) * 1.1, wz(c.y) + Math.sin(a * 0.785) * 1.1); G.shake = Math.max(G.shake, 0.3); Au.play('thud', 1); actOnce(c, 'Jump_Full_Short', 0.5); } c.cdW = s.cd; }
     if (s.k === '-') { if (c) c.g.visible = false; if (lab) lab.style.display = 'none'; continue; }
     if (!c || c.ch !== s.ch || c.ver !== MD.ver || c.lo !== G.lo || c.tm !== (V.teams ? s.tm : -1)) { charFree(c); c = G.chars[i] = buildChar(s.ch, i); c.tm = V.teams ? s.tm : -1; lab.style.color = colOf(i); scene.add(c.g); c.g.visible = false; }
