@@ -21,7 +21,7 @@ const CHARS = [
   { name: 'Camaleoa', tag: 'Mina invisível', desc: 'Planta uma bomba extra que os adversários não enxergam.', btn: 'MINA', col: '#3ddc84', cd: 7, k: 8 },
   { name: 'Prisma', tag: 'Raio', desc: 'Carrega por um segundo e dispara um raio até 4 casas à frente: elimina quem ficar na linha e quebra o primeiro bloco.', btn: 'RAIO', col: '#ff4fd8', cd: 15, k: 12 },
   { name: 'Ás', tag: 'Bombardeio', desc: 'Lança três bombas pequenas (alcance 2) de uma vez, que caem duas, três e quatro casas à frente.', btn: 'BOMBAS', col: '#d08a3c', cd: 14, k: 13 },
-  { name: 'Relâmpago', tag: 'Raio', desc: 'Carrega por um segundo e dispara um raio até 4 casas à frente: elimina quem ficar na linha e quebra o primeiro bloco.', btn: 'RAIO', col: '#2b3350', cd: 15, k: 12, fam: 1 },
+  { name: 'Relâmpago', tag: 'Gancho', desc: 'Lança um gancho e se puxa voando até a parede ou bloco no fim do corredor, por cima de bombas e do fogo.', btn: 'GANCHO', col: '#2b3350', cd: 7, k: 17, fam: 1 },
   { name: 'Aurora', tag: 'Engolir bomba', desc: 'Engole a bomba à frente (ou embaixo de você) e, no segundo toque, cospe longe. Se demorar 4 s, cospe sozinha.', btn: 'ENGOLIR', col: '#d9281e', cd: 5, k: 16, fam: 1 },
   { name: 'Meteoro', tag: 'Terremoto', desc: 'Pisa forte: quebra todos os blocos em volta e deixa tontos os adversários colados.', btn: 'TREMOR', col: '#e6dcc6', cd: 9, k: 14, fam: 1 },
   { name: 'Vupt', tag: 'Clone-bomba', desc: 'Solta um clone que anda em linha reta e explode ao encostar em alguém ou num obstáculo.', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
@@ -82,6 +82,11 @@ const teamOf = i => V.teams ? V.slots[i].tm : i;
 const TEAMCOL = ['#ff4d4d', '#3db8ff'], TEAMNAME = ['Time Vermelho', 'Time Azul'];
 const colOf = i => V.teams ? TEAMCOL[V.slots[i].tm] : SLOTCOL[i];
 // teleporte: casa livre mais distante (até 3) na direção do olhar, atravessando blocos
+function hookTarget(x, y, dir) {   // gancho: voa por cima de bombas até a parede/bloco no fim do corredor (até 6 casas)
+  let last = null, wall = false;
+  for (let k = 1; k <= 6; k++) { const tx = x + DX[dir] * k, ty = y + DY[dir] * k; if (!inb(tx, ty)) { wall = true; break; } const g = V.grid[idx(tx, ty)]; if (g === PILLAR || g === SOLID || g === BLOCK || g === BURN) { wall = true; break; } if (g === EMPTY && !bombAtCell(tx, ty)) last = [tx, ty, k]; }
+  return wall && last && last[2] >= 2 ? last : null;
+}
 function blinkTarget(x, y, dir) { for (let k = 3; k >= 1; k--) { const tx = x + DX[dir] * k, ty = y + DY[dir] * k; if (inb(tx, ty) && V.grid[idx(tx, ty)] === EMPTY && !bombAtCell(tx, ty)) return [tx, ty]; } return null; }
 // vingança: quem foi eliminado anda pela borda da arena
 function perimStart(p) { const x = clamp(Math.round(p.x), 0, GW - 1), y = clamp(Math.round(p.y), 0, GH - 1), d = [y + 1, GH - y, x + 1, GW - x], m = Math.min(d[0], d[1], d[2], d[3]); if (m === d[0]) { p.x = x; p.y = -1; } else if (m === d[1]) { p.x = x; p.y = GH; } else if (m === d[2]) { p.x = -1; p.y = y; } else { p.x = GW; p.y = y; } p.d = perimDir(p); p.m = 0; }

@@ -96,6 +96,7 @@ function localUpdate(dt) {
   if (In.abil) {
     In.abil = false;
     if (CHARS[s.ch].k === 6) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { const tg = blinkTarget(cx, cy, p.d); if (tg) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.x = tg[0]; p.y = tg[1]; p.pdT = 0; Au.play('tele', 0.7); } } } }
+    else if (CHARS[s.ch].k === 17) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { const tg = hookTarget(cx, cy, p.d); if (tg) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.x = tg[0]; p.y = tg[1]; p.pdT = 0; Au.play('hook'); } } } }
     else if (CHARS[s.ch].k === 2) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.dashT = 0.2; p.dashDir = p.d; } } }
     else request('a', cx, cy, p.d);
   }
@@ -220,7 +221,7 @@ UI.init = function () {
   tap('b-again', () => { if (isSim()) { clearWorld(); V.ph = 'lobby'; } });
   tap('b-exit', () => goHome());
   $('bt-bomb').innerHTML = `<img src="${G.icons[0]}" alt="">`;
-  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Raro: sua próxima bomba é atômica, cruza a arena inteira e atravessa blocos', 'Raro: rouba os itens do adversário mais próximo', 'Bomba de tinta: suja a tela de todos os adversários por 3 segundos', 'Maldição por 10 segundos; passa para quem você encostar'][j]}</span></div>`).join('');
+  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Raro: sua próxima bomba é atômica, cruza a arena inteira e atravessa blocos', 'Raro: rouba os itens do adversário mais próximo', 'Bomba de tinta: suja a tela de todos os adversários por 3 segundos', 'Casca de banana: fica no chão onde você pegou; quem pisar escorrega até bater', 'Maldição por 10 segundos; passa para quem você encostar'][j]}</span></div>`).join('');
   // controles
   const jz = $('joyzone'), joy = $('joy'), knob = $('joyk');
   const hasTouch = 'ontouchstart' in window, RS = [28, 21, 16], DS = [6, 5, 4];
@@ -410,6 +411,7 @@ UI.feedTick = function (dt) {
   { const kk = e.k == null ? -1 : e.k | 0; if (kk >= 0 && kk !== v && kk < NS && V.slots[kk].k !== '-' && teamOf(kk) !== teamOf(v)) { Game.ks = Game.ks || []; const n = (Game.ks[kk] = (Game.ks[kk] || 0) + 1); G.ks = Game.ks; if (n >= 2 && V.ph === 'play' && Game.mode !== 'attract') { banner(n === 2 ? 'DUPLO ABATE!' : n === 3 ? 'ABATE TRIPLO!' : 'IMPARÁVEL!', 1600, V.slots[kk].nm, 'ks'); Au.play('streak'); if (kk === myIdx()) Au.buzz([40, 30, 60]); } } }
   if (e.k != null && (e.k | 0) === myIdx() && v !== (e.k | 0) && V.slots[v] && teamOf(v) !== teamOf(e.k | 0)) evilSet(true); } } }
   if (Game.evilT && Game.evilT < performance.now()) evilSet(false);
+  if (V.slipFx && V.slipFx.n !== UI.sfN) { UI.sfN = V.slipFx.n; if (V.ph === 'play' && Game.mode !== 'attract') { Au.play('slip'); G.shake = Math.max(G.shake, 0.25); if (V.slipFx.i === myIdx()) Au.buzz([30, 40, 50]); } }
   { const mi2 = myIdx(), ik = mi2 >= 0 && V.ph === 'play' && V.slots[mi2].al && V.slots[mi2].ink ? 1 : 0; if (ik !== UI.inkOn) { UI.inkOn = ik; $('ink').classList.toggle('on', !!ik); if (ik) { Ink.start(); Au.play('splat'); Au.buzz(60); } else Ink.end(); } }
   for (let i = 0; i < NS; i++) { const q = V.slots[i], al = q.k !== '-' && q.al ? 1 : 0; if (UI.alWas[i] === 1 && !al && q.k !== '-' && V.ph === 'play') UI.fPend.push([i, 0.6]); UI.alWas[i] = al; }
   for (let j = UI.fPend.length - 1; j >= 0; j--) { const p = UI.fPend[j]; p[1] -= dt; if (p[1] <= 0) { UI.fPend.splice(j, 1); if (!UI.fDone[p[0]]) { UI.fDone[p[0]] = 1; feedPush(-1, p[0]); } } }

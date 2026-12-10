@@ -45,6 +45,8 @@ const Au = {
       else if (name === 'evil') this.laugh(v);
       else if (name === 'streak') { [[392, 0], [523, 0.09], [659, 0.18], [784, 0.27]].forEach(q => { this.tone(q[0], q[0] * 1.01, 0.22, 'square', 0.14 * v, q[1]); this.tone(q[0] / 2, q[0] / 2, 0.22, 'triangle', 0.12 * v, q[1]); }); this.tone(1568, 1200, 0.4, 'sine', 0.1 * v, 0.36); this.nz(0.3, 8000, 3000, 0.08 * v, 0.27); }   // "muahahaha"
       else if (name === 'splat') { this.nz(0.28, 1400, 160, 0.6 * v); this.tone(260, 70, 0.22, 'sine', 0.5 * v); this.nz(0.2, 600, 120, 0.4 * v, 0.12); }
+      else if (name === 'slip') { this.tone(1500, 320, 0.5, 'sine', 0.3 * v); this.tone(1500, 320, 0.5, 'triangle', 0.14 * v); this.nz(0.14, 900, 200, 0.4 * v, 0.5); this.tone(110, 60, 0.18, 'sine', 0.5 * v, 0.5); }
+      else if (name === 'hook') { this.tone(500, 2000, 0.16, 'square', 0.12 * v); this.nz(0.22, 6000, 2500, 0.18 * v, 0.03); this.tone(240, 120, 0.1, 'sine', 0.3 * v, 0.2); }
       else if (name === 'charge') { this.tone(300, 2200, 0.6, 'sawtooth', 0.12 * v); this.tone(150, 1100, 0.6, 'sine', 0.14 * v); }
       else if (name === 'beep') this.tone(520, 520, 0.14, 'square', 0.2 * v);
       else if (name === 'go') this.tone(880, 1040, 0.35, 'square', 0.24 * v);
@@ -205,7 +207,7 @@ function snap() {
     fd: V.feed.slice(-4).map(f => [f.id, f.k, f.v]),
     b: V.bombs.map(b => [b.id, R(b.x * 100), R(b.y * 100), b.o, R(b.fuse * 10), b.type, b.fly ? [b.fly.fx, b.fly.fy, R(b.fly.p * 100)] : 0]),
     f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0, f.bt | 0]),
-    p: V.pus.map(p => [p.x, p.y, p.type]),
+    p: V.pus.map(p => [p.x, p.y, p.type, p.o | 0, p.fresh > 0 ? 1 : 0]), sf: V.slipFx ? [V.slipFx.n, V.slipFx.i] : 0,
   };
   if (!key) {
     const g = Object.assign({ n: Net.n, l: 1, ph: V.ph, ep: V.epoch, t: R(V.t * 10), el: R(V.el * 10), c: V.c | 0, sh: V.sh, ld: V.ld ? [R(V.ld[0] * 10) / 10, R(V.ld[1] * 10) / 10] : 0, pz: V.pz ? 1 : 0, pb: V.pzBy | 0, gv: Net.grV | 0,
@@ -220,7 +222,7 @@ function snap() {
     b: V.bombs.map(b => [b.id, R(b.x * 100), R(b.y * 100), b.o, R(b.fuse * 10), b.type, b.fly ? [b.fly.fx, b.fly.fy, R(b.fly.p * 100)] : 0]),
     f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0, f.bt | 0]),
     fd: V.feed.slice(-4).map(f => [f.id, f.k, f.v]),
-    p: V.pus.map(p => [p.x, p.y, p.type]),
+    p: V.pus.map(p => [p.x, p.y, p.type, p.o | 0, p.fresh > 0 ? 1 : 0]), sf: V.slipFx ? [V.slipFx.n, V.slipFx.i] : 0,
   };
 }
 function applySnap(g) {
@@ -244,7 +246,8 @@ function applySnap(g) {
   if (Array.isArray(g.fd)) V.feed = g.fd.map(f => ({ id: f[0], k: f[1] | 0, v: f[2] | 0 }));
   V.bombs = (g.b || []).map(b => ({ id: b[0], x: b[1] / 100, y: b[2] / 100, o: b[3], fuse: b[4] / 10, type: b[5], range: 2, pierce: 0, sl: -1, fly: b[6] ? { fx: b[6][0], fy: b[6][1], p: b[6][2] / 100 } : null }));
   V.flames = (g.f || []).map(f => { const cells = [], s = String(f[4]); for (let i = 0; i + 1 < s.length; i += 2) cells.push([s.charCodeAt(i) - 97, s.charCodeAt(i + 1) - 97]); return { id: f[0], ttl: f[1] / 100, x: f[2], y: f[3], cells, ice: f[5] | 0, bt: f[6] | 0 }; });
-  V.pus = (g.p || []).map(p => ({ x: p[0], y: p[1], type: p[2] }));
+  V.pus = (g.p || []).map(p => ({ x: p[0], y: p[1], type: p[2], o: p[3] | 0, fresh: p[4] ? 1 : 0 }));
+  if (Array.isArray(g.sf)) V.slipFx = { n: g.sf[0], i: g.sf[1] };
   Net.myI = V.slots.findIndex(s => s.k === 'h' && s.peer === Net.gid);
   if ((g.ep | 0) !== V.epoch) {
     V.epoch = g.ep | 0; const m = Game.me, i = Net.myI;
