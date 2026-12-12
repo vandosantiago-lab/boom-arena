@@ -14,7 +14,7 @@ const SPAWNS = [[0, 0], [12, 10], [12, 0], [0, 10], [6, 0], [6, 10]], NS = 6;
 const ROUND_T = 120, SHRINK_AT = 60, WINS = 2, FUSE = 2.5;
 
 const CHARS = [
-  { name: 'Detonador', tag: 'Bomba remota', desc: 'O inventor: planta uma bomba extra e detona na hora que quiser.', btn: 'REMOTA', col: '#ff7a1a', cd: 4, k: 0 },
+  { name: 'Detonador', tag: 'Bomba remota', desc: 'O inventor: planta uma bomba extra e detona na hora que quiser. Se esquecer, ela explode sozinha em 7 segundos.', btn: 'REMOTA', col: '#ff7a1a', cd: 4, k: 0 },
   { name: 'Cometa', tag: 'Arremesso', desc: 'Lança a bomba por cima dos blocos. Se passar da borda, ela entra pelo outro lado da arena.', btn: 'LANÇAR', col: '#12b5a4', cd: 5, k: 1 },
   { name: 'Guardião', tag: 'Escudo', desc: 'Ergue um escudo por 3 segundos que aguenta uma explosão.', btn: 'ESCUDO', col: '#8f9bb3', cd: 9, k: 5 },
   { name: 'Vulto', tag: 'Teleporte', desc: 'Some e reaparece até três casas à frente, atravessando blocos.', btn: 'SUMIR', col: '#c2185b', cd: 7.5, k: 6 },
@@ -30,7 +30,7 @@ const NCH = CHARS.length;
 const SLOTCOL = ['#ff4d4d', '#3db8ff', '#ffd23d', '#5dea8c', '#c77dff', '#ff9f43'];
 const MAPS = ['Clássico', 'Praia', 'Jardim', 'Deserto', 'Castelo'];
 const NMAP = MAPS.length;
-const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bombas de gelo'];
+const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão'];
 const DIFFS = ['Fácil', 'Normal', 'Difícil'];
 const EMOTES = ['👍', '😂', '😱', '💣', '😈'];   // o último (risada maléfica) só fica disponível logo depois de eliminar alguém
 
