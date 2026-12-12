@@ -16,21 +16,21 @@ const ROUND_T = 120, SHRINK_AT = 60, WINS = 2, FUSE = 2.5;
 const CHARS = [
   { name: 'Detonador', tag: 'Bomba remota', desc: 'O inventor: planta uma bomba extra e detona na hora que quiser.', btn: 'REMOTA', col: '#ff7a1a', cd: 4, k: 0 },
   { name: 'Cometa', tag: 'Arremesso', desc: 'Lança a bomba por cima dos blocos. Se passar da borda, ela entra pelo outro lado da arena.', btn: 'LANÇAR', col: '#12b5a4', cd: 5, k: 1 },
-  { name: 'Guardião', tag: 'Escudo', desc: 'Ergue um escudo por 3 segundos que aguenta uma explosão.', btn: 'ESCUDO', col: '#8f9bb3', cd: 9, k: 5 },
+  { name: 'Guardião', tag: 'Escudo', desc: 'Ergue um escudo por 3 segundos que aguenta uma explosão.', btn: 'ESCUDO', col: '#8f9bb3', cd: 11, k: 5 },
   { name: 'Vulto', tag: 'Teleporte', desc: 'Some e reaparece até três casas à frente, atravessando blocos.', btn: 'SUMIR', col: '#c2185b', cd: 7.5, k: 6 },
   { name: 'Camaleoa', tag: 'Mina invisível', desc: 'Planta uma bomba extra que os adversários não enxergam.', btn: 'MINA', col: '#3ddc84', cd: 7, k: 8 },
   { name: 'Prisma', tag: 'Raio', desc: 'Carrega por um segundo e dispara um raio até 4 casas à frente: elimina quem ficar na linha e quebra o primeiro bloco.', btn: 'RAIO', col: '#ff4fd8', cd: 15, k: 12 },
   { name: 'Ás', tag: 'Bombardeio', desc: 'Lança três bombas pequenas (alcance 2) de uma vez, que caem duas, três e quatro casas à frente.', btn: 'BOMBAS', col: '#d08a3c', cd: 14, k: 13 },
   { name: 'Relâmpago', tag: 'Gancho', desc: 'Lança um gancho e se puxa voando até a parede ou bloco no fim do corredor, por cima de bombas e do fogo.', btn: 'GANCHO', col: '#2b3350', cd: 7, k: 17, fam: 1 },
   { name: 'Aurora', tag: 'Engolir bomba', desc: 'Engole a bomba à frente (ou embaixo de você) e, no segundo toque, cospe longe. Se demorar 4 s, cospe sozinha.', btn: 'ENGOLIR', col: '#d9281e', cd: 5, k: 16, fam: 1 },
-  { name: 'Meteoro', tag: 'Terremoto', desc: 'Pisa forte: quebra todos os blocos em volta e deixa tontos os adversários colados.', btn: 'TREMOR', col: '#e6dcc6', cd: 9, k: 14, fam: 1 },
+  { name: 'Meteoro', tag: 'Terremoto', desc: 'Pisa forte: quebra todos os blocos em volta e deixa tontos os adversários colados.', btn: 'TREMOR', col: '#e6dcc6', cd: 10, k: 14, fam: 1 },
   { name: 'Vupt', tag: 'Clone-bomba', desc: 'Solta um clone que anda em linha reta e explode ao encostar em alguém ou num obstáculo.', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
 ];
 const NCH = CHARS.length;
 const SLOTCOL = ['#ff4d4d', '#3db8ff', '#ffd23d', '#5dea8c', '#c77dff', '#ff9f43'];
 const MAPS = ['Clássico', 'Praia', 'Jardim', 'Deserto', 'Castelo'];
 const NMAP = MAPS.length;
-const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bombas de gelo'];
+const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica!', 'Ladrão de itens', 'Bomba de tinta', 'Casca de banana'];
 const DIFFS = ['Fácil', 'Normal', 'Difícil'];
 const EMOTES = ['👍', '😂', '😱', '💣', '😈'];   // o último (risada maléfica) só fica disponível logo depois de eliminar alguém
 
