@@ -1281,7 +1281,7 @@ function syncPlayers(dt, fdt, t) {
     if (c.alive) {
       const dx = p.x - c.x, dy = p.y - c.y;
       if (Math.abs(dx) + Math.abs(dy) > 1.6) { fxBurst(wx(c.x), wz(c.y), CP.tele, 10); c.x = p.x; c.y = p.y; fxBurst(wx(c.x), wz(c.y), CP.tele, 10); if (i === me) Au.play('tele', 0.6); }
-      else if (i === me || isSim()) { c.x = p.x; c.y = p.y; } else { const k = 1 - Math.exp(-dt * 16); c.x += dx * k; c.y += dy * k; }
+      else if (!netRemote(i)) { c.x = p.x; c.y = p.y; } else { const a = netAim(i, dt), k = 1 - Math.exp(-dt * 16); c.x += (a.x - c.x) * k; c.y += (a.y - c.y) * k; }
       c.g.position.set(wx(c.x), 0, wz(c.y));
       if (s.curse && Math.random() < 0.25) pSpawn(0, wx(c.x) + rnd(0.25), 1.2 + Math.random() * 0.4, wz(c.y) + rnd(0.25), 0, 0.5, 0, 0.5, 0.1, 0.02, CP.curse); if (s.curse && !c.wasCurse) { Au.play('curse'); if (i === me) toast(['', 'Maldição: lento!', 'Maldição: rápido demais!', 'Maldição: sem bombas!', 'Maldição: bombas sem parar!'][s.curse] || 'Maldição!', 1800); } c.wasCurse = s.curse;
       if (s.stun && !c.wasStun) { Au.play('dizzy'); if (i === me) Au.buzz([60, 40, 60]); } c.wasStun = s.stun;
@@ -1296,7 +1296,7 @@ function syncPlayers(dt, fdt, t) {
       c.rig.visible = !(s.inv && !dash && Math.sin(t * 40) > 0.2); ring = true; tag = !win;
     } else if (s.rev && c.dead <= 0.05) {
       c.g.visible = true; c.rig.rotation.set(0, 0, 0); c.rig.position.y = 0; c.rig.scale.setScalar(c.sc * 0.85); tag = true; gy = 0.62;
-      if (Math.abs(p.x - c.x) + Math.abs(p.y - c.y) > 3 || i === me || isSim()) { c.x = p.x; c.y = p.y; } else { const k = 1 - Math.exp(-dt * 16); c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; }
+      if (Math.abs(p.x - c.x) + Math.abs(p.y - c.y) > 3 || !netRemote(i)) { c.x = p.x; c.y = p.y; } else { const k = 1 - Math.exp(-dt * 16); c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; }
       c.g.position.set(wx(c.x), 0.62, wz(c.y)); const tr = [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.d & 3]; let dr = tr - c.rot; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.rot += dr * Math.min(1, dt * 14); c.g.rotation.y = c.rot;
       if (c.mixer && c.curName === 'Death_A') { c.mixer.stopAllAction(); c.cur = null; c.one = 0; } _st.moving = p.m; _st.dash = 0; _st.win = 0; _st.stun = 0; animChar(c, _st, fdt, t);
     } else if (c.dead > 0 && c.mixer) { c.dead -= fdt; c.mixer.update(fdt); const f = clamp(1 - c.dead / 1.8, 0, 1); c.rig.scale.setScalar(f > 0.82 ? Math.max(0.01, 1 - (f - 0.82) / 0.18) : 1); if (c.dead <= 0) c.g.visible = false;
