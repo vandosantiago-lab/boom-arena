@@ -316,7 +316,7 @@ function geos() {
   GEO.plane = new THREE.PlaneGeometry(1, 1);
   GEO.floor = new THREE.PlaneGeometry(GW, GH);
   GEO.solid = new RoundedBoxGeometry(0.98, 0.9, 0.98, 1, 0.06);
-  GEO.sph = new THREE.SphereGeometry(1, 20, 14); GEO.sphLo = new THREE.SphereGeometry(1, 10, 8);
+  GEO.sph = new THREE.SphereGeometry(1, 20, 14); GEO.sphLo = new THREE.SphereGeometry(1, 10, 8); GEO.ball = new THREE.IcosahedronGeometry(1, 1);
   GEO.cube = new THREE.BoxGeometry(1, 1, 1);
   GEO.torus = new THREE.TorusGeometry(0.36, 0.05, 6, 22);
   GEO.pu = new RoundedBoxGeometry(0.58, 0.58, 0.16, 2, 0.07);
@@ -482,6 +482,7 @@ function buildArena() {
   G.flames.clear(); G.blocks.fill(null); G.burning.length = 0; G.solids.length = 0; G.tiles.length = 0;
   for (const d of G.decals) d.t = 0; for (const q of G.rings) q.t = 1; for (const q of G.flashes) q.t = 0; P.n = 0;
   for (const c of G.chars) if (c) { c.alive = false; c.dead = 0; c.g.visible = false; }
+  if (G.hk) for (const h of G.hk) if (h) h.on = h.rope.visible = h.head.visible = false;
   const A = G.arena = new THREE.Group(); scene.add(A);
   scene.background = new THREE.Color(T.sky[1]).lerp(new THREE.Color(T.sky[0]), 0.55); scene.fog = new THREE.Fog(T.fog, 34, 90); scene.environment = C.env;
   sun.color.set(T.sun); sun.intensity = T.sunI * (G.lo ? 1.06 : 1); sun.position.set(T.sunPos[0], T.sunPos[1], T.sunPos[2]).normalize().multiplyScalar(19); hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2] * (G.lo ? 3.3 : 1); ren.toneMappingExposure = T.exp;
@@ -754,7 +755,7 @@ const smooth = t => t * t * (3 - 2 * t);
 function hairGeo(o) {
   const NA = 48, NT = 14, P0 = [], C0 = [], I0 = [], c = new THREE.Color(), c1 = new THREE.Color(o.c), lg = o.long, a0 = lg ? 0.78 : 0;
   for (let j = 0; j <= NT; j++) for (let i = 0; i <= NA; i++) {
-    const t = j / NT, op = lg ? smooth(clamp((t - 0.06) / 0.3, 0, 1)) : 1, a = a0 * op + (Math.PI * 2 - 2 * a0 * op) * i / NA, w = Math.sin(a * 9) * 0.5 + Math.sin(a * 17 + 1) * 0.5; let x, y, z;
+    const t = j / NT, op = lg ? smooth(clamp((t - 0.13) / 0.26, 0, 1)) : 1, a = a0 * op + (Math.PI * 2 - 2 * a0 * op) * i / NA, w = Math.sin(a * 9) * 0.5 + Math.sin(a * 17 + 1) * 0.5; let x, y, z;
     if (!lg) { const th = t * o.line(a), R = o.rad(t); x = Math.sin(a) * Math.sin(th) * R; y = Math.cos(th) * R * o.sy; z = Math.cos(a) * Math.sin(th) * R; c.copy(c1); }
     else {   // comprido: acompanha a cabeça e cai até as costas, mais curto ao lado do rosto, com mechas e pontas claras
       const bk = smooth((1 - Math.cos(a)) / 2), len = lerp(0.62, 1.0, bk), k = 0.46; if (t < k) { const th = 0.12 + t / k * 1.42, R = 0.575 + 0.02 * w * t; x = Math.sin(a) * Math.sin(th) * R; y = Math.cos(th) * R * 1.12; z = Math.cos(a) * Math.sin(th) * R; } else { const u = (t - k) / (1 - k), R = (0.575 + 0.05 * Math.sin(u * 3.1) - 0.15 * u * u) + (0.02 + 0.03 * u) * w; x = Math.sin(a) * R * lerp(1, 0.94, u); z = Math.cos(a) * R * lerp(1, 0.9, u); y = 0.02 - u * len - (u > 0.9 ? 0.05 * w : 0); }
@@ -779,13 +780,15 @@ function dressHero(m, L, hi) {
   const starPts = (n, r0, r1) => { const o = []; for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, r = i & 1 ? r1 : r0; o.push([Math.sin(a) * r, Math.cos(a) * r]); } return o; };
   const kill = []; m.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const n = o.name; if (/Cape$/.test(n) && L.cape != null) o.material = heroMat(L.cape, D2); else if (/Helmet$/.test(n) && L.mask === 'helm') o.material = heroMat(L.mc, { metalness: 0.6, roughness: 0.35 }); else kill.push(o); });
   for (const o of kill) o.parent.remove(o);
+  m.traverse(o => { if (o.isMesh && /Cape$/.test(o.name)) m.userData.cape = o; });
+  if (m.userData.cape) { const o = m.userData.cape, pv = new THREE.Group(), w = _p3.set(0, 1.2, -0.12).applyMatrix4(m.matrixWorld); o.parent.worldToLocal(w); pv.position.copy(w); pv.quaternion.copy(o.parent.getWorldQuaternion(_q4)).invert(); o.parent.add(pv); pv.updateMatrixWorld(true); pv.attach(o); const h = new THREE.Group(); pv.add(h); h.add(o); m.userData.cape = h; }   // dobradiça nos ombros: a capa levanta na corrida (animChar)
   let acc = ACC.get(hi);
   if (!acc) {
     acc = [];
     const put = (bn, o) => { const b = bone(bn); if (!b) return; m.add(o); o.updateMatrixWorld(true); _bi.copy(b.matrixWorld).invert(); const gb = new GB(); o.traverse(q => { if (q.isMesh) gb.add(q.geometry, _bm.multiplyMatrices(_bi, q.matrixWorld), { c: q.material.c, glow: q.material.glow }); }); m.remove(o); if (gb.count) acc.push({ bn, g: gb.build({ uv: false, glow: true }) }); };
       const hd = new THREE.Group();
   if (L.hair) {   // o cabelo do modelo base recebe a cor certa em mergeSkin; aqui entra o volume por cima, sempre colado na linha do cabelo
-    const H = HA(L.hc), H1 = HA(new THREE.Color(L.hc).multiplyScalar(1.9)), ball = (x, y, z, r, mt) => hd.add(mesh(GEO.sphLo, mt || H, x, HY + y, z, r, r, r));
+    const H = HA(L.hc), H1 = HA(new THREE.Color(L.hc).multiplyScalar(1.9)), ball = (x, y, z, r, mt) => hd.add(mesh(GEO.ball, mt || H, x, HY + y, z, r, r, r));
     if (L.hair === 'curly' || L.hair === 'afro') {
       const af = L.hair === 'afro', r = mulberry(af ? 11 : 7), n = af ? 74 : 60; hd.add(mesh(hairGeo({ line: a => hairLine(a, af ? 0.86 : 0.8, 1.3, 1.95), rad: t => af ? 0.5 + 0.16 * Math.sin(Math.min(1, (1 - t) * 1.5) * F) : 0.515 + 0.09 * Math.sin(Math.min(1, (1 - t) * 2) * F), sy: af ? 1.2 : 1.12, c: L.hc }), HA(0, D2), 0, HY, 0));
       for (let i = 0; i < n; i++) { const a = i * 2.39996 + r() * 0.3, t = Math.sqrt((i + 0.5) / n), th = t * (hairLine(a, af ? 0.86 : 0.8, 1.3, 1.95) - 0.06), R = af ? lerp(0.74, 0.53, t * t) : lerp(0.6, 0.5, t * t), q = af ? lerp(0.25, 0.13, t) + r() * 0.04 : 0.095 + r() * 0.035; ball(Math.sin(a) * Math.sin(th) * R, Math.cos(th) * R * (af ? 1.18 : 1.16), Math.cos(a) * Math.sin(th) * R, q, r() < 0.3 ? H1 : H); }
@@ -812,7 +815,7 @@ function dressHero(m, L, hi) {
     for (const sx of [-1, 1]) { const e = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.14, 14), HA(L.body), sx * HR * 1.14, HY - 0.06, -0.04); e.rotation.z = F; hd.add(e); const e2 = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 12), HA(L.mc, { glow: 1 }), sx * HR * 1.3, HY - 0.06, -0.04); e2.rotation.z = F; hd.add(e2); const a = mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.4, 6), HA(L.tc), sx * HR * 1.14, HY + 0.4, -0.04); a.rotation.z = -sx * 0.12; hd.add(a); hd.add(mesh(GEO.sphLo, HA(L.mc, { glow: 1 }), sx * HR * 1.18, HY + 0.63, -0.04, 0.11, 0.11, 0.11)); }
   }
   if (L.top === 'star') { hd.add(band(L.tc, 1.0, 1.13, Math.PI, 1.04)); const o = mesh(shape(starPts(5, 0.2, 0.09), 0.07), HA(L.tc, { glow: 1 }), 0, HY + 0.3, HR * 0.98); o.rotation.x = -0.35; hd.add(o); }
-  if (L.top === 'plume') for (let i = 0; i < 11; i++) { const a = 0.4 - i * 0.2, q = 0.2 - Math.abs(i - 4) * 0.014; hd.add(mesh(GEO.sphLo, HA(i & 1 ? L.tc : 0x1f52d8), 0, HY + Math.cos(a) * 0.7 + 0.05, Math.sin(a) * 0.7, 0.085, q, q)); }
+  if (L.top === 'plume') for (let i = 0; i < 11; i++) { const a = 0.4 - i * 0.2, q = 0.2 - Math.abs(i - 4) * 0.014; hd.add(mesh(GEO.ball, HA(i & 1 ? L.tc : 0x1f52d8), 0, HY + Math.cos(a) * 0.7 + 0.05, Math.sin(a) * 0.7, 0.085, q, q)); }
   if (L.top === 'pilot') { const t = mesh(new THREE.TorusGeometry(HR * 1.1, 0.035, 5, 20, Math.PI * 0.95), HA(L.tc), 0, HY, 0); t.rotation.y = -F; hd.add(t); for (const sx of [-1, 1]) hd.add(mesh(GEO.sphLo, HA(0x4c3018), sx * HR * 1.0, HY - 0.26, 0.04, 0.09, 0.2, 0.17)); hd.add(band(L.tc, 1.1, 1.22, 1.15, 1.14)); }
   if (L.top === 'tiara') for (let i = -2; i <= 2; i++) { const a = F + i * 0.42, c = mesh(new THREE.ConeGeometry(0.075, i === 0 ? 0.42 : 0.3, 5), HA(L.tc, { roughness: 0.2, metalness: 0.3 }), -Math.cos(a) * HR * 0.86, HY + 0.52, Math.sin(a) * HR * 0.86); hd.add(c); }
   if (L.top === 'halo') { const t = mesh(new THREE.TorusGeometry(0.66, 0.045, 6, 28), HA(L.tc, { glow: 1 }), 0, HY + 0.05, -0.3); hd.add(t); const o = mesh(new THREE.OctahedronGeometry(0.15), HA(0xff4fd8, { glow: 1 }), 0, HY + 0.62, 0.12, 0.8, 1.15, 0.8); hd.add(o); for (const sx of [-1, 1]) hd.add(mesh(new THREE.OctahedronGeometry(0.09), HA(sx < 0 ? 0xffe14a : 0x5ff2ff, { glow: 1 }), sx * 0.24, HY + 0.55, 0.1)); }
@@ -829,7 +832,7 @@ function dressHero(m, L, hi) {
   if (L.emb === 'shield') { at(new THREE.Mesh(new THREE.CircleGeometry(0.16, 5), E)).rotation.z = Math.PI; }
   if (L.emb === 'swirl') { at(new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.028, 6, 20, 4.8), E)); at(new THREE.Mesh(GEO.sphLo, E)).scale.set(0.045, 0.045, 0.03); }
   put('chest', ch);
-  if (L.tail != null) { const tl = new THREE.Group(); let px = 0, py = 0.5, pz = -0.3; for (let i = 0; i < 15; i++) { const a = -0.5 + i * 0.42, st = 0.115 * (1 - i * 0.045), q = 0.095 * (1 - i * 0.05); tl.add(mesh(GEO.sphLo, HA(i % 4 === 3 ? L.trim : L.tail), px, py, pz, q * 0.9, q, q)); pz -= Math.cos(a) * st; py += Math.sin(a) * st; } put('hips', tl); }
+  if (L.tail != null) { const tl = new THREE.Group(); let px = 0, py = 0.5, pz = -0.3; for (let i = 0; i < 15; i++) { const a = -0.5 + i * 0.42, st = 0.115 * (1 - i * 0.045), q = 0.095 * (1 - i * 0.05); tl.add(mesh(GEO.ball, HA(i % 4 === 3 ? L.trim : L.tail), px, py, pz, q * 0.9, q, q)); pz -= Math.cos(a) * st; py += Math.sin(a) * st; } put('hips', tl); }
   if (L.fists != null) for (const sd of ['l', 'r']) put('hand' + sd, mesh(GEO.sphLo, HA(L.fists), sd === 'l' ? 0.82 : -0.82, 1.1, 0, 0.21, 0.21, 0.21));
   if (L.pads != null) for (const sd of ['l', 'r']) put('upperarm' + sd, mesh(new THREE.BoxGeometry(0.34, 0.26, 0.42), HA(L.pads, { roughness: 0.95 }), sd === 'l' ? 0.36 : -0.36, 1.2, 0));
     ACC.set(hi, acc);
@@ -839,18 +842,20 @@ function dressHero(m, L, hi) {
 const MD = { ready: false, ver: 0, src: [], h: [], clips: {} };
 async function loadModels() {
   if (!HOSTED) return;
+  const simple = () => { if (MD.ready) return; makePortraits(); gfxResize(); UI.renderChars(); UI.sig.lobby = ''; UI.sig.chips = ''; }, slow = setTimeout(simple, 2500);   // rede lenta ou sem modelos: retrato do boneco simples
   try {
     const L = new GLTFLoader(), ld = u => new Promise((res, rej) => L.load(u, res, undefined, rej));
     const all = await Promise.all([ld('models/anims.glb')].concat(MODELS.map(n => ld('models/' + n + '.glb'))));
     for (const c of all[0].animations) MD.clips[c.name] = c;
     for (let i = 0; i < MODELS.length; i++) { const sc = all[i + 1].scene; sc.traverse(o => { if (o.isMesh && o.material) { o.material.roughness = 0.72; o.material.metalness = 0.05; } }); sc.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(sc); MD.src[i] = sc; MD.h[i] = Math.max(0.5, bb.max.y - bb.min.y); }
-    MD.ready = true; MD.ver++; makePortraits(); gfxResize(); UI.renderChars(); UI.sig.lobby = ''; UI.sig.chips = '';
-  } catch (e) { console.warn('modelos 3D indisponíveis, usando bonecos simples', e); }
+    clearTimeout(slow); MD.ready = true; MD.ver++; makePortraits(); gfxResize(); UI.renderChars(); UI.sig.lobby = ''; UI.sig.chips = '';
+  } catch (e) { console.warn('modelos 3D indisponíveis, usando bonecos simples', e); clearTimeout(slow); simple(); }
 }
 function setAnim(c, name, fade, once) {
   const a = c.acts[name]; if (!a || (c.cur === a && !once)) return;
   if (once) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else { a.setLoop(THREE.LoopRepeat, Infinity); a.clampWhenFinished = false; }
   a.enabled = true; a.timeScale = 1; a.setEffectiveWeight(1);
+  if (c.cur !== a && name === 'Idle' && c.seed) a.time = (c.seed * 0.37 % 1) * a.getClip().duration;
   if (c.cur && c.cur !== a) { if (!once) a.reset(); if (fade > 0) a.crossFadeFrom(c.cur, fade, false); else c.cur.stop(); }
   a.play(); c.cur = a; c.curName = name;
 }
@@ -863,7 +868,7 @@ function buildChar(ch, slot) {
     geos(); const g = new THREE.Group(), rig = new THREE.Group(); g.add(rig);
     const m = SkeletonUtils.clone(MD.src[L.base]), k0 = 0.6 * (L.sc || 1); m.scale.set(k0 * (L.wide || 1), k0, k0 * (L.wide || 1)); m.updateMatrixWorld(true); dressHero(m, L, ch); mergeSkin(m, L, ch); rig.add(m);
     const mixer = new THREE.AnimationMixer(m), acts = {}; for (const k in MD.clips) acts[k] = mixer.clipAction(MD.clips[k]);
-    c = { g, rig, shield: mkShield(g, 0.72, 0.66), ch, mixer, acts, cur: null, curName: '', one: 0, board: null, ph: 0, x: 0, y: 0, rot: 0, alive: false, dead: 0, sc: 1, col: CHARS[ch].col, root: m, tagY: 1.62 };
+    c = { g, rig, shield: mkShield(g, 0.72, 0.66), ch, mixer, acts, cur: null, curName: '', one: 0, board: null, ph: 0, x: 0, y: 0, rot: 0, alive: false, dead: 0, sc: 1, col: CHARS[ch].col, root: m, tagY: 1.62, cape: m.userData.cape || null, head: m.getObjectByName('head'), hq: null, lk: 0, seed: slot * 1.7 + ch * 0.9 };
     setAnim(c, 'Idle', 0); mixer.update(0.03);
   }
   c.ver = MD.ver; c.lo = G.lo; c.c3 = new THREE.Color(colOf(slot)); return c;
@@ -878,8 +883,14 @@ function poseBoard(c, dash) { if (!c.board) return; if (dash) { c.board.position
 function animChar(c, st, dt, t) {
   if (c.mixer) {
     if (c.one > 0) c.one -= dt;
-    else { const n = st.win ? 'Cheer' : st.stun ? 'Hit_B' : st.dash ? 'Dodge_Forward' : st.moving ? 'Running_A' : 'Idle'; setAnim(c, n, 0.12); if (n === 'Running_A') c.cur.timeScale = 1.25; }
-    c.mixer.update(dt); return;
+    else { const n = st.win ? 'Cheer' : st.stun ? 'Hit_B' : st.dash ? 'Dodge_Forward' : st.moving ? 'Running_A' : 'Idle'; setAnim(c, n, 0.12); if (n === 'Running_A') c.cur.timeScale = 1.6 * Math.pow((st.sp || 3.6) / 3.6, 0.8); }   // passada acompanha a velocidade real (antes era fixa e o pé patinava)
+    // parado: respira, olha em volta; correndo: a capa levanta. A pose do clipe é guardada e devolvida antes do mixer para o giro não acumular
+    const hd = c.head; if (hd && c.hq) hd.quaternion.copy(c.hq);
+    c.mixer.update(dt);
+    const idle = c.alive && c.curName === 'Idle' ? 1 : 0; c.lk += (idle - c.lk) * Math.min(1, dt * 6);
+    if (hd) { (c.hq || (c.hq = new THREE.Quaternion())).copy(hd.quaternion); if (c.lk > 0.01) { const u = t * 0.55 + c.seed, a = Math.sin(u) + 0.6 * Math.sin(u * 2.3 + 1); hd.quaternion.multiply(_q4.setFromEuler(_e3.set(0, clamp(a, -0.9, 0.9) * 0.42 * c.lk, Math.sin(u * 1.4) * 0.06 * c.lk, 'YXZ'))); } }
+    if (c.cape) { const tg = st.dash ? 1.15 : st.moving ? 0.62 + 0.14 * Math.sin(t * 13 + c.seed) : st.win ? 0.35 + 0.25 * Math.sin(t * 9) : 0.05 + 0.035 * Math.sin(t * 1.9 + c.seed); c.cape.rotation.x += (tg - c.cape.rotation.x) * Math.min(1, dt * 8); }
+    return;
   }
   c.ph += dt * (st.moving ? 11 : 2);
   const sw = st.moving && !st.dash ? Math.sin(c.ph) * 0.8 : 0;
@@ -904,8 +915,8 @@ function makePortraits() {
   if (MD.ready) { pc.position.set(0.5, 1.15, 2.1); pc.lookAt(0, 0.92, 0); } else { pc.position.set(0.35, 0.98, 1.75); pc.lookAt(0, 0.8, 0); }
   ren.setPixelRatio(1); ren.setSize(432, 480, false);
   for (let i = 0; i < NCH; i++) { const c = buildChar(i, i & 3); poseBoard(c, false); c.g.rotation.y = 0.35; if (c.armL) c.armL.rotation.z = -0.1; ps.add(c.g); ren.render(ps, pc); try { G.portraits[i] = ren.domElement.toDataURL('image/png'); } catch (e) { G.portraits[i] = ''; } charFree(c); }
-  for (let t = 0; t < 14; t++) G.icons[t] = iconCanvas(t, 64, false).toDataURL();
 }
+function makeIcons() { for (let t = 0; t < 14; t++) G.icons[t] = iconCanvas(t, 64, false).toDataURL(); }
 
 // ---------- efeitos: partículas, brilhos, sombras de contato e anéis em 2 draw calls + chamas em 1 ----------
 // Q.A = quads aditivos (fogo, faíscas, brilhos); Q.N = quads normais (sombras, queimado, anéis, fumaça, pétalas)
@@ -951,7 +962,7 @@ float n = texture2D(uN, vUv * 0.8 + vec2(vS + uT * 0.35 * vSp, vS * 1.7 + uT * 0
 float w = 0.2 + 0.23 * vTh; h = clamp(1.0 - (d + (n - 0.5) * 0.1) / w, 0.0, 1.0); h = h * (0.4 + 0.75 * n) * (0.4 + 0.6 * vTh) * 1.02; }
 else { float n1 = texture2D(uN, vec2(vUv.x * 0.9 + vS, vUv.y * 0.55 - uT * 1.5 * vSp)).r; float n2 = texture2D(uN, vec2(vUv.x * 1.9 - vS * 2.0, vUv.y * 1.2 - uT * 2.4 * vSp)).g;
 float n = n1 * 0.6 + n2 * 0.4; float ex = vUv.x * 2.0 - 1.0; float sl = ex < 0.0 ? mix(smoothstep(-1.0, -0.3, ex), 1.0, vN.x) : mix(smoothstep(1.0, 0.3, ex), 1.0, vN.y);
-h = ((n * 1.9 - 0.2) * (1.0 - vUv.y * 0.85) + 0.3 * (1.0 - vUv.y) - vUv.y * 0.42) * sl * vTh; h = clamp(h, 0.0, 1.2) * 0.8; }
+h = ((n * 1.9 - 0.2) * (1.0 - vUv.y * 0.85) + 0.3 * (1.0 - vUv.y) - vUv.y * 0.42) * sl * vTh; h = clamp(h, 0.0, 1.2) * 0.8 * smoothstep(0.0, 0.2, vUv.y); }
 vec3 col = mix(vC0, vC1, smoothstep(0.2, 0.58, h)); col = mix(col, vC2, smoothstep(0.7, 1.05, h));
 gl_FragColor = vec4(col * smoothstep(0.06, 0.32, h) * uB, 1.0);
 #include <colorspace_fragment>
@@ -1052,8 +1063,8 @@ function gfxInit() {
   sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; const sc = sun.shadow.camera; sc.left = -10.5; sc.right = 10.5; sc.top = 10; sc.bottom = -10; sc.near = 1; sc.far = 40; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.035; scene.add(sun); scene.add(sun.target);
   G.pmrem = new THREE.PMREMGenerator(ren); G.ri = ren.info; G.q = q; G.lo = q < 2; G.warm = []; G.auto = true; try { G.auto = localStorage.getItem('boom.auto') !== '0'; } catch (e) { }
   geos(); Q.N = qMake(560, false); flInit(); Q.A = qMake(1200, true); pInit();
-  for (let ty = 0; ty < 7; ty++) bombFree(bombGet(ty)); puFree(puGet(0)); { const s = mkShield(scene, 0.01, -5); G.warm.push(s); }
-  makePortraits();
+  for (let ty = 0; ty < 7; ty++) bombFree(bombGet(ty)); puFree(puGet(0)); { const s = mkShield(scene, 0.01, -5); G.warm.push(s); } ren.debug.checkShaderErrors = !HOSTED;   // na web, não espera o driver conferir cada shader
+  makeIcons(); if (!HOSTED) makePortraits();   // na web os retratos saem uma vez só, já com os modelos 3D (loadModels)
   setQuality(q);
   addEventListener('resize', gfxResize);
 }
@@ -1233,7 +1244,7 @@ function gfxSync(dt) {
     if (!m) { m = puGet(p.type); m.userData.born = t; m.userData.x = p.x; m.userData.y = p.y; m.userData.type = p.type; G.pus.set(key, m); if (t - G.arenaT > 0.5) Au.play('spark', 0.7); }
     const s = Math.min(1, (t - m.userData.born) * 5), X = wx(p.x), Z = wz(p.y), sp = p.type >= 9 && p.type < 13;
     if (p.type === 13) { m.scale.setScalar(s * 1.15); m.position.set(X, 0.085, Z); m.rotation.set(-Math.PI / 2, 0, 0.6); qN(X, 0.02, Z, 0.8, 0, 0, 0, 0.3, 0, 0, 0); continue; }   // casca de banana fica deitada no chao
-    m.scale.setScalar(s); m.position.set(X, 0.52 + Math.sin(t * 3 + p.x) * 0.06, Z); m.rotation.set(-0.42, t * 2.4 + p.x * 1.3 + p.y, 0);
+    m.scale.setScalar(s); m.position.set(X, 0.52 + Math.sin(t * 3 + p.x) * 0.06, Z); m.rotation.set(-0.78, Math.sin(t * 2.2 + p.x * 1.3 + p.y) * 0.6, 0);   // balança de frente para a câmera: girando por inteiro, metade do tempo ficava de perfil e não dava para ler o ícone
     qN(X, 0.02, Z, 0.9, 0, 0, 0, 0.4, 0, 0, 0); qA(X, 0.04, Z, sp ? 2.4 : 1.8, 1, sp ? 0.9 : 1, sp ? 0.25 : 1, (sp ? 0.75 : 0.42) + Math.sin(t * 4 + p.x) * 0.15, 0, 0, 0);
   }
   for (const [key, m] of G.pus) if (!seen.has(key)) {
@@ -1248,11 +1259,12 @@ function gfxSync(dt) {
   G.youT -= dt;
 }
 
-const _st = { moving: false, dash: 0, win: false, stun: 0 };
+const _st = { moving: false, dash: 0, win: false, stun: 0, sp: 3.6 };
 function syncPlayers(dt, fdt, t) {
   const me = myIdx();
   for (let i = 0; i < NS; i++) {
     const s = V.slots[i], lab = UI.labs[i]; let c = G.chars[i];
+    if (G.hk && G.hk[i] && G.hk[i].on && (!c || CHARS[s.ch].k !== 17)) { const h = G.hk[i]; h.on = h.rope.visible = h.head.visible = false; }   // trocou de herói (ou saiu) com a corda no ar
     if (c && CHARS[s.ch].k === 17) { if (s.al && s.cd > 0.3 && (c.cdH || 0) <= 0.05 && t - G.arenaT > 0.5) hookStart(i, c, t); c.cdH = s.cd; hookDraw(i, c, s, t); }
     if (c && CHARS[s.ch].k === 14) { if (s.al && s.cd > 0.3 && (c.cdW || 0) <= 0.05 && t - G.arenaT > 0.5) { for (let a = 0; a < 8; a++) fxDust(wx(c.x) + Math.cos(a * 0.785) * 1.1, wz(c.y) + Math.sin(a * 0.785) * 1.1); G.shake = Math.max(G.shake, 0.3); Au.play('thud', 1); actOnce(c, 'Jump_Full_Short', 0.5); } c.cdW = s.cd; }
     if (s.k === '-') { if (c) c.g.visible = false; if (lab) lab.style.display = 'none'; continue; }
@@ -1270,7 +1282,7 @@ function syncPlayers(dt, fdt, t) {
       const win = (V.ph === 'rend' || V.ph === 'mend') && !G.replay && V.win >= 0 && (V.win === i || (V.teams && teamOf(i) === teamOf(V.win)));
       const tr = win ? 0 : [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.d & 3]; let dr = tr - c.rot; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.rot += dr * Math.min(1, dt * 16); if (s.stun) { c.rot += dt * 16; if (Math.random() < 0.3) pSpawn(0, wx(c.x) + Math.cos(t * 9) * 0.3, 1.5, wz(c.y) + Math.sin(t * 9) * 0.3, 0, 0.2, 0, 0.35, 0.09, 0.02, CP.stun); } c.g.rotation.y = c.rot;
       const dash = p.dash ? 1 : 0;
-      _st.moving = p.m && (V.ph === 'play' || G.replay); _st.dash = dash; _st.win = win; _st.stun = s.stun; animChar(c, _st, fdt, t);
+      _st.moving = p.m && (V.ph === 'play' || G.replay); _st.dash = dash; _st.win = win; _st.stun = s.stun; _st.sp = speedOf(s); animChar(c, _st, fdt, t);
       if (win) { c.rig.position.y = Math.abs(Math.sin(t * 6.5)) * 0.3; c.g.rotation.y = Math.sin(t * 3.2) * 1.2; if (Math.random() < 0.35) pSpawn(0, wx(c.x) + rnd(0.5), 1.9 + Math.random() * 0.5, wz(c.y) + rnd(0.5), rnd(1.2), 1.2 + Math.random(), rnd(1.2), 0.9, 0.09, 0.05, [CP.pink, CP.stun, CP.dash][(Math.random() * 3) | 0]); } else if (c.wasWin) c.rig.position.y = 0; if (V.ph === 'play' && s.al && G.ks && (G.ks[i] | 0) >= 2 && Math.random() < 0.3 + Math.min(2, G.ks[i] - 2) * 0.2) { const a = Math.random() * 6.283; pSpawn(0, wx(c.x) + Math.cos(a) * 0.55, 0.15 + Math.random() * 0.3, wz(c.y) + Math.sin(a) * 0.55, Math.cos(a) * 0.4, 1.6 + Math.random() * 0.8, Math.sin(a) * 0.4, 0.55, 0.085, 0.03, G.ks[i] >= 3 ? [4.2, 0.9, 3.2] : [4.2, 2.2, 0.5]); }   // aura de sequência de abates
       c.wasWin = win; { const sw = s.sw ? 1 : 0; if (sw || c.wasSw) c.g.scale.setScalar(sw ? 1.28 + Math.sin(t * 14) * 0.06 : 1); c.wasSw = sw; }
       if (dash && Math.random() < 0.7) pSpawn(0, wx(c.x) + rnd(0.15), 0.25, wz(c.y) + rnd(0.15), 0, 0.4, 0, 0.3, 0.16, 0.02, CP.dash);
