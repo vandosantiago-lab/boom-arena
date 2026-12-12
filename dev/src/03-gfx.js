@@ -912,7 +912,7 @@ function mdInfo() { const out = []; for (let i = 0; i < MD.src.length; i++) { co
   out.push(i + ' h=' + MD.h[i].toFixed(2) + '\n  ' + r.join('\n  ')); } return out.join('\n'); }
 function makePortraits() {
   const ps = portraitScene(), pc = new THREE.PerspectiveCamera(26, 0.9, 0.1, 10);
-  if (MD.ready) { pc.position.set(0.5, 1.15, 2.1); pc.lookAt(0, 0.92, 0); } else { pc.position.set(0.35, 0.98, 1.75); pc.lookAt(0, 0.8, 0); }
+  if (MD.ready) { pc.position.set(0.5, 1.17, 2.4); pc.lookAt(0, 0.98, 0); } else { pc.position.set(0.35, 0.98, 1.75); pc.lookAt(0, 0.8, 0); }
   ren.setPixelRatio(1); ren.setSize(432, 480, false);
   for (let i = 0; i < NCH; i++) { const c = buildChar(i, i & 3); poseBoard(c, false); c.g.rotation.y = 0.35; if (c.armL) c.armL.rotation.z = -0.1; ps.add(c.g); ren.render(ps, pc); try { G.portraits[i] = ren.domElement.toDataURL('image/png'); } catch (e) { G.portraits[i] = ''; } charFree(c); }
 }
