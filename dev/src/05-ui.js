@@ -111,8 +111,9 @@ function goSolo() { Game.mode = 'solo'; if (Game.opt.bots < 1) Game.opt.bots = 2
 async function createRoom() {
   if (!Net.room) return toast('Multiplayer indisponível nesta visualização.');
   busy(true);
-  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code = ''; for (let i = 0; i < 4; i++) code += A[(Math.random() * A.length) | 0];
-  const ch = await openChan(code, true); busy(false);
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code, ch;
+  for (let k = 0; k < 4; k++) { code = ''; for (let i = 0; i < 4; i++) code += A[(Math.random() * A.length) | 0]; ch = await openChan(code, true); if (ch || Net.lastErr !== 'unavailable-id') break; }   // código já em uso por outra sala: sorteia outro
+  busy(false);
   if (!ch) return toast('Não foi possível criar a sala agora. Confira a internet e tente de novo.');
   Net.chan = ch; Net.code = code; Net.jt = Date.now(); Net.n = 0; Net.sendT = 0;
   ch.presence({ v: 1, host: 1, nm: Game.name, ch: Game.ch, jt: Net.jt, pid: Net.gid });
@@ -171,7 +172,7 @@ function onBoom(f) { const d = distToMe(f.x, f.y), bt = f.bt | 0, at = bt === 5;
 function onPickup(i, type) { if (i === myIdx()) { Au.play('pick'); toast(PU_NAMES[type], 900); Au.buzz(20); } }
 function onDeath(i) { G.hs = 0.16; G.shake = Math.max(G.shake, 0.4); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
 function evilSet(on) { Game.evilT = on ? performance.now() + 5000 : 0; const b = $('bt-emo'); if (b) { b.textContent = on ? '😈' : '😀'; b.classList.toggle('evil', !!on); } }
-function emote(id) { if (id === 4) { if (!(Game.evilT > performance.now())) return; evilSet(false); if (!isSim()) Au.play('evil'); } else Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
+function emote(id) { if (id === 4) { if (!(Game.evilT > performance.now())) return; evilSet(false); } else Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
 
 function togglePause() { const i = myIdx(); if (i < 0) return; if (isSim()) simTogglePause(i); else { Net.q.push([++Net.qseq, 'z', 0, 0, 0]); if (Net.q.length > 5) Net.q.shift(); } }
 

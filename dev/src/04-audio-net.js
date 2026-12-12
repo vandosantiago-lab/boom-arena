@@ -83,7 +83,7 @@ const Mu = {
   BASS: [48, 43, 45, 41, 48, 43, 41, 43],
   f: m => 440 * Math.pow(2, (m - 69) / 12),
   start() { if (this.playing || !Au.ctx) return; if (!this.g) { this.g = Au.ctx.createGain(); this.g.gain.value = 0.55; this.g.connect(Au.master); } this.playing = true; this.next = Au.ctx.currentTime + 0.08; this.step = 0; this.timer = setInterval(() => this.tick(), 70); },
-  stop() { if (!this.playing) return; this.playing = false; clearInterval(this.timer); },
+  stop() { if (!this.playing) return; this.playing = false; clearInterval(this.timer); const g = this.g; this.g = null; if (g) { try { g.gain.setTargetAtTime(0, Au.ctx.currentTime, 0.02); } catch (e) { } setTimeout(() => g.disconnect(), 400); } },   // cala também as notas já agendadas
   voice(type, freq, t, dur, vol) { const c = Au.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(this.g); o.start(t); o.stop(t + dur + 0.02); },
   tick() {
     const c = Au.ctx; if (!c || c.state !== 'running') return;
@@ -99,10 +99,13 @@ const Mu = {
   },
 };
 
+// em segundo plano o laço do jogo para e ninguém desligaria a música: cala tudo aqui e religa na volta
+document.addEventListener('visibilitychange', () => { const c = Au.ctx; if (document.hidden) Mu.stop(); if (c) try { (document.hidden ? c.suspend() : c.resume()).catch(() => { }); } catch (e) { } });
+
 // ===================== REDE (salas em tempo real) =====================
 const ART_URL = 'https://claude.ai/artifact/C2d8SVBCHgbuGeJdBjc5Zd';
 const HOSTED = /*__HOSTED__*/false;
-const Net = { gid: '', frozen: false, room: null, ready: false, chan: null, code: '', myPeer: null, myI: -1, n: 0, lastN: -1, sendT: 0, q: [], qseq: Date.now() % 1e9, em: [0, 0], lostT: 0, jt: 0, ackEp: -1, lastSent: '', lastSentT: 0, opt: null };
+const Net = { gid: '', frozen: false, room: null, ready: false, chan: null, code: '', myPeer: null, myI: -1, n: 0, lastN: -1, sendT: 0, q: [], qseq: Date.now() % 1e9, em: [0, 0], lostT: 0, jt: 0, ackEp: -1, lastSent: '', lastSentT: 0, opt: null, aim: [] };
 (() => {
   const mk = () => Math.random().toString(36).slice(2, 12), tab = mk(); let g = '';
   try { g = window.__gid || localStorage.getItem('boom.gid') || ''; if (!g) { g = mk(); localStorage.setItem('boom.gid', g); } } catch (e) { g = mk(); }
@@ -113,6 +116,16 @@ const pidOf = p => (p.presence && p.presence.pid) || p.peer;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const cleanName = n => String(n == null ? '' : n).replace(/[<>&"'`\u0000-\u001f]/g, '').trim().slice(0, 12) || 'Jogador';
 
+// o convidado é outra máquina: só entram os campos conhecidos, com tipo e tamanho certos (um valor estranho não pode travar o anfitrião)
+const isNum = v => typeof v === 'number' && isFinite(v), num = v => isNum(v) ? v : 0;
+function cleanPres(p) {
+  return {
+    v: num(p.v), nm: typeof p.nm === 'string' ? cleanName(p.nm.slice(0, 60)) : '', ch: num(p.ch), jt: Math.max(1, num(p.jt)), r: isNum(p.r) ? p.r : -1, pid: typeof p.pid === 'string' ? p.pid.replace(/[^\w-]/g, '').slice(0, 40) : '',
+    tm: Array.isArray(p.tm) ? [num(p.tm[0]), num(p.tm[1])] : null, e: Array.isArray(p.e) ? [num(p.e[0]), num(p.e[1])] : null, pk: num(p.pk), rd: p.rd ? 1 : 0, p: Array.isArray(p.p) && p.p.length > 4 && p.p.slice(0, 5).every(isNum) ? p.p.slice(0, 5) : null,
+    q: Array.isArray(p.q) ? p.q.slice(-8).filter(Array.isArray).map(e => [num(e[0]), typeof e[1] === 'string' ? e[1].slice(0, 1) : '', num(e[2]), num(e[3]), num(e[4])]) : [],
+  };
+}
+
 async function netInit() {
   if (HOSTED) { Net.room = {}; Net.ready = true; UI.netReady(); return; }
   let c = null; for (let i = 0; i < 50 && !(c = window.claude); i++) await sleep(100);
@@ -122,11 +135,12 @@ async function netInit() {
 
 function artUrl() { return HOSTED ? location.href.split('#')[0] : ART_URL; }
 function peerChan(code, asHost) {
+  Net.lastErr = null;   // o erro de uma tentativa antiga não pode explicar esta
   return new Promise(res => {
     const hid = 'boomarena3d-' + code.toLowerCase();
     // vários servidores para achar caminho entre redes diferentes (STUN) e, quando não há caminho direto, passar por um relé (TURN)
     const opts = Object.assign({ config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } }, window.__peerOpts || {});
-    const others = new Map(), rx = new Map(); let peer = null, done = false, closed = false, mine = {}, conns = [], hc = null, myId = null, hostRx = 0, timer = 0, lastTry = 0, sq = 0, hn = 0, inbox = [];
+    const others = new Map(), rx = new Map(); let peer = null, done = false, closed = false, mine = {}, conns = [], hc = null, myId = null, hostRx = 0, timer = 0, lastTry = 0, sq = 0, hn = 0, inbox = [], hcT = 0, recT = 0;
     const room = c => { const dc = c.dataChannel; return !dc || !(dc.bufferedAmount > 16000); };   // rede lenta: pula o envio em vez de acumular atraso
     const now = () => performance.now();
     const finish = v => { if (!done) { done = true; res(v); } };
@@ -134,43 +148,46 @@ function peerChan(code, asHost) {
       if (asHost) { const all = {}; all[myId || hid] = mine; sq++; for (const c of conns) if (c.open && room(c)) { try { c.send({ t: 'all', n: sq, all }); } catch (e) { } } }
       else if (hc && hc.open && room(hc)) { try { hc.send({ t: 'p', n: ++sq, p: mine }); } catch (e) { } }
     };
-    const kill = () => { closed = true; clearInterval(timer); document.removeEventListener('visibilitychange', onVis); try { if (peer) peer.destroy(); } catch (e) { } };
+    const bye = () => { for (const c of asHost ? conns : [hc]) if (c && c.open) { try { c.send({ t: 'bye' }); } catch (e) { } } };   // quem sai avisa, para ninguém esperar à toa
+    const onHide = e => { if (!e.persisted) bye(); };
+    const kill = () => { if (closed) return; closed = true; clearInterval(timer); document.removeEventListener('visibilitychange', onVis); removeEventListener('pagehide', onHide); bye(); const p = peer; setTimeout(() => { try { if (p) p.destroy(); } catch (e) { } }, done ? 400 : 0); };
     const chan = {
       presence(p) { const n = Object.assign({}, mine); for (const k in p) { if (p[k] === null) delete n[k]; else n[k] = p[k]; } mine = n; flush(); return Promise.resolve(); },
       peers() { const a = [{ peer: myId, isMe: true, sameTab: true, presence: mine }], t = now(); for (const [k, v] of others) a.push({ peer: k, isMe: false, sameTab: false, presence: v, stale: asHost ? t - (rx.get(k) || 0) > 5000 : false }); return a; },
       async stats() { try { const c = asHost ? conns.find(x => x.open) : hc, pc = c && c.peerConnection; if (!pc) return null; const st = await pc.getStats(); let pair = null; st.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId) || pair; }); if (!pair) st.forEach(r => { if (!pair && r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; }); if (!pair) return null; const lc = st.get(pair.localCandidateId), rc = st.get(pair.remoteCandidateId); return { relay: !!((lc && lc.candidateType === 'relay') || (rc && rc.candidateType === 'relay')), rtt: Math.round((pair.currentRoundTripTime || 0) * 1000) }; } catch (e) { return null; } },
       take() { return inbox.splice(0); },   // convidado: todos os quadros recebidos desde a última leitura, em ordem
       leave() { kill(); return Promise.resolve(); },
+      hostLeft: false,
     };
     const wireGuest = c => {   // anfitrião: nova conexão de um convidado
-      conns.push(c); rx.set(c.peer, now());
-      let gn = 0; c.on('data', d => { rx.set(c.peer, now()); if (d && d.n != null) { if (d.n <= gn) return; gn = d.n; } if (d && d.t === 'p' && d.p && typeof d.p === 'object') { others.set(c.peer, d.p); const pid = d.p.pid; if (pid) for (const [k, v] of others) if (k !== c.peer && v && v.pid === pid) { others.delete(k); rx.delete(k); } } });
+      if (closed) { try { c.close(); } catch (e) { } return; } conns.push(c); rx.set(c.peer, now());
+      let gn = 0; c.on('data', d => { if (gn === Infinity) return; rx.set(c.peer, now()); if (d && d.n != null) { if (!isNum(d.n) || d.n <= gn) return; gn = d.n; } if (d && d.t === 'bye') { gn = Infinity; others.delete(c.peer); rx.delete(c.peer); return; } if (d && d.t === 'p' && d.p && typeof d.p === 'object') { const pr = cleanPres(d.p), pid = pr.pid = pr.pid === mine.pid ? c.peer : pr.pid; others.set(c.peer, pr); if (pid) for (const [k, v] of others) if (k !== c.peer && v && v.pid === pid) { others.delete(k); rx.delete(k); } } });
       const drop = () => { conns = conns.filter(x => x !== c); }; c.on('close', drop); c.on('error', drop);
     };
     const connectHost = () => {   // convidado: liga (ou religa) no anfitrião
-      try { if (hc) { try { hc.close(); } catch (e) { } } hn = 0; const c = hc = peer.connect(hid, { serialization: 'json', reliable: false });   // sem ordem obrigatória: um pacote perdido não trava os seguintes
+      try { if (hc) { try { hc.close(); } catch (e) { } } hn = 0; hcT = now(); const c = hc = peer.connect(hid, { serialization: 'json', reliable: false });   // sem ordem obrigatória: um pacote perdido não trava os seguintes
         c.on('open', () => { if (c !== hc) return; hostRx = now(); flush(); finish(chan); });
-        c.on('data', d => { if (c !== hc) return; hostRx = now(); if (d && d.n != null) { if (d.n <= hn) return; hn = d.n; } if (d && d.t === 'all' && d.all) { others.clear(); for (const k in d.all) if (k !== myId) { others.set(k, d.all[k]); const hg = d.all[k] && d.all[k].host && d.all[k].g; if (hg) { inbox.push(hg); if (inbox.length > 40) inbox.shift(); } } } });
-        c.on('error', () => { });
+        c.on('data', d => { if (c !== hc) return; hostRx = now(); if (d && d.t === 'bye') { chan.hostLeft = true; return; } if (d && d.n != null) { if (d.n <= hn) return; hn = d.n; } if (d && d.t === 'all' && d.all) { others.clear(); for (const k in d.all) if (k !== myId) { others.set(k, d.all[k]); const hg = d.all[k] && d.all[k].host && d.all[k].g; if (hg) { inbox.push(hg); if (inbox.length > 40) inbox.shift(); } } } });
+        c.on('error', () => { if (c === hc) hcT = 0; }); c.on('close', () => { if (c === hc) hcT = 0; });
       } catch (e) { }
     };
     const setup = () => {
       let p; try { p = peer = asHost ? new Peer(hid, opts) : new Peer(opts); } catch (e) { return finish(null); }
-      p.on('open', id => { if (p !== peer) return; myId = id; if (asHost) finish(chan); else connectHost(); });
+      p.on('open', id => { if (p !== peer) return; myId = id; if (asHost) finish(chan); else if (!(hc && hc.open && now() - hostRx < 3000)) connectHost(); });   // voltou ao servidor de salas com a conexão direta de pé: não mexe nela
       p.on('connection', c => { if (asHost && p === peer) wireGuest(c); });
-      p.on('error', e => { Net.lastErr = e && e.type; if (!done) { kill(); finish(null); } });
-      p.on('disconnected', () => { try { if (!p.destroyed && !closed) p.reconnect(); } catch (e) { } });
+      p.on('error', e => { Net.lastErr = e && e.type; hcT = 0; if (!done) { kill(); finish(null); } });
+      p.on('disconnected', () => { const t = now(); if (p.destroyed || closed || t - recT < 3000) return; recT = t; try { p.reconnect(); } catch (e) { } });   // sem internet cada tentativa falha na hora: heal() insiste com calma
     };
     const heal = () => {   // religa sozinho depois de segundo plano, troca de rede ou queda
-      if (closed || !done || !peer) return; const t = now(); if (t - lastTry < 2500) return;
+      if (closed || !done || !peer || chan.hostLeft) return; const t = now(); if (t - lastTry < 2500) return;
       if (asHost) { if (peer.destroyed) { lastTry = t; setup(); } else if (peer.disconnected) { lastTry = t; try { peer.reconnect(); } catch (e) { } } return; }
       if (hostRx && t - hostRx < 5000) return; lastTry = t;
       if (peer.destroyed) return setup();
       if (peer.disconnected) { try { peer.reconnect(); } catch (e) { } }
-      if (peer.open && (!hc || !hc.open || t - hostRx > 10000)) connectHost();
+      if (peer.open && t - hcT > 7000) connectHost();   // rede lenta leva alguns segundos para ligar: não cancela a tentativa no meio
     };
     const onVis = () => { if (!document.hidden) { lastTry = 0; heal(); } };
-    document.addEventListener('visibilitychange', onVis);
+    document.addEventListener('visibilitychange', onVis); addEventListener('pagehide', onHide);
     timer = setInterval(() => {
       const t = now();
       if (asHost) { for (const [k] of others) if (t - (rx.get(k) || 0) > 600000) { others.delete(k); rx.delete(k); } for (const c of conns.slice()) if (t - (rx.get(c.peer) || t) > 20000) { conns = conns.filter(x => x !== c); try { c.close(); } catch (e) { } } }
@@ -201,7 +218,7 @@ function snap() {
   let gr = ''; for (let i = 0; i < N; i++) gr += GCH[V.grid[i]];
   const R = Math.round; Net.n++;
   if (gr !== Net.grLast) { Net.grLast = gr; Net.grV = (Net.grV | 0) + 1; Net.grHot = 4; }
-  const sig = JSON.stringify([V.ph, V.epoch, V.rnd, V.map, V.win, V.mwin, V.diff, V.wn, V.teams, V.revOn, Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, Game.opt.shuf, V.slots.map(s => [s.k, s.peer, s.nm, s.ch, s.w, s.tm, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.glove, s.curse, s.punch, s.ice, s.rev, s.kl, s.sw, s.ink, s.rd])]);
+  const sig = JSON.stringify([V.ph, V.epoch, V.rnd, V.map, V.win, V.mwin, V.diff, V.wn, V.teams, V.revOn, Game.opt.wins, Game.opt.rev, Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, Game.opt.shuf, V.slots.map(s => [s.k, s.peer, s.nm, s.ch, s.w, s.tm, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.glove, s.curse, s.punch, s.ice, s.rev, s.kl, s.sw, s.ink, s.rd])]);
   if (sig !== Net.sig) Net.keyHot = 3; const key = Net.keyHot > 0 || Net.n - (Net.keyN | 0) >= 8 || HOSTED === false; if (Net.keyHot > 0) Net.keyHot--;
   const bfp = {
     fd: V.feed.slice(-4).map(f => [f.id, f.k, f.v]),
@@ -217,7 +234,7 @@ function snap() {
   }
   Net.sig = sig; Net.keyN = Net.n; Net.grHot = 0;
   return {
-    n: Net.n, gv: Net.grV | 0, ph: V.ph, rnd: V.rnd, ep: V.epoch, map: V.map, t: R(V.t * 10), el: R(V.el * 10), c: V.c | 0, win: V.win, mw: V.mwin, sh: V.sh, ld: V.ld ? [R(V.ld[0] * 10) / 10, R(V.ld[1] * 10) / 10] : 0, df: V.diff, o: [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, V.wn, Game.opt.shuf, V.teams ? 1 : 0, V.revOn ? 1 : 0], rk: (V.ph === 'lobby' || V.ph === 'mend') ? rankList() : 0, pz: V.pz ? 1 : 0, pb: V.pzBy | 0, gr,
+    n: Net.n, gv: Net.grV | 0, ph: V.ph, rnd: V.rnd, ep: V.epoch, map: V.map, t: R(V.t * 10), el: R(V.el * 10), c: V.c | 0, win: V.win, mw: V.mwin, sh: V.sh, ld: V.ld ? [R(V.ld[0] * 10) / 10, R(V.ld[1] * 10) / 10] : 0, df: V.diff, o: [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, V.ph === 'lobby' ? Game.opt.wins : V.wn, Game.opt.shuf, V.teams ? 1 : 0, (V.ph === 'lobby' ? Game.opt.rev : V.revOn) ? 1 : 0], bv: V.ph === 'lobby' ? BUILD : undefined, rk: (V.ph === 'lobby' || V.ph === 'mend') ? rankList() : 0, pz: V.pz ? 1 : 0, pb: V.pzBy | 0, gr,
     s: V.slots.map(s => [s.k, s.peer || 0, s.nm, s.ch, s.w, s.al, R(s.x * 100), R(s.y * 100), s.d, s.m, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.inv, R(s.cd * 10), s.e[0], s.e[1], s.dash ? 1 : 0, s.glove, s.stun, s.away ? 1 : 0, s.curse, s.punch, s.ice, s.rev, s.tm, s.pq | 0, R(s.px * 100), R(s.py * 100), s.kl | 0, s.sw ? 1 : 0, s.ink ? 1 : 0, s.rd ? 1 : 0]),
     b: V.bombs.map(b => [b.id, R(b.x * 100), R(b.y * 100), b.o, R(b.fuse * 10), b.type, b.fly ? [b.fly.fx, b.fly.fy, R(b.fly.p * 100)] : 0]),
     f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0, f.bt | 0]),
@@ -232,7 +249,7 @@ function applySnap(g) {
     if (g.gr) { const gr = String(g.gr); for (let i = 0; i < N; i++) { const k = GCH.indexOf(gr[i]); V.grid[i] = k < 0 ? 0 : k; } }
     for (let i = 0; i < NS; i++) { const a = g.s && g.s[i], s = V.slots[i]; if (!Array.isArray(a) || s.k === '-') continue; s.al = a[0] ? 1 : 0; s.x = a[1] / 100; s.y = a[2] / 100; s.d = a[3] & 3; s.m = a[4] ? 1 : 0; s.inv = a[5] | 0; s.cd = a[6] / 10; s.e = [a[7] | 0, a[8] | 0]; s.dash = a[9] | 0; s.stun = a[10] | 0; s.away = a[11] | 0; s.pq = a[12] | 0; s.px = (a[13] | 0) / 100; s.py = (a[14] | 0) / 100; }
   } else {
-  V.ph = String(g.ph); V.rnd = g.rnd | 0; V.t = g.t / 10; V.el = g.el / 10; V.c = g.c | 0; V.win = g.win | 0; V.mwin = g.mw | 0; V.sh = g.sh | 0; V.ld = Array.isArray(g.ld) ? [+g.ld[0], +g.ld[1]] : null; V.diff = clamp(g.df | 0, 0, 2); Net.opt = Array.isArray(g.o) ? g.o : null; if (Net.opt) { V.wn = clamp(Net.opt[4] | 0 || WINS, 1, 9); V.teams = !!Net.opt[6]; V.revOn = !!Net.opt[7]; } if (Array.isArray(g.rk)) Net.rk = g.rk;
+  V.ph = String(g.ph); V.rnd = g.rnd | 0; V.t = g.t / 10; V.el = g.el / 10; V.c = g.c | 0; V.win = g.win | 0; V.mwin = g.mw | 0; V.sh = g.sh | 0; V.ld = Array.isArray(g.ld) ? [+g.ld[0], +g.ld[1]] : null; V.diff = clamp(g.df | 0, 0, 2); Net.opt = Array.isArray(g.o) ? g.o.map(v => v | 0) : null; if (V.ph === 'lobby' && g.bv !== BUILD && Net.bvWarn !== Net.code) { Net.bvWarn = Net.code; toast('O anfitrião está com outra versão do jogo. Se algo ficar estranho, fechem e abram o jogo de novo nos dois aparelhos.', 7000); } if (Net.opt) { V.wn = clamp(Net.opt[4] | 0 || WINS, 1, 9); V.teams = !!Net.opt[6]; V.revOn = !!Net.opt[7]; } if (Array.isArray(g.rk)) Net.rk = g.rk;
   if ((g.map | 0) !== V.map || !V.tiles) { V.map = clamp(g.map | 0, 0, NMAP - 1); V.tiles = mapTiles(V.map); }
   const gr = String(g.gr); for (let i = 0; i < N; i++) { const k = GCH.indexOf(gr[i]); V.grid[i] = k < 0 ? 0 : k; }
   V.pz = !!g.pz; V.pzBy = g.pb | 0;
@@ -257,7 +274,16 @@ function applySnap(g) {
   { const i = Net.myI, m = Game.me; if (i >= 0 && Net.pk != null && V.slots[i].pq !== Net.pk) { Net.pk = V.slots[i].pq; const gx = V.slots[i].px, gy = V.slots[i].py; if ((Math.abs(gx - m.x) < 0.3 || Math.abs(gy - m.y) < 0.3) && Math.abs(gx - m.x) + Math.abs(gy - m.y) > 0.6) m.gl = { x: gx, y: gy, v: 10, t: 2.5 }; else { m.x = gx; m.y = gy; } m.m = 0; m.dashT = 0; m.pdT = 0; m.tc = 0; } }   // fui puxado pelo ímã: o anfitrião manda a nova posição
 }
 
+// Entre um pacote e outro o boneco dos outros segue andando na direção em que ia (até 0,15 s), em vez de parar e pular. Só desenho: a simulação não usa.
+const netRemote = i => Game.mode === 'client' ? i !== Net.myI : Game.mode === 'host' && i > 0 && V.slots[i].k === 'h';
+function netAim(i, dt) {
+  const s = V.slots[i], a = Net.aim[i] || (Net.aim[i] = { x: 0, y: 0, sx: NaN, sy: 0, t: 0 }); if (G.replay) return s;
+  if (s.x !== a.sx || s.y !== a.sy || !s.m) { a.x = a.sx = s.x; a.y = a.sy = s.y; a.t = 0; }
+  a.t += dt; if (s.m && s.al && !s.stun && !s.dash && V.ph === 'play' && !V.pz && a.t < 0.15) stepMove(a, s.d, speedOf(s) * (V.tiles.slowAt[cellOf(a)] ? 0.82 : 1) * dt, false);
+  return a;
+}
 function netClientPoll(dt) {
+  if (Net.chan.hostLeft) { if (V.ph === 'mend') $('end-wait').textContent = 'O anfitrião encerrou a sala.'; else goHome('O anfitrião encerrou a sala.'); return; }   // no placar final, deixa ver o resultado
   const peers = Net.chan.peers(); let host = null;
   for (const p of peers) { if (p.isMe && p.sameTab) { Net.myPeer = p.peer; continue; } const pr = p.presence; if (pr && pr.host && pr.g && (!host || (+pr.jt || 0) < (+host.presence.jt || 0))) host = p; }
   if (!host) { const n = performance.now(); if (!Net.lostT) Net.lostT = n; Net.frozen = n - Net.lostT > 1200; show('recon', Net.frozen); if (n - Net.lostT > 180000) { netLeave(); goHome('A conexão com o anfitrião foi perdida.'); } return; }
@@ -271,7 +297,8 @@ function netClientPoll(dt) {
   }
 }
 function netClientSend(dt) {
-  Net.sendT -= dt; Net.lastSentT += dt; if (Net.sendT > 0) return; Net.sendT = 1 / 15;
+  Net.sendT -= dt; Net.lastSentT += dt; if (Net.sendT > 0 && Net.qSent === Net.qseq) return; Net.qSent = Net.qseq;   // apertou um botão: vai já, sem esperar a vez
+  Net.sendT = 1 / 15;
   const m = Game.me, o = { v: 1, p: [Math.round(m.x * 100), Math.round(m.y * 100), m.d, m.m, m.dashT > 0 ? 1 : 0], r: Net.ackEp, q: Net.q, e: Net.em, nm: Game.name, ch: Game.ch, jt: Net.jt, pid: Net.gid, tm: Game.tmReq, pk: Net.pk | 0, rd: Game.ready ? 1 : 0 };
   const js = JSON.stringify(o); if (js === Net.lastSent && Net.lastSentT < 1) return; Net.lastSent = js; Net.lastSentT = 0; Net.chan.presence(o);
 }
@@ -292,7 +319,8 @@ function netHostPoll() {
   }
 }
 function netHostSend(dt) {
-  Net.sendT -= dt; if (Net.sendT > 0) return; { const ng = V.slots.filter(s => s.k === 'h').length - 1; Net.sendT = V.ph === 'lobby' || V.ph === 'mend' ? 0.2 : ng >= 5 ? 1 / 10 : ng >= 3 ? 1 / 12 : 1 / 15; }
-  const g = snap(); if (JSON.stringify(g).length > 3500) g.f = g.f.slice(-3);
+  Net.sendT -= dt; Net.sinceT = (Net.sinceT || 0) + dt; if (Net.sendT > 0 && !(Sim.nextId !== Net.evId && Net.sinceT > 0.03)) return; Net.evId = Sim.nextId; Net.sinceT = 0;   // bomba, chama ou abate novo sai na hora
+  { const ng = V.slots.filter(s => s.k === 'h').length - 1; Net.sendT = V.ph === 'lobby' || V.ph === 'mend' ? 0.2 : ng >= 5 ? 1 / 10 : ng >= 3 ? 1 / 12 : 1 / 15; }
+  const g = snap(); if (!HOSTED && JSON.stringify(g).length > 3500) g.f = g.f.slice(-3);
   Net.chan.presence({ g });
 }
