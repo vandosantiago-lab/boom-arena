@@ -111,7 +111,7 @@ const Net = { gid: '', frozen: false, room: null, ready: false, chan: null, code
 })();
 const pidOf = p => (p.presence && p.presence.pid) || p.peer;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const cleanName = n => String(n == null ? '' : n).replace(/[<>&"'`\u0000-\u001f]/g, '').trim().slice(0, 12) || 'Jogador';
+const cleanName = n => String(n == null ? '' : n).replace(/[<>&"'`\u0000-\u001f]/g, '').trim().slice(0, 12).replace(/[\ud800-\udbff]$/, '').trim() || 'Jogador';
 
 async function netInit() {
   if (HOSTED) { Net.room = {}; Net.ready = true; UI.netReady(); return; }

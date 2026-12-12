@@ -1,6 +1,6 @@
 // ===================== JOGO, ENTRADA E INTERFACE =====================
 const Game = { mode: 'attract', me: { x: 0, y: 0, d: 0, m: 0, dashT: 0, dashDir: 0, tl: 0, lim: 0, spd: 0 }, name: 'Jogador', ch: 0, opt: { map: -1, bots: 2, size: 4, time: 120, wins: 2, shuf: 0, teams: 0, rev: 0 }, joy: 0, sens: 1, tmMap: {}, tmSeen: {}, tmReq: [0, 0], rank: {}, cam: 0, dashLock: 0, kickT: 0, qLock: false, fpsT: 0, fpsN: 0 };
-const In = { x: 0, y: 0, bomb: false, abil: false, keys: {}, jid: null, jon: false, ox: 0, oy: 0, jx: 0, jy: 0 };
+const In = { x: 0, y: 0, bomb: false, abil: false, keys: {}, jid: null, jon: false, ox: 0, oy: 0, jx: 0, jy: 0, bT: 0, aT: 0 };
 const UI = { ph: '', ep: -1, phT: 0, c: -1, labs: [], sig: {}, bannerT: 0, toastT: 0, cdWas: 0 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const show = (id, on) => $(id).classList.toggle('hide', !on);
@@ -22,6 +22,7 @@ const Ink = {
     this.t0 = performance.now(); this.endT = 0; if (!this.raf) this.raf = requestAnimationFrame(() => this.draw());
   },
   end() { this.endT = performance.now(); },
+  clear() { this.sp = null; UI.inkOn = 0; $('ink').classList.remove('on'); },   // saiu da partida com a tela suja
   draw() {
     this.raf = 0; const cv = $('ink'), x = cv.getContext('2d'), now = performance.now(), t = (now - this.t0) / 1000; if (!this.sp || (this.endT && now - this.endT > 800)) { x.clearRect(0, 0, cv.width, cv.height); this.sp = null; return; }
     x.clearRect(0, 0, cv.width, cv.height);
@@ -72,19 +73,48 @@ function request(type, cx, cy, dir) {
   if (isSim()) return type === 'v' ? reqRevenge(0, cx, cy) : type === 'b' ? reqBomb(0, cx, cy) : reqAbility(0, type, cx, cy, dir);
   Net.q.push([++Net.qseq, type, cx, cy, dir | 0]); if (Net.q.length > 5) Net.q.shift(); return true;
 }
+// ---------- toque adiantado e motivo de não dar para usar agora ----------
+const BUF_MS = 180, HERE = 'aqui';   // quem aperta um instante antes de ser possível não perde o toque
+const fresh = t => performance.now() - t < BUF_MS;
+function dropIn(keep) { if (!keep || !fresh(In.bT)) In.bomb = false; if (!keep || !fresh(In.aT)) In.abil = false; }
+const cdOver = s => s.cd <= (isSim() ? 0 : 0.05);
+function bombWhy(s, p) {   // mesmas condições de reqBomb; '' = dá para usar
+  const cx = Math.round(p.x), cy = Math.round(p.y), here = bombAtCell(cx, cy), front = bombAtCell(cx + DX[p.d], cy + DY[p.d]);
+  if (here && s.glove && here.type === 0) return findLanding(cx, cy, p.d) ? '' : 'Sem espaço para arremessar';
+  if (here || V.grid[idx(clamp(cx, 0, GW - 1), clamp(cy, 0, GH - 1))] !== EMPTY) return HERE;
+  if (s.punch && front) return findLanding(Math.round(front.x), Math.round(front.y), p.d) ? '' : 'Sem espaço para o soco';
+  if (s.curse === 3) return 'Maldição: você está sem bombas';
+  return s.ice || ownBombs(s.i) < s.maxB ? '' : s.maxB > 1 ? 'Suas bombas já estão todas na arena' : 'Espere sua bomba explodir';
+}
+function abilWhy(s, p) {   // mesmas condições de reqAbility; 'cd' = recarregando
+  const k = CHARS[s.ch].k, cx = Math.round(p.x), cy = Math.round(p.y), d = p.d & 3, ax = cx + DX[d], ay = cy + DY[d];
+  if (k === 0) { const rb = V.bombs.find(b => b.o === s.i && b.type === 1); if (rb) return rb.fly ? 'cd' : ''; }
+  if (k === 16 && s.sw) return '';
+  if (!cdOver(s)) return 'cd';
+  if (k === 0 || k === 8) return solidCell(cx, cy) || bombAtCell(cx, cy) ? 'Já tem uma bomba nesta casa' : '';
+  if (k === 16) return bombAtCell(ax, ay) || bombAtCell(cx, cy) ? '' : 'Fique de frente para uma bomba';
+  if (k === 1) return ownBombs(s.i) >= s.maxB ? 'Espere sua bomba explodir' : findLanding(cx, cy, d) ? '' : 'Sem espaço para lançar';
+  if (k === 5) return s.shield ? 'Você já tem um escudo' : '';
+  if (k === 6) return blinkTarget(cx, cy, d) ? '' : 'Sem casa livre à frente';
+  if (k === 17) return hookTarget(cx, cy, d) ? '' : 'Mire num corredor livre com parede no fim';
+  if (k === 12) return beamCells(cx, cy, d, false).length ? '' : 'Vire para um lado livre';
+  if (k === 15) return V.bombs.some(b => b.o === s.i && b.type === 7) ? 'Seu clone ainda está correndo' : solidCell(ax, ay) || bombAtCell(ax, ay) || playerAtCell(ax, ay) ? 'Vire para um lado livre' : '';
+  if (k === 13) { for (let q = 2; q <= 4; q++) if (!solidCell(cx + DX[d] * q, cy + DY[d] * q) && !bombAtCell(cx + DX[d] * q, cy + DY[d] * q)) return ''; return 'Sem casa livre à frente'; }
+  return '';
+}
 function localUpdate(dt) {
   const mi = myIdx(); if (mi < 0) return;
   const s = V.slots[mi], p = rpos(mi);
   if (s.al) p.rv = 0;
   if (V.ph === 'play' && !s.al && s.rev && !V.pz && !Net.frozen) {   // vingança: anda pela borda e arremessa
     let ix = In.x, iy = In.y; if (!In.jon) { const k = In.keys; ix = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0); iy = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0); }
-    if (!p.rv) { perimStart(p); p.rv = 1; toast('Vingança: ande pela borda e arremesse bombas!', 2600); }
+    if (!p.rv) { perimStart(p); p.rv = 1; }
     perimMove(p, ix, iy, dt);
-    if (In.bomb) { In.bomb = false; if (s.cd <= 0.05) request('v', Math.round(p.x), Math.round(p.y), p.d); }
+    if (In.bomb) { if (cdOver(s)) { In.bomb = false; request('v', Math.round(p.x), Math.round(p.y), p.d); } else if (!fresh(In.bT)) { In.bomb = false; UI.nope('bt-bomb'); } }
     In.abil = false; return;
   }
-  if (p.gl && V.ph === 'play' && s.al) { const g = p.gl; g.w = (g.w || 0) - dt; if (g.w <= 0) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.abs(dx) + Math.abs(dy), st = g.v * dt; if (d <= st || (g.t -= dt) <= 0) { p.x = g.x; p.y = g.y; p.gl = null; } else { p.x += Math.sign(dx) * Math.min(Math.abs(dx), st); p.y += Math.sign(dy) * Math.min(Math.abs(dy), st); } } p.m = 0; p.dashT = 0; p.pdT = 0; p.tc = 0; In.bomb = In.abil = false; return; } else if (p.gl) p.gl = null;
-  if (V.ph !== 'play' || !s.al || V.pz || s.stun || Net.frozen) { p.m = 0; p.dashT = 0; p.pdT = 0; p.tc = 0; In.bomb = In.abil = false; return; }
+  if (p.gl && V.ph === 'play' && s.al) { const g = p.gl; g.w = (g.w || 0) - dt; if (g.w <= 0) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.abs(dx) + Math.abs(dy), st = g.v * dt; if (d <= st || (g.t -= dt) <= 0) { p.x = g.x; p.y = g.y; p.gl = null; } else { p.x += Math.sign(dx) * Math.min(Math.abs(dx), st); p.y += Math.sign(dy) * Math.min(Math.abs(dy), st); } } p.m = 0; p.dashT = 0; p.pdT = 0; p.tc = 0; dropIn(!V.pz); return; } else if (p.gl) p.gl = null;
+  if (V.ph !== 'play' || !s.al || V.pz || s.stun || Net.frozen) { p.m = 0; p.dashT = 0; p.pdT = 0; p.tc = 0; dropIn((V.ph === 'play' || V.ph === 'count') && s.al && !V.pz && !Net.frozen); return; }
   if (Game.mode === 'client') { p.spd = s.spd; p.curse = s.curse; }
   let ix = In.x, iy = In.y;
   if (!In.jon) { const k = In.keys; ix = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0); iy = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0); }
@@ -93,9 +123,15 @@ function localUpdate(dt) {
   const cx = Math.round(p.x), cy = Math.round(p.y);
   Game.kickT -= dt;
   if (r.hit && (s.kick || CHARS[s.ch].k === 3) && Game.kickT <= 0) { Game.kickT = 0.25; request('p', cx, cy, p.d); Au.play('place', 0.8); }
-  if (In.bomb) { In.bomb = false; request('b', cx, cy, p.d); }
-  if (In.abil) {
-    In.abil = false;
+  if (In.bomb) {
+    const why = bombWhy(s, p);
+    if (!why) { In.bomb = false; Game.bombAt = performance.now(); UI.obDid('b'); request('b', cx, cy, p.d); }
+    else if (why === HERE || !fresh(In.bT)) { In.bomb = false; if (why !== HERE) UI.nope('bt-bomb', why); else if (performance.now() - (Game.bombAt || 0) > 400) UI.nope('bt-bomb'); }
+  }
+  const aw = In.abil ? abilWhy(s, p) : '';
+  if (aw) { if (!fresh(In.aT)) { In.abil = false; UI.nope('bt-ab', aw === 'cd' ? '' : aw); } }
+  else if (In.abil) {
+    In.abil = false; UI.obDid('a');
     if (CHARS[s.ch].k === 6) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { const tg = blinkTarget(cx, cy, p.d); if (tg) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.x = tg[0]; p.y = tg[1]; p.pdT = 0; Au.play('tele', 0.7); } } } }
     else if (CHARS[s.ch].k === 17) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { const tg = hookTarget(cx, cy, p.d); if (tg) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.x = cx; p.y = cy; p.gl = { x: tg[0], y: tg[1], v: 13, t: 1.4, w: 0.16 }; p.pdT = 0; } } } }   // 0,16 s lancando a corda, depois e puxado
     else if (CHARS[s.ch].k === 2) { if (s.cd <= 0.05 && performance.now() > Game.dashLock) { Game.dashLock = performance.now() + 900; if (request('a', cx, cy, p.d) !== false) { p.dashT = 0.2; p.dashDir = p.d; } } }
@@ -106,7 +142,7 @@ function localUpdate(dt) {
 // ---------- fluxo ----------
 function clearWorld() { for (const s of V.slots) { s.al = 0; s.w = 0; } V.bombs.length = 0; V.flames.length = 0; V.pus.length = 0; V.win = -1; V.mwin = -1; }
 function startAttract() { Game.mode = 'attract'; for (const s of V.slots) { s.k = 'b'; s.peer = null; s.ch = s.i; s.nm = CHARS[s.i].name; } simSetupMatch(-1, 1); }
-function goHome(msg) { netLeave(); startAttract(); G.inGame = false; fitCamera(); show('home', true); show('lobby', false); show('hud', false); show('end', false); show('banner', false); show('settings', false); show('heroes', false); show('joinbox', false); show('pause', false); UI.pzWas = false; UI.obOn = false; show('ob', false); $('hud').classList.remove('obon'); document.body.classList.remove('ing'); confetti(false); if (msg) toast(msg); }
+function goHome(msg) { netLeave(); startAttract(); G.inGame = false; Ink.clear(); evilSet(false); UI.setPz = false; show('emos', false); fitCamera(); show('home', true); show('lobby', false); show('hud', false); show('end', false); show('banner', false); show('settings', false); show('heroes', false); show('joinbox', false); show('pause', false); UI.pzWas = false; UI.obOn = false; show('ob', false); $('hud').classList.remove('obon'); document.body.classList.remove('ing'); confetti(false); if (msg) toast(msg); }
 function goSolo() { Game.mode = 'solo'; if (Game.opt.bots < 1) Game.opt.bots = 2; clearWorld(); V.ph = 'lobby'; }
 async function createRoom() {
   if (!Net.room) return toast('Multiplayer indisponível nesta visualização.');
@@ -168,7 +204,7 @@ function rankHtml() {
 // ---------- eventos do jogo ----------
 function distToMe(x, y) { const i = myIdx(); if (i < 0) return 99; const p = rpos(i); return Math.abs(p.x - x) + Math.abs(p.y - y); }
 function onBoom(f) { const d = distToMe(f.x, f.y), bt = f.bt | 0, at = bt === 5; Au.play(bt === 1 ? 'boomR' : bt === 3 ? 'boomM' : at ? 'boomA' : bt === 6 ? 'boomS' : 'boom', at ? 1 : clamp(1.1 - d * 0.06, 0.35, 1)); if (at) G.shake = Math.max(G.shake, 0.9); if ((d < 5 || at) && Game.mode !== 'attract') Au.buzz(at ? [90, 40, 160] : d < 2.5 ? 70 : 35); }
-function onPickup(i, type) { if (i === myIdx()) { Au.play('pick'); toast(PU_NAMES[type], 900); Au.buzz(20); } }
+function onPickup(i, type) { if (i === myIdx()) { Au.play('pick'); if (type !== 7) toast(PU_NAMES[type] || 'Item', type > 8 ? 1500 : 900); Au.buzz(20); } }   // a maldição é anunciada em syncPlayers, com o efeito sorteado
 function onDeath(i) { G.hs = 0.16; G.shake = Math.max(G.shake, 0.4); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
 function evilSet(on) { Game.evilT = on ? performance.now() + 5000 : 0; const b = $('bt-emo'); if (b) { b.textContent = on ? '😈' : '😀'; b.classList.toggle('evil', !!on); } }
 function emote(id) { if (id === 4) { if (!(Game.evilT > performance.now())) return; evilSet(false); if (!isSim()) Au.play('evil'); } else Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
@@ -214,15 +250,18 @@ UI.init = function () {
   tap('b-ready', () => { Game.ready = !Game.ready; UI.sig.lobby = ''; });
   tap('b-leave', () => goHome());
   tap('b-pause', () => togglePause()); tap('b-resume', () => togglePause());
-  tap('b-set', () => UI.openSettings()); tap('b-hset', () => UI.openSettings()); tap('b-lset', () => UI.openSettings()); tap('pz-set', () => UI.openSettings()); tap('pz-quit', () => goHome());
+  tap('b-set', () => UI.openSettings()); tap('b-opts', () => { if (isSim()) { clearWorld(); V.ph = 'lobby'; } }); tap('b-hset', () => UI.openSettings()); tap('b-lset', () => UI.openSettings()); tap('pz-set', () => UI.openSettings()); tap('pz-quit', () => goHome());
   tap('b-hero', () => UI.openHeroes()); tap('b-hback', () => UI.openHeroes(false)); tap('b-hok', () => UI.openHeroes(false)); tap('hs-prev', () => UI.pickChar(Game.ch - 1)); tap('hs-next', () => UI.pickChar(Game.ch + 1));
   { let sx = null; const st = $('hs-pic'); st.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); st.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 36) { Au.play('click'); UI.pickChar(Game.ch + (dx < 0 ? 1 : -1)); } }, { passive: true }); }
   $('nm').addEventListener('keydown', e => { if (e.key === 'Enter') $('nm').blur(); });
-  { const obIn = () => { if (UI.obOn && V.ph === 'play' && UI.obT > 0.4) UI.obEnd(); }; for (const t of ['pointerdown', 'touchstart', 'keydown']) document.addEventListener(t, obIn, { capture: true, passive: true }); }
-  tap('b-again', () => { if (isSim()) { clearWorld(); V.ph = 'lobby'; } });
+  // toque duplo: o segundo toque cairia num botão da tela que acabou de abrir embaixo do dedo
+  { let l = null; const key = e => { const b = e.target.closest && e.target.closest('button'); return b ? b.id || b.className + (b.dataset.k || '') + (b.dataset.v || b.dataset.c || '') : ''; };
+    document.addEventListener('click', e => { if (!e.isTrusted || !e.detail) return; const n = performance.now(); if (n < (UI.eat || 0)) { e.stopPropagation(); e.preventDefault(); return; } const k = key(e), dup = l && n - l.t < 350 && Math.abs(e.clientX - l.x) < 30 && Math.abs(e.clientY - l.y) < 30 && l.k && k && k !== l.k; if (dup) { e.stopPropagation(); e.preventDefault(); } else l = { t: n, x: e.clientX, y: e.clientY, k }; }, true); }
+  document.addEventListener('pointerdown', e => { if (V.ph === 'rend' && !e.target.closest('button,.modal') && UI.skip()) UI.eat = performance.now() + 400; }, { capture: true, passive: true });
+  tap('b-again', () => { if (!isSim()) return; clearWorld(); V.ph = 'lobby'; if (Game.mode === 'solo') { lobbyBuild(); startMatch(); } });   // solo: revanche na hora, com as mesmas opções
   tap('b-exit', () => goHome());
-  $('bt-bomb').innerHTML = `<img src="${G.icons[0]}" alt="">`;
-  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Raro: sua próxima bomba é atômica, cruza a arena inteira e atravessa blocos', 'Raro: rouba os itens do adversário mais próximo', 'Bomba de tinta: suja a tela de todos os adversários por 3 segundos', 'Casca de banana: fica no chão onde você pegou; quem pisar escorrega até bater', 'Maldição por 10 segundos; passa para quem você encostar'][j]}</span></div>`).join('');
+  $('bt-bomb').innerHTML = `<img src="${G.icons[0]}" alt=""><b id="bb-n"></b>`;
+  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Raro: sua próxima bomba é atômica, cruza a arena inteira e atravessa blocos', 'Raro: rouba itens do adversário mais próximo', 'Bomba de tinta: suja a tela de todos os adversários por 3 segundos', 'Casca de banana: fica no chão onde você pegou; quem pisar escorrega até bater', 'Maldição por 10 segundos (lento, rápido demais, sem bombas ou soltando sem parar); passa para quem você encostar'][j]}</span></div>`).join('');
   // controles
   const jz = $('joyzone'), joy = $('joy'), knob = $('joyk');
   const hasTouch = 'ontouchstart' in window, RS = [28, 21, 16], DS = [6, 5, 4];
@@ -248,14 +287,27 @@ UI.init = function () {
   jz.addEventListener('pointermove', e => { if (isT(e) || !In.jon || In.jid !== 'm' + e.pointerId) return; jset(e.clientX, e.clientY); });
   const pend = e => { if (isT(e) || In.jid !== 'm' + e.pointerId) return; jend(); };
   addEventListener('pointerup', pend); addEventListener('pointercancel', pend);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) jend(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) return; jend(); In.keys = {}; In.bomb = In.abil = false; Mu.stop(); if (Game.mode === 'solo' && !V.pz && (V.ph === 'play' || V.ph === 'count')) { V.pz = true; V.pzBy = 0; } });   // o laço para em segundo plano: a música tem de parar aqui, e o solo volta pausado
   UI.jend = jend;
-  const press = (id, fn) => $(id).addEventListener('pointerdown', e => { Au.init(); fn(); e.preventDefault(); });
-  press('bt-bomb', () => { In.bomb = true; }); press('bt-ab', () => { In.abil = true; });
+  // :active não acende para o segundo dedo: a resposta do botão é uma classe própria
+  const press = (id, fn) => { const b = $(id), off = () => b.classList.remove('dn'); b.addEventListener('pointerdown', e => { Au.init(); fn(); b.classList.add('dn'); e.preventDefault(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, off); addEventListener('blur', off); };
+  const hitB = () => { In.bomb = true; In.bT = performance.now(); }, hitA = () => { In.abil = true; In.aT = performance.now(); };
+  press('bt-bomb', hitB); press('bt-ab', hitA);
+  // com o polegar no direcional o navegador não gera clique para o segundo dedo: pausa e configurações respondem ao próprio toque
+  for (const id of ['b-pause', 'b-set']) $(id).addEventListener('touchend', e => { const t = e.changedTouches[0], r = $(id).getBoundingClientRect(); if (!t || !e.cancelable || t.clientX < r.left - 12 || t.clientX > r.right + 12 || t.clientY < r.top - 12 || t.clientY > r.bottom + 12) return; e.preventDefault(); $(id).click(); }, { passive: false });
   press('bt-emo', () => { if (Game.evilT > performance.now()) { emote(4); show('emos', false); return; } if (Game.evilT) evilSet(false); show('emos', $('emos').classList.contains('hide')); });
   $('emos').innerHTML = EMOTES.slice(0, 4).map((e, i) => `<button data-e="${i}">${e}</button>`).join('');
   $('emos').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; emote(+b.dataset.e); show('emos', false); e.preventDefault(); });
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; In.keys[e.code] = true; if (e.code === 'Space') { In.bomb = true; e.preventDefault(); } if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') In.abil = true; if (e.code === 'KeyP' || e.code === 'Escape') togglePause(); if (e.code.startsWith('Digit')) { const n = +e.code.slice(5); if (n >= 1 && n <= 4) emote(n - 1); } if (e.code.startsWith('Arrow')) e.preventDefault(); if (!Au.ctx) Au.init(); });
+  addEventListener('keydown', e => {
+    const open = ['settings', 'how', 'joinbox', 'heroes'].find(id => !$(id).classList.contains('hide'));
+    if (e.code === 'Escape' && open) { if (open === 'settings') UI.closeSettings(); else show(open, false); return; }
+    if (e.target.tagName === 'INPUT' || open) return; In.keys[e.code] = true; if (!Au.ctx) Au.init(); if (e.code.startsWith('Arrow')) e.preventDefault();
+    const onBtn = !!e.target.closest('button'), game = G.inGame && !V.pz; if (e.code === 'Space' && game) e.preventDefault();
+    if (e.repeat) return;   // tecla segurada não repete: o Detonador plantava e detonava em cima de si mesmo
+    if (V.ph === 'rend' && (e.code === 'Space' || e.code === 'Enter')) return UI.skip();
+    if (e.code === 'Enter' && !onBtn && Game.mode === 'solo') { if (V.ph === 'mend') $('b-again').click(); else if (V.ph === 'lobby') $('b-start').click(); return; }
+    if (e.code === 'Space' && game) hitB(); if ((e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && game) hitA(); if (e.code === 'KeyP' || e.code === 'Escape') togglePause(); if (e.code.startsWith('Digit')) { const n = +e.code.slice(5); if (n >= 1 && n <= 4) emote(n - 1); }
+  });
   addEventListener('keyup', e => { In.keys[e.code] = false; });
   addEventListener('blur', () => { In.keys = {}; jend(); });
   addEventListener('pagehide', jend); addEventListener('orientationchange', jend);
@@ -263,7 +315,7 @@ UI.init = function () {
   for (const t of ['touchend', 'click']) document.addEventListener(t, () => Au.init(), { passive: true });
   const m = /^#sala-([a-z0-9]{4})$/i.exec(location.hash || ''); if (m) { $('code').value = m[1].toUpperCase(); show('joinbox', true); }
 };
-UI.netReady = function () { const ok = !!Net.room; $('b-create').disabled = !ok; $('b-join').disabled = !ok; $('netmsg').textContent = ok ? 'Multiplayer pronto: crie uma sala e jogue com até 5 amigos.' : 'Multiplayer indisponível nesta visualização — o modo solo funciona normalmente.'; };
+UI.netReady = function () { const ok = !!Net.room; $('b-create').disabled = !ok; $('b-join').disabled = !ok; $('netmsg').textContent = ok ? 'Multiplayer pronto: crie uma sala e jogue com até 5 amigos.' : 'Multiplayer indisponível nesta visualização. O modo solo funciona normalmente.'; };
 // ---------- ícones e pequenos componentes ----------
 const AB_ICONS = {
   0: '<circle cx="10" cy="15" r="6"/><path d="M13.6 10.4l2.2-2.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M17 3.2a5.4 5.4 0 0 1 3.8 3.8M16.4 6.4a2.2 2.2 0 0 1 1.3 1.3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
@@ -271,6 +323,10 @@ const AB_ICONS = {
   5: '<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.400-8-5-8-10v-6z"/><path d="M8.4 12l2.6 2.6 4.8-5.200" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
   6: '<path d="M12 3c-3.600 0-6 2.600-6 6v11.500l2.400-2 1.800 2 1.800-2 1.800 2 1.800-2 2.400 2V9c0-3.400-2.400-6-6-6z"/><circle cx="9.700" cy="9.800" r="1.400" fill="rgba(0,0,0,.55)"/><circle cx="14.300" cy="9.800" r="1.400" fill="rgba(0,0,0,.55)"/>',
   8: '<circle cx="12" cy="13.500" r="6.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-dasharray="2.700 2.400"/><circle cx="12" cy="13.500" r="2.800"/><path d="M12 2.500v3" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/>',
+  14: '<path d="M12 2v8M8 6.500l4 4 4-4" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 15h5l2 3 3-5 3 6 2-4h5" fill="none" stroke="#fff" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/>',
+  15: '<circle cx="8" cy="6.500" r="3.300" opacity=".5"/><path d="M2.500 20c0-5 2-8 5.500-8s5.500 3 5.500 8z" opacity=".5"/><circle cx="15" cy="6.500" r="3.300"/><path d="M9.500 20c0-5 2-8 5.500-8s5.500 3 5.500 8z"/>',
+  16: '<path d="M20 6.500A9.500 9.500 0 1 0 20 17.500L12.500 12z"/><circle cx="20" cy="12" r="2.600"/>',
+  17: '<path d="M12 2.500v12" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/><path d="M4.500 12.500c0 5 3.200 8 7.500 8s7.500-3 7.500-8" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/><path d="M2 14.500l2.500-4.500 3.500 3.700zM22 14.500L19.500 10 16 13.700z"/>',
   12: '<path d="M13.500 2L5 13.500h5.500L9 22l9.500-12.500H13z"/>',
   13: '<circle cx="6.300" cy="16.500" r="3.700"/><circle cx="12.400" cy="8.500" r="3.700"/><circle cx="18.200" cy="16.800" r="3.300"/>',
 };
@@ -316,14 +372,16 @@ UI.renderSettings = function () {
   if (!UI.setBound) {
     UI.setBound = true; $('settings').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; Au.init(); Au.play('click');
-      if (b.id === 'set-close' || b.id === 'set-x') return show('settings', false); if (b.id === 'set-quit') return goHome(); if (b.id === 'set-full') return toggleFull();
+      if (b.id === 'set-close' || b.id === 'set-x') return UI.closeSettings(); if (b.id === 'set-quit') return goHome(); if (b.id === 'set-full') return toggleFull();
       const k = b.dataset.k, v = +b.dataset.v; const save = (n, x) => { try { localStorage.setItem(n, x); } catch (e) { } };
       if (k === 'q') { Game.qLock = true; setQuality(v); save('boom.q', v); } if (k === 'snd') { Au.on = !!v; save('boom.snd', v); } if (k === 'mus') { Mu.on = !!v; save('boom.mus', v); } if (k === 'cam') { Game.cam = v; save('boom.cam', v); } if (k === 'joy') { Game.joy = v; save('boom.joy2', v); } if (k === 'sens') { Game.sens = v; save('boom.sens2', v); } if (k === 'vib') { Au.vib = !!v; save('boom.vib', v); if (v) Au.buzz(40); }
       UI.renderSettings();
     });
   }
 };
-UI.openSettings = function () { UI.renderSettings(); show('settings', true); };
+UI.openSettings = function () { UI.renderSettings(); show('settings', true); UI.holdSet(); };
+UI.holdSet = function () { if (Game.mode === 'solo' && !V.pz && (V.ph === 'play' || V.ph === 'count')) { V.pz = true; V.pzBy = 0; UI.setPz = true; } };   // solo: ninguém morre enquanto ajusta a câmera
+UI.closeSettings = function () { show('settings', false); if (UI.setPz) { UI.setPz = false; V.pz = false; } };
 // ---------- sala ----------
 UI.renderLobby = function () {
   const host = isSim(), online = Game.mode !== 'solo', mi = myIdx(), opt = host ? [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, Game.opt.wins, Game.opt.shuf, Game.opt.teams, Game.opt.rev] : (Net.opt || [-1, 0, 4, 120, 2, 0, 0, 0]), size = clamp(opt[2] | 0 || 4, 2, NS), teams = !!(opt[6] | 0);
@@ -360,7 +418,7 @@ UI.renderLobby = function () {
   if (host) { if (!wait.length) { UI.rdT = 0; UI.rdOver = false; } else if (!UI.rdT) UI.rdT = performance.now(); if (wait.length && performance.now() - UI.rdT > 30000) UI.rdOver = true; }
   const hold = host && wait.length > 0 && !UI.rdOver;
   $('b-start').classList.toggle('hide', !host); $('b-start').disabled = n < 2 || oneTeam || hold; $('b-start').textContent = host && wait.length && UI.rdOver ? 'Começar sem esperar' : 'Começar partida';
-  show('lb-guest', !host && mi < 0); if (!host && mi < 0) $('lb-guest').textContent = 'Sala cheia ou partida em andamento — aguarde uma vaga.';
+  show('lb-guest', !host && mi < 0); if (!host && mi < 0) $('lb-guest').textContent = 'Sala cheia ou partida em andamento. Aguarde uma vaga.';
   show('b-ready', !host && mi >= 0); if (!host && mi >= 0) { const b = $('b-ready'); b.textContent = Game.ready ? '✓ Pronto! Aguardando o anfitrião…' : 'ESTOU PRONTO'; b.classList.toggle('on', !!Game.ready); }
   $('lb-wait').textContent = host ? (n < 2 ? 'Aguardando mais jogadores ou ative os bots.' : oneTeam ? 'Cada time precisa de pelo menos um jogador.' : wait.length ? 'Esperando ficar pronto: ' + wait.map(s => s.nm).join(', ') + (UI.rdOver ? '' : '. Se demorar 30 s, você poderá começar assim mesmo.') : teams ? 'Toque no botão do time para trocar alguém de lado.' : '') : (teams && mi >= 0 ? 'Toque no seu time para trocar de lado.' : '');
   if (!UI.lobbyBound) {
@@ -392,11 +450,11 @@ UI.renderEnd = function () {
   $('end-sub').textContent = V.wn + (V.wn === 1 ? ' rodada para vencer' : ' rodadas para vencer');
   $('end-list').innerHTML = L.map((s, j) => { const kl = s.kl | 0, top = w && (s === w || (V.teams && teamOf(s.i) === wt)); return `<div class="erow${top ? ' first' : ''}${s.i === mi ? ' me' : ''}"><em>${j + 1}</em>${avatar(s.ch, colOf(s.i))}<div><b>${esc(s.nm)}</b><i>${s.k === 'b' ? 'Bot' : CHARS[s.ch].name}${V.teams ? ' · ' + TEAMNAME[s.tm] : ''}</i></div><span class="st"><strong>${s.w}</strong>${s.w === 1 ? 'rodada' : 'rodadas'}</span><span class="st"><strong>${kl}</strong>${kl === 1 ? 'abate' : 'abates'}</span></div>`; }).join('');
   $('end-rank').innerHTML = rankHtml();
-  $('b-again').classList.toggle('hide', !isSim()); $('end-wait').textContent = isSim() ? '' : 'Aguardando o anfitrião decidir a próxima partida…';
+  $('b-again').classList.toggle('hide', !isSim()); show('b-opts', Game.mode === 'solo'); $('end-wait').textContent = isSim() ? '' : 'Aguardando o anfitrião decidir a próxima partida…';
   confetti(!!w); const sc = $('end').querySelector('.scroll'); if (sc) sc.scrollTop = 0;
 };
 // ---------- registro de eliminações ----------
-UI.feedReset = function () { const el = $('feed'); if (el.firstChild) el.innerHTML = ''; UI.fPend = []; UI.fDone = {}; UI.alWas = []; UI.fLen = -1; UI.fLast = null; UI.fSeen = new Set(); Game.ks = []; G.ks = Game.ks; const F = V.feed; if (Array.isArray(F)) for (const e of F) if (e) UI.fSeen.add(e.id); };
+UI.feedReset = function () { const el = $('feed'); if (el.firstChild) el.innerHTML = ''; UI.fPend = []; UI.fDone = {}; UI.alWas = []; UI.fLen = -1; UI.fLast = null; UI.fSeen = new Set(); UI.dead = ''; Game.ks = []; G.ks = Game.ks; const F = V.feed; if (Array.isArray(F)) for (const e of F) if (e) UI.fSeen.add(e.id); };
 function feedPush(k, v) {
   const el = $('feed'), sv = V.slots[v]; if (!sv || sv.k === '-') return;
   const nm = i => `<b style="color:${colOf(i)}">${esc(V.slots[i].nm)}</b>`, sk = k >= 0 && k < NS && k !== v && V.slots[k].k !== '-' ? V.slots[k] : null;
@@ -404,11 +462,18 @@ function feedPush(k, v) {
   d.innerHTML = sk ? `${avatar(sk.ch, colOf(k))}${nm(k)} eliminou ${nm(v)}` : `${avatar(sv.ch, colOf(v))}${nm(v)} ${k === v ? 'se eliminou' : 'foi eliminado'}`;
   el.appendChild(d); while (el.children.length > 3) el.firstChild.remove(); setTimeout(() => d.remove(), 4800);
 }
+function deathWhy(k, v) {   // o que eliminou o jogador, em palavras
+  const s = V.slots[v], at = !inb(Math.round(s.x), Math.round(s.y)) && V.ld ? V.ld : [s.x, s.y], x = Math.round(at[0]), y = Math.round(at[1]), c = idx(clamp(x, 0, GW - 1), clamp(y, 0, GH - 1));
+  if (k < 0) return V.grid[c] === SOLID ? 'A arena fechou em cima de você' : V.tiles.spkAt[c] && spikeState(x, y, V.el) === 2 ? 'Os espinhos do chão pegaram você' : 'Você foi eliminado';
+  let f = null; for (const q of V.flames) if ((!q.ice || q.ice === 2) && q.cells.some(a => a[0] === x && a[1] === y)) f = q;
+  const how = !f ? '' : f.ice === 2 ? 'raio' : ['', 'bomba remota', '', 'mina invisível', '', 'bomba atômica', '', 'clone'][f.bt | 0] || '';
+  return (k === v ? 'Você foi pego ' + (/^(raio|clone)/.test(how) ? 'pelo próprio ' : 'pela própria ') + (how || 'bomba') : V.slots[k].nm + ' eliminou você') + (k !== v && how ? ' (' + how + ')' : '');
+}
 UI.feedTick = function (dt) {
   if (V.ph !== 'play' && V.ph !== 'rend') return;
   if (!UI.fSeen) UI.feedReset();
   const F = V.feed;
-  if (Array.isArray(F) && F.length) { const last = F[F.length - 1], lid = last ? last.id : null; if (F.length !== UI.fLen || lid !== UI.fLast) { UI.fLen = F.length; UI.fLast = lid; for (const e of F) { if (!e || UI.fSeen.has(e.id)) continue; UI.fSeen.add(e.id); const v = e.v | 0; if (v < 0 || v >= NS || UI.fDone[v]) continue; UI.fDone[v] = 1; feedPush(e.k == null ? -1 : e.k | 0, v);
+  if (Array.isArray(F) && F.length) { const last = F[F.length - 1], lid = last ? last.id : null; if (F.length !== UI.fLen || lid !== UI.fLast) { UI.fLen = F.length; UI.fLast = lid; for (const e of F) { if (!e || UI.fSeen.has(e.id)) continue; UI.fSeen.add(e.id); const v = e.v | 0; if (v < 0 || v >= NS || UI.fDone[v]) continue; UI.fDone[v] = 1; feedPush(e.k == null ? -1 : e.k | 0, v); if (v === myIdx()) { UI.dead = deathWhy(e.k == null ? -1 : e.k | 0, v); UI.sig.spec = -1; if (V.revOn && V.t > SHRINK_AT && V.ph === 'play') toast(UI.dead + '. Vingança: ande pela borda e arremesse bombas!', 3400); }
   { const kk = e.k == null ? -1 : e.k | 0; if (kk >= 0 && kk !== v && kk < NS && V.slots[kk].k !== '-' && teamOf(kk) !== teamOf(v)) { Game.ks = Game.ks || []; const n = (Game.ks[kk] = (Game.ks[kk] || 0) + 1); G.ks = Game.ks; if (n >= 2 && V.ph === 'play' && Game.mode !== 'attract') { banner(n === 2 ? 'DUPLO ABATE!' : n === 3 ? 'ABATE TRIPLO!' : 'IMPARÁVEL!', 1600, V.slots[kk].nm, 'ks'); Au.play('streak'); if (kk === myIdx()) Au.buzz([40, 30, 60]); } } }
   if (e.k != null && (e.k | 0) === myIdx() && v !== (e.k | 0) && V.slots[v] && teamOf(v) !== teamOf(e.k | 0)) evilSet(true); } } }
   if (Game.evilT && Game.evilT < performance.now()) evilSet(false);
@@ -421,10 +486,27 @@ UI.feedTick = function (dt) {
 UI.obStart = function () {
   let seen = '1'; try { seen = localStorage.getItem('boom.ob'); } catch (e) { } const mi = myIdx(); if (seen || mi < 0 || UI.obOn) return;
   const touch = 'ontouchstart' in window, c = CHARS[V.slots[mi].ch];
-  $('ob-j').firstChild.textContent = touch ? 'Arraste para andar' : 'Setas ou WASD para andar'; $('ob-b').firstChild.textContent = touch ? 'Solte a bomba' : 'Espaço: bomba'; $('ob-at').textContent = (touch ? 'Poder: ' : 'Tecla E: ') + c.tag;
+  $('ob-j').firstChild.textContent = touch ? 'Arraste para andar' : 'Setas ou WASD para andar'; $('ob-b').firstChild.textContent = touch ? 'Solte a bomba' : 'Espaço: bomba'; $('ob-at').innerHTML = (touch ? 'Seu poder' : 'Tecla E') + '<br>' + esc(c.tag);
+  for (const k of ['j', 'b', 'a']) show('ob-' + k, true); $('ob').classList.remove('mv');
   UI.obOn = true; UI.obT = 0; show('ob', true); $('hud').classList.add('obon');
 };
 UI.obEnd = function () { if (!UI.obOn) return; UI.obOn = false; show('ob', false); $('hud').classList.remove('obon'); try { localStorage.setItem('boom.ob', '1'); } catch (e) { } };
+UI.obDid = function (k) {   // cada dica some quando o jogador faz o que ela pede
+  if (!UI.obOn || V.ph !== 'play') return; show('ob-' + k, false); if (k === 'j') $('ob').classList.add('mv');
+  if (k === 'b') toast('Agora fuja: a explosão sai em cruz!', 2600);
+  if (['j', 'b', 'a'].every(q => $('ob-' + q).classList.contains('hide'))) UI.obEnd();
+};
+// solo: um toque pula o replay, outro (com o placar na tela) chama a próxima rodada
+UI.skip = function () {
+  if (Game.mode !== 'solo' || V.ph !== 'rend' || UI.phT < 0.8) return false;
+  if (Replay.on) { Replay.stop(); Sim.phT = Math.min(Sim.phT, 2.6); } else if (UI.phT - UI.cardT > 0.5) Sim.phT = 0; else return false;
+  return true;
+};
+// botão tremendo: o toque chegou, mas não dá para usar agora
+UI.nope = function (id, msg) {
+  const b = $(id); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); Au.play('thud', 0.2);
+  const n = performance.now(); if (msg && n - (UI.npT || 0) > 1800) { UI.npT = n; toast(msg, 1300); }
+};
 UI.onPhase = function () {
   if (Game.mode === 'attract') return;
   const ph = V.ph, inGame = ph === 'count' || ph === 'play' || ph === 'rend';
@@ -432,16 +514,17 @@ UI.onPhase = function () {
   document.body.classList.toggle('ing', inGame); $('hud').classList.toggle('rend', ph === 'rend'); if (ph !== 'mend') confetti(false);
   if (G.inGame !== inGame) { G.inGame = inGame; fitCamera(); }
   if (ph === 'lobby') { UI.sig.lobby = ''; Game.ready = false; UI.rdT = 0; UI.rdOver = false; }
-  if (ph === 'count') { UI.c = -1; UI.sig.chips = ''; UI.sig.stats = ''; UI.sig.ab = ''; UI.sig.abp = -1; UI.sig.tt = -1; UI.feedReset(); UI.obStart(); }
+  if (ph === 'count') { UI.c = -1; UI.sig.chips = ''; UI.sig.stats = ''; UI.sig.ab = ''; UI.sig.abp = -1; UI.sig.tt = -1; UI.feedReset(); UI.obStart(); UI.cdWas = 0; if (!$('settings').classList.contains('hide')) UI.holdSet(); }
   if (ph === 'play') { banner('VAI!', 700); Au.play('go'); }
   if (ph === 'rend') {
     const w = V.win >= 0 ? V.slots[V.win] : null, mi = myIdx(), mine = w && (w.i === mi || (V.teams && mi >= 0 && teamOf(mi) === teamOf(w.i))), col = w ? colOf(w.i) : '#9ba5bf';
     const title = w ? (V.teams ? TEAMNAME[w.tm] + ' venceu a rodada!' : w.i === mi ? 'Você venceu a rodada!' : w.nm + ' venceu a rodada!') : 'Empate!';
-    const showCard = () => { if (V.ph !== 'rend') return; bannerSet(`<div class="rcard" style="--c:${col}"><div class="rc-h">${w ? avatar(w.ch, col) : ''}<div><small>Rodada ${V.rnd}${V.teams || !w ? '' : ' · ' + CHARS[w.ch].name}</small><b>${esc(title)}</b></div></div><div class="rc-s">${V.slots.filter(q => q.k !== '-').map(q => `<span class="${w && (q === w || (V.teams && teamOf(q.i) === teamOf(w.i))) ? 'w' : ''}">${avatar(q.ch, colOf(q.i))}${pips(q.w, V.wn)}</span>`).join('')}</div></div>`, 2900, 'rc'); };
-    if (Replay.start()) { Replay.after = showCard; show('banner', false); } else showCard();
+    const showCard = () => { if (V.ph !== 'rend') return; UI.cardT = UI.phT; bannerSet(`<div class="rcard" style="--c:${col}"><div class="rc-h">${w ? avatar(w.ch, col) : ''}<div><small>Rodada ${V.rnd}${V.teams || !w ? '' : ' · ' + CHARS[w.ch].name}</small><b>${esc(title)}</b>${UI.dead && !mine ? `<i>${esc(UI.dead)}</i>` : ''}</div></div><div class="rc-s">${V.slots.filter(q => q.k !== '-').map(q => `<span class="${w && (q === w || (V.teams && teamOf(q.i) === teamOf(w.i))) ? 'w' : ''}">${avatar(q.ch, colOf(q.i))}${pips(q.w, V.wn)}</span>`).join('')}</div></div>${Game.mode === 'solo' ? '<em>Toque para continuar</em>' : ''}`, 9000, 'rc'); };   // fica até a próxima fase
+    $('cine-s').textContent = Game.mode === 'solo' ? 'Toque para pular' : '';
+    if (Replay.start()) { Replay.after = showCard; show('banner', false); } else { showCard(); if (isSim()) Sim.phT = Math.min(Sim.phT, 3.4); }   // sem replay não há por que esperar os 4 s dele
     Au.play(mine ? 'win' : 'lose'); UI.obEnd();
   }
-  if (ph === 'mend') { UI.renderEnd(); Au.play(V.mwin === myIdx() ? 'win' : 'lose'); }
+  if (ph === 'mend') { UI.renderEnd(); const mi = myIdx(); Au.play(V.mwin >= 0 && mi >= 0 && teamOf(V.mwin) === teamOf(mi) ? 'win' : 'lose'); }
 };
 function hasRemote(mi) { for (const b of V.bombs) if (b.o === mi && b.type === 1) return true; return false; }
 function chipsDirty(mi) {
@@ -453,11 +536,11 @@ function chipsDirty(mi) {
 UI.tick = function (dt) {
   UI.phT += dt;
   if (V.ph !== UI.ph || V.epoch !== UI.ep || Game.mode !== UI.mode) { UI.ph = V.ph; UI.ep = V.epoch; UI.mode = Game.mode; UI.phT = 0; UI.onPhase(); }
-  if (Game.mode !== 'attract' && (V.ph === 'count' || V.ph === 'play') && Mu.on && Au.on && !document.hidden && !V.pz) Mu.start(); else Mu.stop();
+  if (Game.mode !== 'attract' && (V.ph === 'count' || V.ph === 'play') && Mu.on && !document.hidden && !V.pz) Mu.start(); else Mu.stop();
   if (Game.mode === 'attract') return;
   if (V.ph === 'lobby') { UI.lbT = (UI.lbT || 0) - dt; if (UI.sig.lobby === '' || UI.lbT <= 0) { UI.lbT = 0.16; UI.renderLobby(); } return; }
   if (V.ph === 'count' && V.c !== UI.c) { UI.c = V.c; banner(String(V.c), 1150, 'Rodada ' + V.rnd + ' · ' + MAPS[V.map], 'cnt'); Au.play('beep'); }
-  { const pz = !!(V.pz && G.inGame); if (pz !== UI.pzWas) { UI.pzWas = pz; show('pause', pz); if (pz) { const w = V.slots[V.pzBy | 0]; $('pz-who').textContent = w && w.k === 'h' ? (V.pzBy === myIdx() ? 'Você pausou a partida.' : w.nm + ' pausou a partida.') : ''; } } }
+  { const pz = !!(V.pz && G.inGame && !UI.setPz); if (pz !== UI.pzWas) { UI.pzWas = pz; show('pause', pz); if (!pz) UI.c = -1; if (pz) { const w = V.slots[V.pzBy | 0]; $('pz-who').textContent = w && w.k === 'h' ? (V.pzBy === myIdx() ? 'Você pausou a partida.' : w.nm + ' pausou a partida.') : ''; } } }
   if (!G.inGame) return;
   const hurry = V.ph === 'play' && V.t <= SHRINK_AT; if (hurry && !UI.hurry) { banner('DEPRESSA!', 1400, 'A arena está fechando'); Au.play('alarm'); } UI.hurry = hurry;
   if (V.ph === 'play' && V.t <= 10) { const sec = Math.ceil(V.t); if (sec !== UI.lastSec) { UI.lastSec = sec; Au.play('tick'); } }
@@ -466,27 +549,33 @@ UI.tick = function (dt) {
   if (tt !== S.tt) { S.tt = tt; $('tm').textContent = Math.floor(tt / 60) + ':' + String(tt % 60).padStart(2, '0'); }
   if (hk !== S.hk) { S.hk = hk; $('clock').classList.toggle('hot', !!hot); $('rd').textContent = hot ? 'Morte súbita' : 'Rodada ' + V.rnd; }
   if (chipsDirty(mi)) { const many = V.slots.filter(q => q.k !== '-').length > 4; $('chips').classList.toggle('many', many); $('chips').innerHTML = V.slots.map((q, i) => q.k === '-' ? '' : `<div class="pchip${q.al ? '' : ' dead'}${i === mi ? ' me' : ''}">${avatar(q.ch, colOf(i), 'sm')}<span>${pips(q.w, V.wn)}</span></div>`).join(''); }
+  UI.feedTick(dt);   // antes do aviso de eliminado, que mostra a causa
   const spec = !s || (!s.al && !s.rev), rv = !!(s && !s.al && s.rev), sk = (spec ? 1 : 0) + (rv ? 2 : 0) + (s ? 4 : 0) + (V.ph === 'play' ? 8 : 0);
   if (spec !== UI.specWas) { UI.specWas = spec; fitCamera(); }
   if (sk !== S.spec) {
     S.spec = sk; $('bt-ab').style.visibility = rv ? 'hidden' : ''; show('controls', !spec); show('stats', !spec); show('spec', spec && V.ph === 'play');
-    if (spec) $('spec').textContent = s ? 'Você foi eliminado — assistindo ao resto da rodada' : 'Assistindo — você entra na próxima partida';
+    if (spec) $('spec').innerHTML = s ? `<b>${esc(UI.dead || 'Você foi eliminado')}</b>Assistindo ao resto da rodada` : 'Assistindo. Você entra na próxima partida';
   }
   if (spec && In.jon) UI.jend();
   if (s) {
     const ck = CHARS[s.ch], kick = s.kick || ck.k === 3 ? 1 : 0;
     const sh = s.maxB + s.range * 32 + s.spd * 1024 + (s.shield ? 32768 : 0) + kick * 65536 + (s.pierce ? 131072 : 0) + (s.glove ? 262144 : 0) + (s.punch ? 524288 : 0) + (s.curse ? 1048576 : 0) + (s.ice | 0) * 2097152;
-    if (sh !== S.sth || S.stats === '') { S.sth = sh; S.stats = '1'; const it = (t, v) => `<span${v === '' ? ' class="f"' : ''}><img src="${G.icons[t]}" alt="">${v}</span>`; $('stats').innerHTML = it(0, s.maxB) + it(1, s.range) + (s.spd ? it(2, s.spd) : '') + (s.shield ? it(3, '') : '') + (kick ? it(4, '') : '') + (s.pierce ? it(5, '') : '') + (s.glove ? it(6, '') : '') + (s.punch ? it(8, '') : '') + (s.ice ? it(9, s.ice) : '') + (s.curse ? it(7, '') : ''); }
+    if (sh !== S.sth || S.stats === '') { S.sth = sh; S.stats = '1'; const was = UI.stWas || {}, now = UI.stWas = {}, it = (t, v) => { const q = v === '' ? 1 : v; now[t] = q; return `<span class="${v === '' ? 'f' : ''}${V.ph === 'play' && q > (was[t] || 0) ? ' up' : ''}"><img src="${G.icons[t]}" alt="">${v}</span>`; }; $('stats').innerHTML = it(0, s.maxB) + it(1, s.range) + (s.spd ? it(2, s.spd) : '') + (s.shield ? it(3, '') : '') + (kick ? it(4, '') : '') + (s.pierce ? it(5, '') : '') + (s.glove ? it(6, '') : '') + (s.punch ? it(8, '') : '') + (s.ice ? it(9, s.ice) : '') + (s.curse ? it(7, '') : ''); }
     const remote = (ck.k === 0 && hasRemote(mi)) || (ck.k === 16 && s.sw), label = remote ? (ck.k === 16 ? 'CUSPIR' : 'DETONAR') : ck.btn;
     if (label !== S.ab || s.ch !== S.abch) { S.ab = label; S.abch = s.ch; $('ab-l').textContent = label; $('ab-i').innerHTML = abIcon(ck.k); $('bt-ab').style.setProperty('--c', ck.col); $('bt-ab').classList.toggle('arm', remote); S.abp = -1; }
     UI.abT = (UI.abT || 0) - dt;
     if (UI.abT <= 0 || S.abp === -1) { UI.abT = 0.1; const p = clamp(s.cd / ck.cd, 0, 1), pk = Math.round(p * 100) + (remote ? 1000 : 0); if (pk !== S.abp) { S.abp = pk; $('bt-ab').style.setProperty('--p', Math.round(p * 100) + '%'); $('bt-ab').classList.toggle('cool', p > 0.01 && !remote); } }
     const sec = s.cd > 0.05 && !remote ? Math.ceil(s.cd) : 0; if (sec !== S.abs) { S.abs = sec; $('ab-s').textContent = sec ? String(sec) : ''; }
-    if (s.cd <= 0.05 && UI.cdWas > 0.05) { const el = $('bt-ab'); el.classList.remove('rdy'); void el.offsetWidth; el.classList.add('rdy'); Au.buzz(15); }
-    if (s.cd > 0.05 && UI.cdWas <= 0.05) Au.play('abil'); UI.cdWas = s.cd;
+    UI.whyT = (UI.whyT || 0) - dt;
+    if (UI.whyT <= 0) {   // botão apagado = não dá para usar daqui
+      UI.whyT = 0.1; const pl = V.ph === 'play' && s.al && !s.stun, p = rpos(mi), bw = pl ? bombWhy(s, p) : '', aw = pl ? abilWhy(s, p) : '', n = V.ph !== 'play' ? '' : rv ? (cdOver(s) ? '' : String(Math.ceil(s.cd))) : s.maxB > 1 && !s.ice ? String(Math.max(0, s.maxB - ownBombs(mi))) : '';
+      $('bt-bomb').classList.toggle('no', rv ? V.ph === 'play' && !cdOver(s) : !!bw && bw !== HERE); $('bt-ab').classList.toggle('no', !!aw && aw !== 'cd'); if (n !== S.bbn) { S.bbn = n; $('bb-n').textContent = n; }
+      if (p.m) UI.obDid('j');
+    }
+    if (s.cd <= 0.05 && UI.cdWas > 0.05 && s.al) { const el = $('bt-ab'); el.classList.remove('rdy'); void el.offsetWidth; el.classList.add('rdy'); Au.play('spark', 0.6); Au.buzz(15); }
+    if (s.cd > 0.05 && UI.cdWas <= 0.05 && s.al) Au.play('abil'); UI.cdWas = s.cd;
   }
-  UI.feedTick(dt);
-  if (UI.obOn && V.ph === 'play') { UI.obT += dt; if (UI.obT > 9) UI.obEnd(); }
+  if (UI.obOn && V.ph === 'play') { UI.obT += dt; if (UI.obT > 14) UI.obEnd(); }
 };
 
 function autoQuality(dt) {
@@ -528,6 +617,6 @@ try {
   gfxInit(); UI.init(); startAttract(); netInit(); loadModels();
   { const el = $('ver'); if (el) el.textContent = 'versão ' + BUILD; }
   $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('boom.q', '0'); } catch (x) { } $('loaderr').classList.remove('hide'); $('loaderr').firstElementChild.innerHTML = '<h2>O vídeo do aparelho foi reiniciado</h2><p>Abra a página de novo para continuar. Os gráficos voltarão no modo leve.</p>'; });
-  { const bo = $('boot'); if (bo) { bo.style.opacity = '0'; setTimeout(() => bo.remove(), 450); } } window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, charShot, mdInfo };
+  { const bo = $('boot'); if (bo) { bo.style.opacity = '0'; bo.style.pointerEvents = 'none'; setTimeout(() => bo.remove(), 450); } } window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, charShot, mdInfo };
   requestAnimationFrame(frame);
 } catch (e) { window.__boomErr = String(e && e.stack || e); console.error(e); }
