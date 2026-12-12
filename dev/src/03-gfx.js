@@ -1062,7 +1062,7 @@ function gfxInit() {
   hemi = new THREE.HemisphereLight(0xffffff, 0x333333, 0.8); scene.add(hemi);
   sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; const sc = sun.shadow.camera; sc.left = -10.5; sc.right = 10.5; sc.top = 10; sc.bottom = -10; sc.near = 1; sc.far = 40; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.035; scene.add(sun); scene.add(sun.target);
   G.pmrem = new THREE.PMREMGenerator(ren); G.ri = ren.info; G.q = q; G.lo = q < 2; G.warm = []; G.auto = true; try { G.auto = localStorage.getItem('boom.auto') !== '0'; } catch (e) { }
-  geos(); Q.N = qMake(560, false); flInit(); Q.A = qMake(1200, true); pInit();
+  geos(); Q.N = qMake(800, false); flInit(); Q.A = qMake(1200, true); pInit();
   for (let ty = 0; ty < 7; ty++) bombFree(bombGet(ty)); puFree(puGet(0)); { const s = mkShield(scene, 0.01, -5); G.warm.push(s); } ren.debug.checkShaderErrors = !HOSTED;   // na web, não espera o driver conferir cada shader
   makeIcons(); if (!HOSTED) makePortraits();   // na web os retratos saem uma vez só, já com os modelos 3D (loadModels)
   setQuality(q);
