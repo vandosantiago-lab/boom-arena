@@ -229,7 +229,7 @@ input:focus{border-color:var(--acc)}input::placeholder{color:var(--dim);font-wei
 #bt-ab:active,#bt-ab.dn{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
 #bt-ab::before{content:"";position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.74) var(--p),transparent 0)}
 #ab-i{position:relative;display:block;width:30px;height:30px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}#ab-i svg{width:100%;height:100%;display:block}
-#ab-l{position:relative;font-size:11px;line-height:1.1;font-weight:900;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#ab-l{position:relative;font-size:11px;line-height:1.1;font-weight:900;letter-spacing:.02em;text-shadow:0 1px 3px #000,0 0 3px rgba(0,0,0,.8)}
 #ab-s{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font-family:var(--disp);font-synthesis:none;font-size:32px;line-height:1;font-weight:900;text-shadow:0 2px 4px #000;pointer-events:none}
 #bt-ab.cool{filter:saturate(.5)}#bt-ab.cool #ab-l,#bt-ab.cool #ab-i{opacity:.22}
 #bt-ab.rdy{animation:rdy .5s}@keyframes rdy{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.45)}100%{box-shadow:0 0 0 18px rgba(255,255,255,0),0 5px 0 rgba(0,0,0,.45)}}
@@ -305,6 +305,7 @@ body.ing #toast{top:calc(100px + var(--sat))}
  .lb-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a o" "b o" "r o";grid-template-rows:auto auto 1fr;gap:0 var(--s5);align-items:start}.lb-a{grid-area:a}#lb-opts{grid-area:o}#lb-opts2{grid-area:b}#lb-rank{grid-area:r}
  .code b{font-size:34px}#qr{width:92px;height:92px}
  #lb-opts>.sec:first-child{margin-top:var(--s1)}.lb-a>.sec{margin-top:var(--s1)}.lb-a>#lb-hint+.sec{margin-top:var(--s3)}
+ #end .scroll{padding-top:var(--s2)}
  .end-grid{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:0 var(--s5);align-items:start}#end-top{position:sticky;top:0}#end .sec{margin-top:var(--s1)}
  .win-pic{width:104px;height:104px;margin-top:26px}#end-top h2{font-size:22px}
  .sheet.wide{width:min(780px,100%);padding:var(--s3) var(--s4)}
@@ -332,6 +333,7 @@ body.ing #toast{top:calc(100px + var(--sat))}
  body.ing #toast{top:calc(90px + var(--sat))}
  #spec b{display:inline;font-size:var(--f1);margin-right:8px} #spec{bottom:auto;top:calc(56px + var(--sat));font-size:var(--f1);padding:6px 14px}
 }
+@media (max-width:380px){#ob-j b{white-space:normal;width:104px;line-height:1.2;border-radius:var(--r2)}#ob-j::after{margin-left:45px}}
 @media (max-width:359px){.herocard .go{display:none}.srow>span{width:84px}}
 @media (max-height:640px) and (orientation:portrait){.logo{font-size:44px}.tagline{display:none}.herocard .pic{width:64px;height:64px}#b-solo{min-height:60px}.home-in{gap:var(--s2);padding-top:var(--s2)}}
 @media (prefers-reduced-motion:reduce){#banner.pop>b,#bt-ab.arm,#clock.hot #tm,.obh,.ghost,#confetti i,.waitp::before{animation:none}}

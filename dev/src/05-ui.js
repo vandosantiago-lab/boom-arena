@@ -108,7 +108,7 @@ function localUpdate(dt) {
   if (s.al) p.rv = 0;
   if (V.ph === 'play' && !s.al && s.rev && !V.pz && !Net.frozen) {   // vingança: anda pela borda e arremessa
     let ix = In.x, iy = In.y; if (!In.jon) { const k = In.keys; ix = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0); iy = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0); }
-    if (!p.rv) { perimStart(p); p.rv = 1; toast('Vingança: ande pela borda e arremesse bombas!', 2600); }
+    if (!p.rv) { perimStart(p); p.rv = 1; }
     perimMove(p, ix, iy, dt);
     if (In.bomb) { if (cdOver(s)) { In.bomb = false; request('v', Math.round(p.x), Math.round(p.y), p.d); } else if (!fresh(In.bT)) { In.bomb = false; UI.nope('bt-bomb'); } }
     In.abil = false; return;
@@ -463,17 +463,17 @@ function feedPush(k, v) {
   el.appendChild(d); while (el.children.length > 3) el.firstChild.remove(); setTimeout(() => d.remove(), 4800);
 }
 function deathWhy(k, v) {   // o que eliminou o jogador, em palavras
-  const s = V.slots[v], x = Math.round(s.x), y = Math.round(s.y), c = idx(clamp(x, 0, GW - 1), clamp(y, 0, GH - 1));
+  const s = V.slots[v], at = !inb(Math.round(s.x), Math.round(s.y)) && V.ld ? V.ld : [s.x, s.y], x = Math.round(at[0]), y = Math.round(at[1]), c = idx(clamp(x, 0, GW - 1), clamp(y, 0, GH - 1));
   if (k < 0) return V.grid[c] === SOLID ? 'A arena fechou em cima de você' : V.tiles.spkAt[c] && spikeState(x, y, V.el) === 2 ? 'Os espinhos do chão pegaram você' : 'Você foi eliminado';
   let f = null; for (const q of V.flames) if ((!q.ice || q.ice === 2) && q.cells.some(a => a[0] === x && a[1] === y)) f = q;
-  const how = !f ? '' : f.ice === 2 ? 'raio' : ['', 'bomba remota', '', 'mina invisível', '', 'bomba atômica', '', 'clone-bomba'][f.bt | 0] || '';
-  return (k === v ? 'Você foi pego pela própria ' + (how || 'bomba') : V.slots[k].nm + ' eliminou você') + (k !== v && how ? ' (' + how + ')' : '');
+  const how = !f ? '' : f.ice === 2 ? 'raio' : ['', 'bomba remota', '', 'mina invisível', '', 'bomba atômica', '', 'clone'][f.bt | 0] || '';
+  return (k === v ? 'Você foi pego ' + (/^(raio|clone)/.test(how) ? 'pelo próprio ' : 'pela própria ') + (how || 'bomba') : V.slots[k].nm + ' eliminou você') + (k !== v && how ? ' (' + how + ')' : '');
 }
 UI.feedTick = function (dt) {
   if (V.ph !== 'play' && V.ph !== 'rend') return;
   if (!UI.fSeen) UI.feedReset();
   const F = V.feed;
-  if (Array.isArray(F) && F.length) { const last = F[F.length - 1], lid = last ? last.id : null; if (F.length !== UI.fLen || lid !== UI.fLast) { UI.fLen = F.length; UI.fLast = lid; for (const e of F) { if (!e || UI.fSeen.has(e.id)) continue; UI.fSeen.add(e.id); const v = e.v | 0; if (v < 0 || v >= NS || UI.fDone[v]) continue; UI.fDone[v] = 1; feedPush(e.k == null ? -1 : e.k | 0, v); if (v === myIdx()) { UI.dead = deathWhy(e.k == null ? -1 : e.k | 0, v); UI.sig.spec = -1; }
+  if (Array.isArray(F) && F.length) { const last = F[F.length - 1], lid = last ? last.id : null; if (F.length !== UI.fLen || lid !== UI.fLast) { UI.fLen = F.length; UI.fLast = lid; for (const e of F) { if (!e || UI.fSeen.has(e.id)) continue; UI.fSeen.add(e.id); const v = e.v | 0; if (v < 0 || v >= NS || UI.fDone[v]) continue; UI.fDone[v] = 1; feedPush(e.k == null ? -1 : e.k | 0, v); if (v === myIdx()) { UI.dead = deathWhy(e.k == null ? -1 : e.k | 0, v); UI.sig.spec = -1; if (V.revOn && V.t > SHRINK_AT && V.ph === 'play') toast(UI.dead + '. Vingança: ande pela borda e arremesse bombas!', 3400); }
   { const kk = e.k == null ? -1 : e.k | 0; if (kk >= 0 && kk !== v && kk < NS && V.slots[kk].k !== '-' && teamOf(kk) !== teamOf(v)) { Game.ks = Game.ks || []; const n = (Game.ks[kk] = (Game.ks[kk] || 0) + 1); G.ks = Game.ks; if (n >= 2 && V.ph === 'play' && Game.mode !== 'attract') { banner(n === 2 ? 'DUPLO ABATE!' : n === 3 ? 'ABATE TRIPLO!' : 'IMPARÁVEL!', 1600, V.slots[kk].nm, 'ks'); Au.play('streak'); if (kk === myIdx()) Au.buzz([40, 30, 60]); } } }
   if (e.k != null && (e.k | 0) === myIdx() && v !== (e.k | 0) && V.slots[v] && teamOf(v) !== teamOf(e.k | 0)) evilSet(true); } } }
   if (Game.evilT && Game.evilT < performance.now()) evilSet(false);
@@ -549,6 +549,7 @@ UI.tick = function (dt) {
   if (tt !== S.tt) { S.tt = tt; $('tm').textContent = Math.floor(tt / 60) + ':' + String(tt % 60).padStart(2, '0'); }
   if (hk !== S.hk) { S.hk = hk; $('clock').classList.toggle('hot', !!hot); $('rd').textContent = hot ? 'Morte súbita' : 'Rodada ' + V.rnd; }
   if (chipsDirty(mi)) { const many = V.slots.filter(q => q.k !== '-').length > 4; $('chips').classList.toggle('many', many); $('chips').innerHTML = V.slots.map((q, i) => q.k === '-' ? '' : `<div class="pchip${q.al ? '' : ' dead'}${i === mi ? ' me' : ''}">${avatar(q.ch, colOf(i), 'sm')}<span>${pips(q.w, V.wn)}</span></div>`).join(''); }
+  UI.feedTick(dt);   // antes do aviso de eliminado, que mostra a causa
   const spec = !s || (!s.al && !s.rev), rv = !!(s && !s.al && s.rev), sk = (spec ? 1 : 0) + (rv ? 2 : 0) + (s ? 4 : 0) + (V.ph === 'play' ? 8 : 0);
   if (spec !== UI.specWas) { UI.specWas = spec; fitCamera(); }
   if (sk !== S.spec) {
@@ -567,14 +568,13 @@ UI.tick = function (dt) {
     const sec = s.cd > 0.05 && !remote ? Math.ceil(s.cd) : 0; if (sec !== S.abs) { S.abs = sec; $('ab-s').textContent = sec ? String(sec) : ''; }
     UI.whyT = (UI.whyT || 0) - dt;
     if (UI.whyT <= 0) {   // botão apagado = não dá para usar daqui
-      UI.whyT = 0.1; const pl = V.ph === 'play' && s.al && !s.stun, p = rpos(mi), bw = pl ? bombWhy(s, p) : '', aw = pl ? abilWhy(s, p) : '', n = rv ? (cdOver(s) ? '' : String(Math.ceil(s.cd))) : s.maxB > 1 && !s.ice ? String(Math.max(0, s.maxB - ownBombs(mi))) : '';
-      $('bt-bomb').classList.toggle('no', rv ? !cdOver(s) : !!bw && bw !== HERE); $('bt-ab').classList.toggle('no', !!aw && aw !== 'cd'); if (n !== S.bbn) { S.bbn = n; $('bb-n').textContent = n; }
+      UI.whyT = 0.1; const pl = V.ph === 'play' && s.al && !s.stun, p = rpos(mi), bw = pl ? bombWhy(s, p) : '', aw = pl ? abilWhy(s, p) : '', n = V.ph !== 'play' ? '' : rv ? (cdOver(s) ? '' : String(Math.ceil(s.cd))) : s.maxB > 1 && !s.ice ? String(Math.max(0, s.maxB - ownBombs(mi))) : '';
+      $('bt-bomb').classList.toggle('no', rv ? V.ph === 'play' && !cdOver(s) : !!bw && bw !== HERE); $('bt-ab').classList.toggle('no', !!aw && aw !== 'cd'); if (n !== S.bbn) { S.bbn = n; $('bb-n').textContent = n; }
       if (p.m) UI.obDid('j');
     }
     if (s.cd <= 0.05 && UI.cdWas > 0.05 && s.al) { const el = $('bt-ab'); el.classList.remove('rdy'); void el.offsetWidth; el.classList.add('rdy'); Au.play('spark', 0.6); Au.buzz(15); }
     if (s.cd > 0.05 && UI.cdWas <= 0.05 && s.al) Au.play('abil'); UI.cdWas = s.cd;
   }
-  UI.feedTick(dt);
   if (UI.obOn && V.ph === 'play') { UI.obT += dt; if (UI.obT > 14) UI.obEnd(); }
 };
 
