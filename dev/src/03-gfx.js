@@ -46,7 +46,7 @@ class GB {
   // o: c (cor), c2 (cor no topo: degradê pela altura), uv/top [u0,v0,u1,v1] (região do atlas; top = face de cima de caixas),
   //    dims+uvS (UV em escala de mundo para caixas), sw (peso do vento), swU (peso pelo v do UV), up (normais para cima), two (dupla face), glow
   add(geo, M, o = {}) {
-    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, Nn = g.attributes.normal, Uv = g.attributes.uv, n = P.count, m = M || _mI;
+    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, Nn = g.attributes.normal, Uv = g.attributes.uv, Cv = g.attributes.color, n = P.count, m = M || _mI;
     _n3.getNormalMatrix(m);
     let y0 = 0, y1 = 1; if (o.c2 != null || (o.sw && !o.swU)) { g.computeBoundingBox(); y0 = g.boundingBox.min.y; y1 = Math.max(y0 + 1e-4, g.boundingBox.max.y); }
     if (o.c != null) _c1.set(o.c); else _c1.setRGB(1, 1, 1); if (o.c2 != null) _c2.set(o.c2);
@@ -59,7 +59,7 @@ class GB {
       if (fd) { if (f < 2) { u *= fd[2] * s; v *= fd[1] * s; } else if (f < 4) { u *= fd[0] * s; v *= fd[2] * s; } else { u *= fd[0] * s; v *= fd[1] * s; } if (uo) { u += uo[0]; v += uo[1]; } }
       else { const R = (o.top && f === 2) ? o.top : o.uv; if (R) { u = R[0] + u * (R[2] - R[0]); v = R[1] + v * (R[3] - R[1]); } }
       this.u.push(u, v);
-      if (o.c2 != null) this.c.push(lerp(_c1.r, _c2.r, ly), lerp(_c1.g, _c2.g, ly), lerp(_c1.b, _c2.b, ly)); else this.c.push(_c1.r, _c1.g, _c1.b);
+      if (Cv) this.c.push(Cv.getX(i), Cv.getY(i), Cv.getZ(i)); else if (o.c2 != null) this.c.push(lerp(_c1.r, _c2.r, ly), lerp(_c1.g, _c2.g, ly), lerp(_c1.b, _c2.b, ly)); else this.c.push(_c1.r, _c1.g, _c1.b);
       this.s.push(o.sw ? o.sw * (o.swU ? v0 : ly) : 0); this.g.push(gl);
     }
     return this;
@@ -644,20 +644,37 @@ function bakeGroup(root, mat) {
 const MODELS = ['knight', 'mage', 'rogue', 'barbarian'];
 // Heróis originais: corpo base (0 cavaleiro, 1 maga, 2 ladino, 3 bárbaro) + uniforme, máscara, capa e emblema próprios
 const SKIN = 0xe8b48c;
+// partes do uniforme: glove (luva), boot (bota), belt (cinto), trim (gola e barras), buck (fivela), scarf (lenço); sem cor própria, derivam do corpo
 const LOOKS = [
-  { base: 0, body: 0xff7a1a, arm: 0x2b2f3a, leg: 0x2b2f3a, mask: 'visor', mc: 0xffe14a, top: 'antenna', tc: 0x2b2f3a, emb: 'hex', ec: 0x2b2f3a },                       // Detonador
-  { base: 1, body: 0x12b5a4, arm: 0xf4f7fa, leg: 0xf4f7fa, cape: 0xffd23d, mask: 'band', mc: 0xf4f7fa, emb: 'diamond', ec: 0xffd23d },                                    // Cometa
-  { base: 0, body: 0x8f9bb3, arm: 0x5d6880, leg: 0x5d6880, cape: 0x24407a, mask: 'helm', mc: 0xaab4c8, emb: 'shield', ec: 0x3d7dff, metal: 0.55 },                        // Guardião
-  { base: 2, body: 0x24212e, arm: 0x24212e, leg: 0x24212e, cape: 0xc2185b, mask: 'ninja', mc: 0x24212e, eye: 'head', vc: 0xc2185b, emb: 'tri', ec: 0xc2185b, sc: 0.97 },    // Vulto
-  { base: 1, body: 0x3ddc84, arm: 0x1f9a58, leg: 0x1f9a58, mask: 'cowl', mc: 0x1f9a58, eye: 'gog', vc: 0xfff06a, top: 'crest', tc: 0xb6ff5a, emb: 'swirl', ec: 0xfff06a },  // Camaleoa
-  { base: 1, body: 0xf2f4ff, arm: 0xff4fd8, leg: 0x35c8ff, mask: 'cowl', mc: 0xf2f4ff, eye: 'visor', vc: 0xff4fd8, top: 'halo', tc: 0x5ff2ff, emb: 'prism', ec: 0xffe14a },   // Prisma
-  { base: 2, body: 0x8a5a2c, arm: 0x8a5a2c, leg: 0x4a5a3a, cape: 0xd9281e, mask: 'cowl', mc: 0x5a3a1c, eye: 'gog', vc: 0xbfe9ff, emb: 'wings', ec: 0xffd23d, sc: 1.02 },     // Ás
+  { base: 0, body: 0xff7a1a, arm: 0x2b2f3a, leg: 0x2b2f3a, glove: 0xffd23d, boot: 0xb8480a, belt: 0x23262f, trim: 0xffb52e, buck: 0xffe14a, mask: 'visor', mc: 0xffe14a, top: 'antenna', tc: 0x23262f, emb: 'bolt', ec: 0xffe14a },                       // Detonador
+  { base: 1, body: 0x12b5a4, arm: 0xf4f7fa, leg: 0xf4f7fa, glove: 0xffd23d, boot: 0xffc21f, belt: 0xffd23d, trim: 0xf4f7fa, buck: 0xffffff, cape: 0xffd23d, mask: 'band', mc: 0xf4f7fa, top: 'star', tc: 0xffd23d, emb: 'star', ec: 0xffd23d },                                    // Cometa
+  { base: 0, body: 0x8f9bb3, arm: 0x5d6880, leg: 0x3a4a72, glove: 0x3f62b8, boot: 0x4a5878, belt: 0x24407a, trim: 0xc8d4ea, buck: 0xffd23d, cape: 0x24407a, mask: 'helm', mc: 0xaab4c8, top: 'plume', tc: 0x2f6bff, emb: 'shield', ec: 0x4d8dff, metal: 0.55 },                        // Guardião
+  { base: 2, body: 0x2c2838, arm: 0x2c2838, leg: 0x24212e, glove: 0x4a4360, boot: 0x4a4360, belt: 0xc2185b, trim: 0xc2185b, scarf: 0xc2185b, buck: 0xe8e8f4, cape: 0xc2185b, mask: 'ninja', mc: 0x2c2838, eye: 'head', vc: 0xe01e6b, emb: 'star4', ec: 0xff5fa2, sc: 0.97 },    // Vulto
+  { base: 1, body: 0x3ddc84, arm: 0x1f9a58, leg: 0x1f9a58, glove: 0xfff06a, boot: 0x12683b, belt: 0x12683b, trim: 0xb6ff5a, buck: 0xfff06a, mask: 'cowl', mc: 0x23ad63, eye: 'turret', vc: 0xfff06a, top: 'spines', tc: 0xb6ff5a, emb: 'swirl', ec: 0xfff06a, tail: 0x23ad63 },  // Camaleoa
+  { base: 1, body: 0xf2f4ff, arm: 0xff4fd8, leg: 0x35c8ff, glove: 0xffe14a, boot: 0x7a5cff, belt: 0x7a5cff, trim: 0x5ff2ff, buck: 0xffe14a, mask: 'cowl', mc: 0xf2f4ff, eye: 'prism', vc: 0xff4fd8, top: 'halo', tc: 0x5ff2ff, emb: 'prism', ec: 0xffe14a },   // Prisma
+  { base: 2, body: 0x9a6532, arm: 0x9a6532, leg: 0x4a5a3a, glove: 0x3f2614, boot: 0x3f2614, belt: 0x3f2614, trim: 0xf0d9ac, scarf: 0xd9281e, buck: 0xffd23d, cape: 0xd9281e, mask: 'cowl', mc: 0x6b4522, eye: 'gog', vc: 0xbfe9ff, top: 'pilot', tc: 0xf0d9ac, emb: 'wings', ec: 0xffd23d, sc: 1.02 },     // Ás
   // família: bonecos inspirados nas fotos (cabelo, barba, roupa e porte)
   { base: 3, body: 0x1c1f2a, arm: 0xb5794f, leg: 0x2a3550, skin: 0xc89f86, hair: 'afro', hc: 0x17120f, sc: 1.04 },                              // Paizão
   { base: 2, body: 0xd9281e, arm: 0xe2b08a, leg: 0x2a3550, skin: 0xfff4ea, hair: 'long', hc: 0x8f7446, hc2: 0xd2b77c, sc: 0.98 },             // Mamãe
   { base: 0, body: 0xe6dcc6, arm: 0xe6dcc6, leg: 0xa5682a, skin: 0xd8b6a2, hair: 'short', hc: 0x1d1612, sc: 0.93 },                           // Mano
   { base: 0, body: 0x9db0cf, arm: 0x9db0cf, leg: 0x15171c, skin: 0xd8b6a2, hair: 'curly', hc: 0x1a1410, sc: 0.88 },                           // Maninho
 ];
+// cada peça da roupa do modelo base ocupa uma casa do atlas de cores (u em 8, v em 4): é por ela que cada vértice sabe que parte é
+const ROLE = [
+  { A: { '3,0': 'arm', '4,0': 'elbow', '7,0': 'cuff', '6,0': 'strap' }, B: { '6,0': 'belt', '3,0': 'body', '7,0': 'trim', '7,1': 'under', '2,1': 'buck', '0,1': 'body', '1,1': 'body' }, L: { '3,0': 'boot', '7,0': 'toe', '7,1': 'leg', '6,0': 'garter' } },
+  { A: { '0,1': 'arm', '7,2': 'glove', '4,0': 'cuff' }, B: { '2,2': 'belt', '0,2': 'trim', '3,0': 'buck', '5,0': 'belt', '7,1': 'under', '0,1': 'body', '4,0': 'trim' }, L: { '3,2': 'boot', '7,1': 'leg' } },
+  { A: { '0,1': 'arm', '5,2': 'glove', '5,0': 'strap', '1,1': 'cuff' }, B: { '7,1': 'under', '0,1': 'body', '5,0': 'belt', '6,0': 'belt', '3,0': 'buck', '1,1': 'scarf' }, L: { '3,2': 'boot', '0,0': 'leg', '7,1': 'leg' } },
+  { A: { '1,1': 'arm', '7,2': 'glove', '6,0': 'arm', '2,1': 'arm', '3,0': 'arm' }, B: { '0,1': 'body', '6,0': 'belt', '2,1': 'body', '7,1': 'under', '3,0': 'buck', '7,0': 'trim' }, L: { '3,2': 'boot', '2,1': 'leg', '7,1': 'leg', '6,0': 'leg' } },
+];
+function partCol(L, k, out) {
+  if (L[k] != null) return out.set(L[k]);
+  if (k === 'glove') return L.skin != null ? out.copy(_skin).multiply(_c2.set(L.skin)) : out.set(L.arm);
+  if (k === 'boot') return out.set(L.leg).multiplyScalar(0.55); if (k === 'toe') return partCol(L, 'boot', out).multiplyScalar(1.35);
+  if (k === 'cuff') return out.set(L.trim != null ? L.trim : L.arm); if (k === 'strap') return out.set(L.belt != null ? L.belt : L.arm); if (k === 'garter') return out.set(L.belt != null ? L.belt : L.leg); if (k === 'elbow') return out.set(L.arm).multiplyScalar(0.75);
+  if (k === 'belt') return out.set(L.body).multiplyScalar(0.6); if (k === 'under') return L.skin != null ? out.set(L.body).multiplyScalar(0.7) : out.set(L.leg); if (k === 'buck') return out.set(L.skin != null ? L.body : 0xb9b2a4).multiplyScalar(L.skin != null ? 1.5 : 1);
+  return out.set(L.body);   // trim, scarf
+}
+const _skin = new THREE.Color().setRGB(245 / 255, 190 / 255, 153 / 255, THREE.SRGBColorSpace);
 const HMAT = new Map(), ACC = new Map(), SKG = new Map();
 const _bSph = new THREE.Sphere(new THREE.Vector3(0, 1.2, 0), 2.6);
 // materiais compartilhados entre todos os heróis (por cor); Lambert nas qualidades Leve/Médio
@@ -671,50 +688,81 @@ function accMat() {
   const k = G.lo ? 'accL' : 'accH'; let m = HMAT.get(k);
   if (!m) {
     m = G.lo ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7, metalness: 0.04 });
-    m.onBeforeCompile = sh => { sh.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = glow;'); sh.fragmentShader = 'varying float vGlow;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb * (0.8 + 2.4 * diffuseColor.rgb), vGlow);\n#include <opaque_fragment>'); };
+    m.onBeforeCompile = sh => { rimPatch(sh); sh.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = glow;'); sh.fragmentShader = 'varying float vGlow;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb * (0.8 + 2.4 * diffuseColor.rgb), vGlow);\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => 'acc'; HMAT.set(k, m);
   }
   return m;
 }
-function bodyMat() { const k = G.lo ? 'bodyL' : 'bodyH'; let m = HMAT.get(k); if (!m) { m = G.lo ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.04 }); HMAT.set(k, m); } return m; }
+// luz de contorno: clareia a borda da silhueta para o boneco (mesmo de roupa escura) se separar do chão em qualquer arena
+function rimPatch(sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = 1.0 - saturate(dot(normal, normalize(vViewPosition))); outgoingLight += (diffuseColor.rgb * 0.75 + 0.07) * rimK * rimK * rimK;\n#include <opaque_fragment>'); }
+function bodyMat() { const k = G.lo ? 'bodyL' : 'bodyH'; let m = HMAT.get(k); if (!m) { m = G.lo ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.04 }); m.onBeforeCompile = rimPatch; m.customProgramCacheKey = () => 'rim'; HMAT.set(k, m); } return m; }
 function headMat(src, skin) { const k = (G.lo ? 'hdL' : 'hdH') + src.uuid + (skin == null ? '' : skin); let m = HMAT.get(k); if (!m) { m = G.lo ? new THREE.MeshLambertMaterial({ map: src.map, color: src.color }) : src.clone(); if (skin != null) m.color.set(skin); HMAT.set(k, m); } return m; }
 const HA = (c, o) => ({ c, glow: !!(o && o.glow) });
 // cada malha do modelo vem quantizada no seu próprio espaço (a diferença está embutida nas matrizes inversas dos ossos):
 // devolve a matriz que leva os vértices de "o" para o espaço do esqueleto sk, ou null se os esqueletos não forem equivalentes
-const _mA = new THREE.Matrix4(), HDG = new Map();
+const _mA = new THREE.Matrix4(), _mv = new THREE.Vector3();
 function skinXf(o, sk) {
   const b = o.skeleton, n = sk.bones.length; if (b.bones.length !== n) return null; for (let i = 0; i < n; i++) if (b.bones[i] !== sk.bones[i]) return null;
   const M = new THREE.Matrix4().copy(sk.boneInverses[0]).invert().multiply(b.boneInverses[0]); let mx = 0; for (let k = 0; k < 16; k++) mx = Math.max(mx, Math.abs(M.elements[k]));
   for (const j of [1, n >> 1, n - 1]) { _mA.copy(sk.boneInverses[j]).invert().multiply(b.boneInverses[j]); for (let k = 0; k < 16; k++) if (Math.abs(_mA.elements[k] - M.elements[k]) > 2e-3 * mx) return null; }
   return M;
 }
-// junta corpo, braços e pernas (5 malhas com esqueleto) em UMA malha com cor por vértice; a cabeça passa a usar o mesmo esqueleto
+// cores do atlas do modelo base, lidas uma vez por imagem
+const TXD = new Map();
+function texData(t) { let d = TXD.get(t.uuid); if (!d) { const im = t.image, c = cv(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); d = { w: c.width, h: c.height, d: x.getImageData(0, 0, c.width, c.height).data }; TXD.set(t.uuid, d); } return d; }
+// junta cabeça, corpo, braços e pernas (6 malhas com esqueleto) em UMA malha com cor por vértice: um draw call e um esqueleto por herói
 function mergeSkin(m, L, hi) {
   const parts = []; let head = null; m.traverse(o => { if (o.isSkinnedMesh) { if (/Head$/.test(o.name)) head = o; else parts.push(o); } });
-  if (head) { head.material = headMat(head.material, L.skin); head.boundingSphere = _bSph; }
-  if (!parts.length) return;
-  const sk = parts[0].skeleton, mat = o => /Body$/.test(o.name) ? L.body : /Arm/.test(o.name) ? L.arm : L.leg, xf = parts.map(o => o.geometry.attributes.skinIndex && o.geometry.attributes.normal && o.bindMatrix.equals(parts[0].bindMatrix) ? skinXf(o, sk) : null);
-  if (xf.some(q => !q)) { for (const o of parts) { o.material = heroMat(mat(o)); o.boundingSphere = _bSph; } return; }
+  if (!parts.length) return; if (head) parts.push(head);
+  const sk = parts[0].skeleton, xf = parts.map(o => o.geometry.attributes.skinIndex && o.geometry.attributes.normal && o.geometry.attributes.uv && o.bindMatrix.equals(parts[0].bindMatrix) ? skinXf(o, sk) : null);
+  if (xf.some(q => !q)) { for (const o of parts) { o.material = o === head ? headMat(head.material, L.skin) : heroMat(/Body$/.test(o.name) ? L.body : /Arm/.test(o.name) ? L.arm : L.leg); o.boundingSphere = _bSph; } return; }
   let g = SKG.get(hi);
   if (!g) {
-    const Pp = [], Nn = [], Cc = [], SI = [], SW = [], I = []; let base = 0;
+    const Pp = [], Nn = [], Cc = [], SI = [], SW = [], I = [], R = ROLE[L.base], hood = L.mask === 'cowl' || L.mask === 'ninja' || L.hair === 'long', MO = new THREE.Matrix4().copy(m.matrixWorld).invert().multiply(sk.bones[0].matrixWorld).multiply(sk.boneInverses[0]).multiply(parts[0].bindMatrix), MI = new THREE.Matrix4().copy(MO).invert(); let base = 0;   // MO: do espaço do esqueleto para as unidades do modelo
     for (let q = 0; q < parts.length; q++) {
-      const o = parts[q], ge = o.geometry, p = ge.attributes.position, n = ge.attributes.normal, si = ge.attributes.skinIndex, sw = ge.attributes.skinWeight; _c1.set(mat(o)); _n3.getNormalMatrix(xf[q]);
-      for (let i = 0; i < p.count; i++) { _p3.fromBufferAttribute(p, i).applyMatrix4(xf[q]); Pp.push(_p3.x, _p3.y, _p3.z); _s3.fromBufferAttribute(n, i).applyMatrix3(_n3).normalize(); Nn.push(_s3.x, _s3.y, _s3.z); Cc.push(_c1.r, _c1.g, _c1.b); SI.push(si.getX(i), si.getY(i), si.getZ(i), si.getW(i)); SW.push(sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)); }
-      if (ge.index) for (let k = 0; k < ge.index.count; k++) I.push(base + ge.index.getX(k)); else for (let i = 0; i < p.count; i++) I.push(base + i);
-      base += p.count;
+      const o = parts[q], ge = o.geometry, p = ge.attributes.position, n = ge.attributes.normal, u = ge.attributes.uv, si = ge.attributes.skinIndex, sw = ge.attributes.skinWeight, T = texData(o.material.map), tab = o === head ? null : /Body$/.test(o.name) ? R.B : /Arm/.test(o.name) ? R.A : R.L, gl = new Uint8Array(p.count); _n3.getNormalMatrix(xf[q]);
+      for (let i = 0; i < p.count; i++) {
+        const U0 = u.getX(i), V0 = u.getY(i), cell = ((U0 * 8) | 0) + ',' + ((V0 * 4) | 0), j = (Math.min(T.h - 1, (V0 * T.h) | 0) * T.w + Math.min(T.w - 1, (U0 * T.w) | 0)) * 4;
+        _p3.fromBufferAttribute(p, i).applyMatrix4(xf[q]);
+        _c1.setRGB(T.d[j] / 255, T.d[j + 1] / 255, T.d[j + 2] / 255, THREE.SRGBColorSpace);
+        if (tab) {
+          let k = tab[cell] || 'body';
+          if (k === 'arm' && L.base === 0 && Math.abs(_mv.copy(_p3).applyMatrix4(MO).x) > 0.72) { k = 'glove'; gl[i] = 1; }
+          const sh = clamp(0.62 + 0.75 * Math.max(_c1.r, _c1.g, _c1.b) ** 0.5 * 0.6, 0.8, 1.12); partCol(L, k, _c1).multiplyScalar(sh);   // aproveita o degradê pintado do atlas como sombra suave
+        } else if (cell === '0,0') { if (L.skin != null) _c1.multiply(_c2.set(L.skin)); }
+        else if (cell === '1,0' && L.hc != null && L.base === 3) _c1.multiply(_c2.set(L.skin)); else if (cell === '1,0' && L.hc != null) _c1.set(L.hc).multiplyScalar(L.hair === 'long' ? 1.12 : 1.5);
+        if (hood && !tab && cell !== '0,0') { _mv.copy(_p3).applyMatrix4(MO); if (_mv.z < -0.3 || _mv.y < 1.3) { _mv.y -= 1.66; const l = _mv.length(); if (l > 0.5) _mv.multiplyScalar(0.5 / l); _mv.y += 1.66; _p3.copy(_mv.applyMatrix4(MI)); } }   // coque e mechas não furam o capuz
+        Pp.push(_p3.x, _p3.y, _p3.z); _s3.fromBufferAttribute(n, i).applyMatrix3(_n3).normalize(); Nn.push(_s3.x, _s3.y, _s3.z); Cc.push(_c1.r, _c1.g, _c1.b);
+        SI.push(si.getX(i), si.getY(i), si.getZ(i), si.getW(i)); SW.push(sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i));
+      }
+      const ic = ge.index ? ge.index.count : p.count; for (let k = 0; k < ic; k += 3) {
+        const t = [0, 1, 2].map(e => ge.index ? ge.index.getX(k + e) : k + e), gi = t.find(e => gl[e]);
+        if (gi === undefined || (gl[t[0]] && gl[t[1]] && gl[t[2]])) { for (const e of t) I.push(base + e); continue; }
+        for (const e of t) { if (gl[e]) { I.push(base + e); continue; } const v = base + e, w = base + gi; I.push(Pp.length / 3); for (let z = 0; z < 3; z++) { Pp.push(Pp[v * 3 + z]); Nn.push(Nn[v * 3 + z]); Cc.push(Cc[w * 3 + z]); } for (let z = 0; z < 4; z++) { SI.push(SI[v * 4 + z]); SW.push(SW[v * 4 + z]); } }   // divisa nítida entre manga e luva
+      }
+      base = Pp.length / 3;
     }
     g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.setIndex(I); SKG.set(hi, g);
   }
   const body = new THREE.SkinnedMesh(g, bodyMat()); body.name = 'HeroBody'; parts[0].parent.add(body); body.bind(sk, parts[0].bindMatrix); body.boundingSphere = _bSph;
   for (const o of parts) o.parent.remove(o);
-  const hx = head && head.bindMatrix.equals(parts[0].bindMatrix) ? skinXf(head, sk) : null;
-  if (hx) {   // cabeça no espaço do mesmo esqueleto: um esqueleto (uma textura de ossos) por herói
-    let hg = HDG.get(head.geometry.uuid);
-    if (!hg) { const src = head.geometry, p = src.attributes.position, n = src.attributes.normal, Pp = new Float32Array(p.count * 3), Nn = new Float32Array(p.count * 3); _n3.getNormalMatrix(hx); for (let i = 0; i < p.count; i++) { _p3.fromBufferAttribute(p, i).applyMatrix4(hx); Pp[i * 3] = _p3.x; Pp[i * 3 + 1] = _p3.y; Pp[i * 3 + 2] = _p3.z; _s3.fromBufferAttribute(n, i).applyMatrix3(_n3).normalize(); Nn[i * 3] = _s3.x; Nn[i * 3 + 1] = _s3.y; Nn[i * 3 + 2] = _s3.z; } hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(Pp, 3)); hg.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); for (const k of ['uv', 'skinIndex', 'skinWeight']) hg.setAttribute(k, src.attributes[k]); hg.setIndex(src.index); HDG.set(src.uuid, hg); }
-    head.geometry = hg; head.bind(sk, head.bindMatrix);
+}
+// linha do cabelo: ângulo a partir do topo da cabeça (a = 0 na testa, pi na nuca)
+function hairLine(a, f, s, b) { const k = (1 - Math.cos(a)) / 2; return k < 0.5 ? lerp(f, s, smooth(k * 2)) : lerp(s, b, smooth(k * 2 - 1)); }
+const smooth = t => t * t * (3 - 2 * t);
+function hairGeo(o) {
+  const NA = 48, NT = 14, P0 = [], C0 = [], I0 = [], c = new THREE.Color(), c1 = new THREE.Color(o.c), lg = o.long, a0 = lg ? 0.78 : 0;
+  for (let j = 0; j <= NT; j++) for (let i = 0; i <= NA; i++) {
+    const t = j / NT, op = lg ? smooth(clamp((t - 0.06) / 0.3, 0, 1)) : 1, a = a0 * op + (Math.PI * 2 - 2 * a0 * op) * i / NA, w = Math.sin(a * 9) * 0.5 + Math.sin(a * 17 + 1) * 0.5; let x, y, z;
+    if (!lg) { const th = t * o.line(a), R = o.rad(t); x = Math.sin(a) * Math.sin(th) * R; y = Math.cos(th) * R * o.sy; z = Math.cos(a) * Math.sin(th) * R; c.copy(c1); }
+    else {   // comprido: acompanha a cabeça e cai até as costas, mais curto ao lado do rosto, com mechas e pontas claras
+      const bk = smooth((1 - Math.cos(a)) / 2), len = lerp(0.62, 1.0, bk), k = 0.46; if (t < k) { const th = 0.12 + t / k * 1.42, R = 0.575 + 0.02 * w * t; x = Math.sin(a) * Math.sin(th) * R; y = Math.cos(th) * R * 1.12; z = Math.cos(a) * Math.sin(th) * R; } else { const u = (t - k) / (1 - k), R = (0.575 + 0.05 * Math.sin(u * 3.1) - 0.15 * u * u) + (0.02 + 0.03 * u) * w; x = Math.sin(a) * R * lerp(1, 0.94, u); z = Math.cos(a) * R * lerp(1, 0.9, u); y = 0.02 - u * len - (u > 0.9 ? 0.05 * w : 0); }
+      c.copy(c1).lerp(_c2.set(o.c2), clamp(0.22 + 0.4 * w + t * 0.45, 0, 1));
+    }
+    P0.push(x, y, z); C0.push(c.r, c.g, c.b); if (j < NT && i < NA) { const q = j * (NA + 1) + i; I0.push(q, q + NA + 1, q + 1, q + 1, q + NA + 1, q + NA + 2); }
   }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C0, 3)); g.setIndex(I0); g.computeVertexNormals(); return g;
 }
 // monta os acessórios do herói em volta do corpo base (unidades do modelo: cabeça centrada em y=1.72, raio ~0.5);
 // tudo o que fica preso ao mesmo osso vira UMA malha (geometria guardada por herói, material único)
@@ -725,6 +773,10 @@ function dressHero(m, L, hi) {
   const sph = (r, ps, pl, ts, tl) => new THREE.SphereGeometry(r, 28, 12, ps, pl, ts, tl);
   const band = (c, t0, t1, w, r = 1.035, glow) => mesh(sph(HR * r, F - w, w * 2, t0, t1 - t0), HA(c, glow ? { glow: 1 } : D2), 0, HY, 0);
   const eyes = (c, r = 0.085) => { const g = new THREE.Group(); for (const sx of [-1, 1]) g.add(mesh(GEO.sphLo, HA(c, { glow: 1 }), sx * 0.185, HY - 0.05, HR * 1.0, r, r * 0.8, 0.03)); return g; };
+  const tail = (c, x, y, z, rx, rz, w, l) => { const o = mesh(GEO.sphLo, HA(c), x, y, z, w, l, 0.035); o.rotation.set(rx, 0, rz); return o; };   // ponta de faixa amarrada
+  const goggle = (c, rim, x, y, z, r) => { const gg = new THREE.Group(); gg.add(mesh(GEO.sphLo, HA(c, { glow: 1 }), 0, 0, 0, r, r, r * 0.45)); const t = mesh(new THREE.TorusGeometry(r, r * 0.26, 6, 20), HA(rim), 0, 0, 0); gg.add(t); gg.position.set(x, y, z); gg.rotation.y = x * 0.9; return gg; };
+  const shape = (pts, dep) => { const sh = new THREE.Shape(); pts.forEach((q, i) => i ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1])); const ge = new THREE.ExtrudeGeometry(sh, { depth: dep, bevelEnabled: false }); ge.translate(0, 0, -dep / 2); return ge; };
+  const starPts = (n, r0, r1) => { const o = []; for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, r = i & 1 ? r1 : r0; o.push([Math.sin(a) * r, Math.cos(a) * r]); } return o; };
   const kill = []; m.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const n = o.name; if (/Cape$/.test(n) && L.cape != null) o.material = heroMat(L.cape, D2); else if (/Helmet$/.test(n) && L.mask === 'helm') o.material = heroMat(L.mc, { metalness: 0.6, roughness: 0.35 }); else kill.push(o); });
   for (const o of kill) o.parent.remove(o);
   let acc = ACC.get(hi);
@@ -732,44 +784,52 @@ function dressHero(m, L, hi) {
     acc = [];
     const put = (bn, o) => { const b = bone(bn); if (!b) return; m.add(o); o.updateMatrixWorld(true); _bi.copy(b.matrixWorld).invert(); const gb = new GB(); o.traverse(q => { if (q.isMesh) gb.add(q.geometry, _bm.multiplyMatrices(_bi, q.matrixWorld), { c: q.material.c, glow: q.material.glow }); }); m.remove(o); if (gb.count) acc.push({ bn, g: gb.build({ uv: false, glow: true }) }); };
       const hd = new THREE.Group();
-  if (L.hair) {   // cabelo feito por cima da cabeça base
-    const H = HA(L.hc, { roughness: 0.95 }), HD = HA(L.hc, { roughness: 0.95, side: THREE.DoubleSide }), ball = (x, y, z, r, mt) => hd.add(mesh(GEO.sphLo, mt || H, x, HY + y, z, r, r, r));
-    hd.add(mesh(sph(HR * 1.24, 0, Math.PI * 2, 0, L.hair === 'long' ? 1.24 : 1.13), HD, 0, HY + 0.03, 0, 1, 1.14, 1)); hd.add(mesh(sph(HR * 1.24, F + 1.7, Math.PI * 2 - 3.4, 1.05, 0.7), HD, 0, HY + 0.03, 0));
-    if (L.hair === 'curly') { const r = mulberry(7); for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2, t = 0.1 + r() * 0.72; if (Math.sin(a) > 0.2 && t > 0.5) continue; ball(Math.cos(a) * Math.sin(t) * HR * 1.24, Math.cos(t) * HR * 1.24 + 0.03, Math.sin(a) * Math.sin(t) * HR * 1.24, 0.1 + r() * 0.04); } }
-    if (L.hair === 'afro') { const r = mulberry(11); for (let i = 0; i < 34; i++) { const a = r() * Math.PI * 2, t = r() * 0.95, R = HR * (1.16 + r() * 0.12); ball(Math.cos(a) * Math.sin(t) * R * 0.95, Math.cos(t) * R * 1.3 + 0.05, Math.sin(a) * Math.sin(t) * R * 0.92 - 0.05, 0.17 + r() * 0.07); } ball(0, 0.62, -0.02, 0.36); ball(0.2, 0.55, 0.12, 0.26); ball(-0.2, 0.55, 0.12, 0.26); }
-    if (L.hair === 'long') { const H2 = HA(L.hc2, { roughness: 0.9 }); hd.add(mesh(sph(HR * 1.26, F + 0.95, Math.PI * 2 - 1.9, 0.8, 1.5), HD, 0, HY - 0.1, 0, 1, 1.5, 1)); for (const sx of [-1, 1]) { hd.add(mesh(GEO.sphLo, H, sx * 0.6, HY - 0.4, 0.16, 0.17, 0.55, 0.22)); hd.add(mesh(GEO.sphLo, H2, sx * 0.64, HY - 0.5, 0.24, 0.09, 0.4, 0.1)); hd.add(mesh(GEO.sphLo, H2, sx * 0.34, HY + 0.5, 0.36, 0.2, 0.1, 0.16)); } hd.add(mesh(GEO.sphLo, H2, 0.05, HY + 0.66, 0.1, 0.34, 0.08, 0.3)); }
+  if (L.hair) {   // o cabelo do modelo base recebe a cor certa em mergeSkin; aqui entra o volume por cima, sempre colado na linha do cabelo
+    const H = HA(L.hc), H1 = HA(new THREE.Color(L.hc).multiplyScalar(1.9)), ball = (x, y, z, r, mt) => hd.add(mesh(GEO.sphLo, mt || H, x, HY + y, z, r, r, r));
+    if (L.hair === 'curly' || L.hair === 'afro') {
+      const af = L.hair === 'afro', r = mulberry(af ? 11 : 7), n = af ? 74 : 60; hd.add(mesh(hairGeo({ line: a => hairLine(a, af ? 0.86 : 0.8, 1.3, 1.95), rad: t => af ? 0.5 + 0.16 * Math.sin(Math.min(1, (1 - t) * 1.5) * F) : 0.515 + 0.09 * Math.sin(Math.min(1, (1 - t) * 2) * F), sy: af ? 1.2 : 1.12, c: L.hc }), HA(0, D2), 0, HY, 0));
+      for (let i = 0; i < n; i++) { const a = i * 2.39996 + r() * 0.3, t = Math.sqrt((i + 0.5) / n), th = t * (hairLine(a, af ? 0.86 : 0.8, 1.3, 1.95) - 0.06), R = af ? lerp(0.74, 0.53, t * t) : lerp(0.6, 0.5, t * t), q = af ? lerp(0.25, 0.13, t) + r() * 0.04 : 0.095 + r() * 0.035; ball(Math.sin(a) * Math.sin(th) * R, Math.cos(th) * R * (af ? 1.18 : 1.16), Math.cos(a) * Math.sin(th) * R, q, r() < 0.3 ? H1 : H); }
+    }
+    if (L.hair === 'long') { const c1 = new THREE.Color(L.hc), c2 = new THREE.Color(L.hc2); hd.add(mesh(hairGeo({ long: 1, c: c1, c2 }), HA(0, D2), 0, HY, 0)); }
+    if (L.hair === 'short') for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.15, o = mesh(GEO.sphLo, i & 1 ? H1 : H, x, HY + 0.53 - Math.abs(x) * 0.25, 0.06, 0.115, 0.1, 0.4 - Math.abs(x) * 0.3); o.rotation.set(-0.14, x * 0.4, 0); hd.add(o); }   // mechas penteadas para trás
   }
-  if (L.mask === 'band') { hd.add(band(L.mc, 1.42, 1.9, 1.35)); hd.add(eyes(0xffffff)); }
-  if (L.mask === 'visor') hd.add(band(L.mc, 1.48, 1.84, 1.2, 1.06, 1));
+  if ((L.mask === 'helm' || L.mask === 'ninja' || L.hair)) for (const sx of [-1, 1]) hd.add(mesh(GEO.sphLo, HA(0xffffff, { glow: 1 }), sx * 0.2 + 0.022, HY - 0.02, L.base === 0 || L.base === 3 ? 0.448 : 0.44, 0.02, 0.024, 0.014));   // brilho no olho
+  if (L.mask === 'band') { hd.add(band(L.mc, 1.42, 1.92, Math.PI, 1.0)); for (const sx of [-1, 1]) hd.add(goggle(0xffffff, 0x0c7568, sx * 0.19, HY - 0.05, HR * 0.97, 0.1)); for (const sx of [-1, 1]) hd.add(tail(L.mc, sx * 0.13, HY - 0.3, -0.62, 0.45, sx * 0.4, 0.07, 0.24)); }
+  if (L.mask === 'visor') { hd.add(band(L.tc, 1.4, 1.94, 1.32, 1.02)); hd.add(band(L.mc, 1.48, 1.84, 1.18, 1.07, 1)); hd.add(band(L.tc, 1.58, 1.76, Math.PI, 0.99)); }
   if (L.mask === 'head') hd.add(mesh(sph(HR * 1.04, 0, Math.PI * 2, 1.0, 0.3), HA(L.mc, D2), 0, HY, 0));
   if (L.mask === 'cowl' || L.mask === 'ninja') {
     hd.add(mesh(sph(HR * 1.1, 0, Math.PI * 2, 0, 1.2), HA(L.mc, D2), 0, HY, 0));
     hd.add(mesh(sph(HR * 1.1, F + 1.05, Math.PI * 2 - 2.1, 1.18, 1.5), HA(L.mc, D2), 0, HY, 0));
-    if (L.mask === 'ninja') hd.add(band(L.mc, 1.9, 2.8, 1.1, 1.08));
-    if (L.eye === 'visor') hd.add(band(L.vc, 1.46, 1.84, 1.08, 1.12, 1)); else if (L.eye === 'gog') hd.add(eyes(L.vc, 0.14)); else if (L.eye === 'band') { hd.add(band(L.vc, 1.42, 1.9, 1.08, 1.04)); hd.add(eyes(0xffffff)); } else if (L.eye === 'head') hd.add(mesh(sph(HR * 1.12, 0, Math.PI * 2, 1.0, 0.2), HA(L.vc, D2), 0, HY, 0));
+    if (L.mask === 'ninja') { hd.add(band(L.mc, 1.9, 2.8, 1.1, 1.08)); hd.add(mesh(GEO.sphLo, HA(L.vc), 0, HY + 0.2, -0.6, 0.1, 0.09, 0.07)); for (const sx of [-1, 1]) hd.add(tail(L.vc, sx * 0.15, HY - 0.02, -0.74, 0.7, sx * 0.55, 0.085, 0.3)); }
+    if (L.eye === 'prism') { hd.add(band(0x3a3d66, 1.4, 1.92, 1.12, 1.1)); [0xff4fd8, 0xffe14a, 0x5ff2ff].forEach((c, i) => hd.add(band(c, 1.46 + i * 0.133, 1.46 + (i + 1) * 0.133, 1.04, 1.14, 1))); }
+    else if (L.eye === 'gog') { hd.add(band(0x2a1a0e, 1.5, 1.78, Math.PI, 1.115)); for (const sx of [-1, 1]) hd.add(goggle(L.vc, 0xd9a441, sx * 0.19, HY - 0.04, HR * 1.06, 0.125)); }
+    else if (L.eye === 'turret') for (const sx of [-1, 1]) { const o = mesh(GEO.sphLo, HA(L.mc), sx * 0.3, HY + 0.17, HR * 0.78, 0.21, 0.21, 0.2); hd.add(o); hd.add(goggle(L.vc, 0x12683b, sx * 0.33, HY + 0.17, HR * 1.12, 0.115)); hd.add(mesh(GEO.sphLo, HA(0x10241a), sx * 0.352, HY + 0.17, HR * 1.12 + 0.05, 0.04, 0.06, 0.03)); } else if (L.eye === 'band') { hd.add(band(L.vc, 1.42, 1.9, 1.08, 1.04)); hd.add(eyes(0xffffff)); } else if (L.eye === 'head') hd.add(mesh(sph(HR * 1.12, 0, Math.PI * 2, 1.0, 0.2), HA(L.vc, D2), 0, HY, 0));
   }
   if (L.mask === 'brick') { hd.add(mesh(new THREE.BoxGeometry(1.14, 0.34, 1.12), HA(L.mc, { roughness: 0.95 }), 0, HY + 0.44, 0)); for (const sx of [-1, 1]) hd.add(mesh(new THREE.BoxGeometry(0.16, 0.5, 0.8), HA(L.mc, { roughness: 0.95 }), sx * 0.5, HY + 0.05, -0.1)); }
-  if (L.top === 'crest') { const t = mesh(new THREE.TorusGeometry(HR * 1.08, 0.075, 6, 18, Math.PI * 0.9), HA(L.tc), 0, HY, 0); t.rotation.set(0, -F, 0); t.rotation.z = 0.25; hd.add(t); }
-  if (L.top === 'antenna') for (const sx of [-1, 1]) { const a = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), HA(L.tc), sx * 0.24, HY + 0.7, 0); a.rotation.z = -sx * 0.25; hd.add(a); hd.add(mesh(GEO.sphLo, HA(0xffe14a, { glow: 1 }), sx * 0.3, HY + 0.92, 0, 0.07, 0.07, 0.07)); }
+  if (L.top === 'spines') for (let i = 0; i < 6; i++) { const a = 0.75 - i * 0.42, R = HR * 1.1, h = 0.24 - Math.abs(i - 2) * 0.025, o = mesh(new THREE.ConeGeometry(0.085, h, 5), HA(L.tc), 0, HY + Math.cos(a) * (R + h * 0.38), Math.sin(a) * (R + h * 0.38), 0.55, 1, 1.15); o.rotation.x = a; hd.add(o); }
+  if (L.top === 'antenna') {   // fone de inventor com duas antenas
+    const t = mesh(new THREE.TorusGeometry(HR * 1.2, 0.06, 6, 22, Math.PI), HA(L.body), 0, HY, -0.04, 1, 1.02, 1.5); hd.add(t);
+    for (const sx of [-1, 1]) { const e = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.14, 14), HA(L.body), sx * HR * 1.14, HY - 0.06, -0.04); e.rotation.z = F; hd.add(e); const e2 = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 12), HA(L.mc, { glow: 1 }), sx * HR * 1.3, HY - 0.06, -0.04); e2.rotation.z = F; hd.add(e2); const a = mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.4, 6), HA(L.tc), sx * HR * 1.14, HY + 0.4, -0.04); a.rotation.z = -sx * 0.12; hd.add(a); hd.add(mesh(GEO.sphLo, HA(L.mc, { glow: 1 }), sx * HR * 1.18, HY + 0.63, -0.04, 0.11, 0.11, 0.11)); }
+  }
+  if (L.top === 'star') { hd.add(band(L.tc, 1.0, 1.13, Math.PI, 1.04)); const o = mesh(shape(starPts(5, 0.2, 0.09), 0.07), HA(L.tc, { glow: 1 }), 0, HY + 0.3, HR * 0.98); o.rotation.x = -0.35; hd.add(o); }
+  if (L.top === 'plume') for (let i = 0; i < 11; i++) { const a = 0.4 - i * 0.2, q = 0.2 - Math.abs(i - 4) * 0.014; hd.add(mesh(GEO.sphLo, HA(i & 1 ? L.tc : 0x1f52d8), 0, HY + Math.cos(a) * 0.7 + 0.05, Math.sin(a) * 0.7, 0.085, q, q)); }
+  if (L.top === 'pilot') { const t = mesh(new THREE.TorusGeometry(HR * 1.1, 0.035, 5, 20, Math.PI * 0.95), HA(L.tc), 0, HY, 0); t.rotation.y = -F; hd.add(t); for (const sx of [-1, 1]) hd.add(mesh(GEO.sphLo, HA(0x4c3018), sx * HR * 1.0, HY - 0.26, 0.04, 0.09, 0.2, 0.17)); hd.add(band(L.tc, 1.1, 1.22, 1.15, 1.14)); }
   if (L.top === 'tiara') for (let i = -2; i <= 2; i++) { const a = F + i * 0.42, c = mesh(new THREE.ConeGeometry(0.075, i === 0 ? 0.42 : 0.3, 5), HA(L.tc, { roughness: 0.2, metalness: 0.3 }), -Math.cos(a) * HR * 0.86, HY + 0.52, Math.sin(a) * HR * 0.86); hd.add(c); }
-  if (L.top === 'halo') { const t = mesh(new THREE.TorusGeometry(0.66, 0.045, 6, 28), HA(L.tc, { glow: 1 }), 0, HY + 0.05, -0.3); hd.add(t); }
+  if (L.top === 'halo') { const t = mesh(new THREE.TorusGeometry(0.66, 0.045, 6, 28), HA(L.tc, { glow: 1 }), 0, HY + 0.05, -0.3); hd.add(t); const o = mesh(new THREE.OctahedronGeometry(0.15), HA(0xff4fd8, { glow: 1 }), 0, HY + 0.62, 0.12, 0.8, 1.15, 0.8); hd.add(o); for (const sx of [-1, 1]) hd.add(mesh(new THREE.OctahedronGeometry(0.09), HA(sx < 0 ? 0xffe14a : 0x5ff2ff, { glow: 1 }), sx * 0.24, HY + 0.55, 0.1)); }
   put('head', hd);
-  const ch = new THREE.Group(), E = HA(L.ec, { glow: 1 }), ez = 0.335, ey = 0.98, at = (o, x = 0, y = 0) => { o.position.set(x, ey + y, ez); ch.add(o); return o; };
-  if (L.emb === 'hex') at(new THREE.Mesh(new THREE.CircleGeometry(0.15, 6), E));
-  if (L.emb === 'diamond') at(new THREE.Mesh(new THREE.CircleGeometry(0.16, 4), E)).scale.set(0.7, 1.15, 1);
-  if (L.emb === 'tri') at(new THREE.Mesh(new THREE.CircleGeometry(0.15, 3), E)).rotation.z = Math.PI;
-  if (L.emb === 'prism') { at(new THREE.Mesh(new THREE.CircleGeometry(0.16, 3), E)); for (let i = 0; i < 3; i++) at(new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.03), HA([0xff4fd8, 0x5ff2ff, 0x7dff6a][i], { glow: 1 })), 0.2, (i - 1) * 0.06 - 0.02).rotation.z = (1 - i) * 0.3; }
-  if (L.emb === 'wings') { at(new THREE.Mesh(new THREE.CircleGeometry(0.055, 12), E)); for (const sx of [-1, 1]) for (let i = 0; i < 2; i++) at(new THREE.Mesh(new THREE.PlaneGeometry(0.17 - i * 0.05, 0.045), E), sx * (0.14 - i * 0.02), 0.02 - i * 0.07).rotation.z = sx * 0.25; }
-  if (L.emb === 'ring') at(new THREE.Mesh(new THREE.RingGeometry(0.08, 0.15, 24), E));
+  // emblema em relevo no peito, sobre uma placa escura (antes era um recorte plano que afundava na roupa)
+  const ch = new THREE.Group(), E = HA(L.ec, { glow: 1 }), ez = L.base === 1 ? 0.4 : 0.375, ey = 0.99, at = (o, x = 0, y = 0, z = 0) => { o.position.set(x, ey + y, ez + z); o.rotation.x = -0.12; ch.add(o); return o; }, poly = (p, d = 0.04, m = E) => new THREE.Mesh(shape(p, d), m);
+  if (L.emb) { const o = at(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, L.emb === 'wings' ? 6 : 18), HA(L.emb === 'shield' ? 0xe8eefc : 0x1d2030)), 0, 0, -0.025); o.rotation.x = F - 0.12; }
+  if (L.emb === 'bolt') at(poly([[0.03, 0.14], [-0.08, -0.02], [-0.01, -0.02], [-0.03, -0.14], [0.08, 0.03], [0.01, 0.03]]));
+  if (L.emb === 'star') at(poly(starPts(5, 0.14, 0.06)));
+  if (L.emb === 'star4') at(poly(starPts(4, 0.15, 0.045)));
+  if (L.emb === 'prism') { at(poly([[0, 0.12], [-0.12, -0.08], [0.12, -0.08]])); at(poly([[0, 0.045], [-0.045, -0.04], [0.045, -0.04]], 0.05, HA(0xff4fd8, { glow: 1 }))); }
+  if (L.emb === 'wings') { at(new THREE.Mesh(GEO.sphLo, E)).scale.set(0.055, 0.055, 0.04); for (const sx of [-1, 1]) at(poly([[sx * 0.05, 0.03], [sx * 0.26, 0.09], [sx * 0.2, 0.0], [sx * 0.14, -0.035], [sx * 0.05, -0.04]])); }
+  if (L.emb === 'shield') at(poly([[-0.1, 0.1], [0, 0.125], [0.1, 0.1], [0.095, -0.02], [0, -0.13], [-0.095, -0.02]]));
   if (L.emb === 'shield') { at(new THREE.Mesh(new THREE.CircleGeometry(0.16, 5), E)).rotation.z = Math.PI; }
-  if (L.emb === 'bar') for (let i = 0; i < 2; i++) at(new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.07), E), 0, i * 0.12 - 0.06);
-  if (L.emb === 'chev') for (let i = 0; i < 3; i++) at(new THREE.Mesh(new THREE.CircleGeometry(0.09, 3), E), (i - 1) * 0.13, 0).rotation.z = -Math.PI / 2;
-  if (L.emb === 'snow') for (let i = 0; i < 3; i++) at(new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.05), E)).rotation.z = i * Math.PI / 3;
-  if (L.emb === 'swirl') { at(new THREE.Mesh(new THREE.RingGeometry(0.1, 0.15, 20, 1, 0, 4.6), E)); at(new THREE.Mesh(new THREE.CircleGeometry(0.045, 12), E)); }
-  if (L.emb === 'brick') for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) at(new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.08), E), (k - 0.5) * 0.18 + (r ? 0.045 : -0.045), (r - 0.5) * 0.11);
-  if (L.emb === 'burst') { at(new THREE.Mesh(new THREE.CircleGeometry(0.085, 16), E)); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, o = at(new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.09), E), Math.sin(a) * 0.14, Math.cos(a) * 0.14); o.rotation.z = -a; } }
-  if (L.emb === 'wave') { const xs = [-0.16, -0.09, -0.03, 0.03, 0.09, 0.16], ys = [0, 0, 0.1, -0.1, 0, 0]; for (let i = 0; i < 5; i++) { const dx = xs[i + 1] - xs[i], dy = ys[i + 1] - ys[i], o = at(new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(dx, dy) + 0.03, 0.04), E), (xs[i] + xs[i + 1]) / 2, (ys[i] + ys[i + 1]) / 2); o.rotation.z = Math.atan2(dy, dx); } }
+  if (L.emb === 'swirl') { at(new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.028, 6, 20, 4.8), E)); at(new THREE.Mesh(GEO.sphLo, E)).scale.set(0.045, 0.045, 0.03); }
   put('chest', ch);
+  if (L.tail != null) { const tl = new THREE.Group(); let px = 0, py = 0.5, pz = -0.3; for (let i = 0; i < 15; i++) { const a = -0.5 + i * 0.42, st = 0.115 * (1 - i * 0.045), q = 0.095 * (1 - i * 0.05); tl.add(mesh(GEO.sphLo, HA(i % 4 === 3 ? L.trim : L.tail), px, py, pz, q * 0.9, q, q)); pz -= Math.cos(a) * st; py += Math.sin(a) * st; } put('hips', tl); }
   if (L.fists != null) for (const sd of ['l', 'r']) put('hand' + sd, mesh(GEO.sphLo, HA(L.fists), sd === 'l' ? 0.82 : -0.82, 1.1, 0, 0.21, 0.21, 0.21));
   if (L.pads != null) for (const sd of ['l', 'r']) put('upperarm' + sd, mesh(new THREE.BoxGeometry(0.34, 0.26, 0.42), HA(L.pads, { roughness: 0.95 }), sd === 'l' ? 0.36 : -0.36, 1.2, 0));
     ACC.set(hi, acc);
