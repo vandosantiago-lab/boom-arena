@@ -10,9 +10,10 @@ const ui = rd('05-ui.js');
 const code = `const document={getElementById(){return null}};
 ` + rd('01-core.js') + '\n' + rd('02-sim.js') + `
 const performance={now:()=>Sim.time*1000+1e6};
-const Game={mode:'solo',me:{},dashLock:0,kickT:0},Net={frozen:false,myI:0,q:[]},In={x:0,y:0,jon:true,keys:{},bomb:false,abil:false},Au={play(){},buzz(){}},toast=()=>{};
+const Game={mode:'solo',me:{},dashLock:0,kickT:0},Net={frozen:false,myI:0,q:[]},In={x:0,y:0,jon:true,keys:{},bomb:false,abil:false},Au={play(){},buzz(){}},toast=()=>{},UI={nope(){},obDid(){}};
 const isSim=()=>true,myIdx=()=>V.slots[0].k==='h'?0:-1,rpos=i=>V.slots[i];
 ${fnSrc(ui, 'request')}
+${ui.slice(ui.indexOf('const BUF_MS'), ui.indexOf('function localUpdate('))}
 ${fnSrc(ui, 'localUpdate')}
 const LOG={boom:new Map(),eaten:new Set(),deaths:[],abil:{},bombAt:new Map(),on:false};
 { const ex=explode; explode=b=>{LOG.boom.set(b.id,{o:b.o,type:b.type,t:V.el});LOG.cause=b;return ex(b);};
