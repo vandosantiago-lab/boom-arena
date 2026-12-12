@@ -651,7 +651,7 @@ const LOOKS = [
   { base: 1, body: 0x12b5a4, arm: 0xf4f7fa, leg: 0xf4f7fa, glove: 0xffd23d, boot: 0xffc21f, belt: 0xffd23d, trim: 0xf4f7fa, buck: 0xffffff, cape: 0xffd23d, mask: 'band', mc: 0xf4f7fa, top: 'star', tc: 0xffd23d, emb: 'star', ec: 0xffd23d },                                    // Cometa
   { base: 0, body: 0x8f9bb3, arm: 0x5d6880, leg: 0x3a4a72, glove: 0x3f62b8, boot: 0x4a5878, belt: 0x24407a, trim: 0xc8d4ea, buck: 0xffd23d, cape: 0x24407a, mask: 'helm', mc: 0xaab4c8, top: 'plume', tc: 0x2f6bff, emb: 'shield', ec: 0x4d8dff, metal: 0.55 },                        // Guardião
   { base: 2, body: 0x2c2838, arm: 0x2c2838, leg: 0x24212e, glove: 0x4a4360, boot: 0x4a4360, belt: 0xc2185b, trim: 0xc2185b, scarf: 0xc2185b, buck: 0xe8e8f4, cape: 0xc2185b, mask: 'ninja', mc: 0x2c2838, eye: 'head', vc: 0xe01e6b, emb: 'star4', ec: 0xff5fa2, sc: 0.97 },    // Vulto
-  { base: 1, body: 0x3ddc84, arm: 0x1f9a58, leg: 0x1f9a58, glove: 0xfff06a, boot: 0x12683b, belt: 0x12683b, trim: 0xb6ff5a, buck: 0xfff06a, mask: 'cowl', mc: 0x23ad63, eye: 'turret', vc: 0xfff06a, top: 'spines', tc: 0xb6ff5a, emb: 'swirl', ec: 0xfff06a, tail: 0x23ad63 },  // Camaleoa
+  { base: 1, body: 0x3ddc84, arm: 0x1f9a58, leg: 0x1f9a58, glove: 0xfff06a, boot: 0x12683b, belt: 0x12683b, trim: 0xb6ff5a, buck: 0xfff06a, mask: 'cowl', mc: 0x4fe08f, eye: 'turret', vc: 0xfff06a, top: 'spines', tc: 0xffc93d, emb: 'swirl', ec: 0xfff06a, tail: 0x23ad63 },  // Camaleoa
   { base: 1, body: 0xf2f4ff, arm: 0xff4fd8, leg: 0x35c8ff, glove: 0xffe14a, boot: 0x7a5cff, belt: 0x7a5cff, trim: 0x5ff2ff, buck: 0xffe14a, mask: 'cowl', mc: 0xf2f4ff, eye: 'prism', vc: 0xff4fd8, top: 'halo', tc: 0x5ff2ff, emb: 'prism', ec: 0xffe14a },   // Prisma
   { base: 2, body: 0x9a6532, arm: 0x9a6532, leg: 0x4a5a3a, glove: 0x3f2614, boot: 0x3f2614, belt: 0x3f2614, trim: 0xf0d9ac, scarf: 0xd9281e, buck: 0xffd23d, cape: 0xd9281e, mask: 'cowl', mc: 0x6b4522, eye: 'gog', vc: 0xbfe9ff, top: 'pilot', tc: 0xf0d9ac, emb: 'wings', ec: 0xffd23d, sc: 1.02 },     // Ás
   // família: bonecos inspirados nas fotos (cabelo, barba, roupa e porte)
@@ -1070,9 +1070,9 @@ function gfxInit() {
 }
 function setQuality(q) {
   const lo = q < 2, ch = lo !== G.lo; G.q = q; G.lo = lo; G.dpr = Math.min(window.devicePixelRatio || 1, [1, 1.5, 1.75][q]);
-  G.dprNow = G.dpr; G.sclT = 0; G.sclMs = 0; G.sclHold = 5; G.sclUpT = -99;   // a resolução adaptativa recomeça do teto da nova qualidade
+  G.dprNow = G.dpr; G.sclT = 0; G.sclMs = 0; G.sclHold = 5; G.sclUpT = -99; G.sclOff = 0; G.sclRef = 0;   // a resolução adaptativa recomeça do teto da nova qualidade
   sun.castShadow = q > 0; const s = q === 2 ? 2048 : 1024; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  G.lights[0].visible = !lo; G.lights[0].intensity = 0; U.b.value = lo ? 1 : 2.1;   // no Máximo as chamas passam do limiar do bloom
+  G.lights[0].visible = !lo; G.lights[0].intensity = 0; U.b.value = lo ? 1 : 1.6;   // no Máximo as chamas passam do limiar do bloom
   if (G.comp) { G.comp.renderTarget1.dispose(); G.comp.renderTarget2.dispose(); for (const p of G.comp.passes) if (p.dispose) p.dispose(); G.comp = null; }
   if (q > 1) {
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
@@ -1094,7 +1094,10 @@ function dprAdapt(dt) {
   if (!G.auto || dt > 0.1 || G.time - G.arenaT < 2 || document.hidden) return;
   const ms = dt * 1000; G.sclMs = G.sclMs ? G.sclMs + (ms - G.sclMs) * 0.06 : ms; G.sclT += dt;
   let n = G.dprNow;
-  if (G.sclMs > 21.5 && G.sclT > 1.2 && n > 0.8 + 1e-3) { n = Math.max(0.8, n - 0.1); if (G.time - G.sclUpT < 8) G.sclHold = Math.min(60, G.sclHold * 2); }
+  if (G.sclOff > G.time) return;
+  // aparelho travado em 30 quadros (modo de economia do iPhone): baixar a resolução não acelera nada, só borra. Chegou ao piso sem ganho: devolve a nitidez
+  if (G.sclMs > 21.5 && G.sclT > 1.2 && n <= 0.8 + 1e-3 && G.sclRef && G.sclMs > G.sclRef * 0.9) { n = G.dpr; G.sclOff = G.time + 90; G.sclRef = 0; }
+  else if (G.sclMs > 21.5 && G.sclT > 1.2 && n > 0.8 + 1e-3) { if (n > G.dpr - 1e-3) G.sclRef = G.sclMs; n = Math.max(0.8, n - 0.1); if (G.time - G.sclUpT < 8) G.sclHold = Math.min(60, G.sclHold * 2); }
   else if (G.sclMs < 17.6 && G.sclT > G.sclHold && n < G.dpr - 1e-3) { n = Math.min(G.dpr, n + 0.1); G.sclUpT = G.time; }
   if (n !== G.dprNow) { G.dprNow = n; G.sclT = 0; G.sclMs = 0; ren.setPixelRatio(n); if (G.comp) G.comp.setPixelRatio(n); }
 }
@@ -1134,8 +1137,9 @@ function camUpdate(dt) {
   const rp = !!G.replay, wn = V.ph === 'rend' && !rp && V.win >= 0 && Game.mode !== 'attract', zt = (rp && V.ld) || wn ? 1 : 0; G.zoom += (zt - G.zoom) * Math.min(1, dt * (rp ? 5 : 3));
   if (zt) { const q = wn ? rpos(V.win) : null; G.zx = q ? wx(q.x) : wx(V.ld[0]); G.zz = (q ? wz(q.y) : wz(V.ld[1])) + 0.4; G.zd = rp ? 0.46 : 0.5; }
   if (G.zoom > 0.002 && G.zx != null) { tx = lerp(tx, G.zx, G.zoom * 0.85); tz = lerp(tz, G.zz, G.zoom * 0.85); d = lerp(d, G.camD * (G.zd || 0.55), G.zoom); if (rp) az += ((G.replayP || 0) - 0.5) * 0.7 * G.zoom; else if (wn) az += Math.sin(G.time * 0.9) * 0.25 * G.zoom; }
+  G.winK = (G.winK || 0) + ((wn ? 1 : 0) - (G.winK || 0)) * Math.min(1, dt * 2.5); const el = lerp(G.elev, Math.min(G.elev, 0.74), G.winK), ly = 0.55 * G.winK;   // close da vitória: a câmera desce para mostrar o rosto do campeão
   G.shake *= Math.exp(-dt * 7); G.punch = (G.punch || 0) * Math.exp(-dt * 9); d *= 1 - 0.06 * G.punch;
-  cam.position.set(tx + Math.sin(az) * Math.cos(G.elev) * d + rnd(G.shake), Math.sin(G.elev) * d + rnd(G.shake), tz + Math.cos(az) * Math.cos(G.elev) * d + rnd(G.shake * 0.5)); cam.lookAt(tx, 0, tz);
+  cam.position.set(tx + Math.sin(az) * Math.cos(el) * d + rnd(G.shake), ly + Math.sin(el) * d + rnd(G.shake), tz + Math.cos(az) * Math.cos(el) * d + rnd(G.shake * 0.5)); cam.lookAt(tx, ly, tz);
   if (scene.fog) { scene.fog.near = d + 16; scene.fog.far = d + 120; }
 }
 
@@ -1234,7 +1238,9 @@ function gfxSync(dt) {
       o = flameNew(f); G.flames.set(f.id, o);
       if (f.ice === 3) Au.play('charge', clamp(1.1 - distToMe(f.x, f.y) * 0.06, 0.3, 1)); else if (f.ttl > 0.3) { if (f.ice === 2) { Au.play('zap'); G.shake = Math.max(G.shake, 0.25); for (const c of f.cells) for (let k = 0; k < 2; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.4 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1.5), 1.5 + Math.random(), rnd(1.5), 0.4, 0.09, 0.02, CP.pink); fxLight(wx(f.x), wz(f.y), 0xff66dd, 90); } else if (f.ice) { Au.play('freeze'); for (const c of f.cells) for (let k = 0; k < 3; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.3 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1), 1 + Math.random(), rnd(1), 0.6, 0.1, 0.02, CP.ice); fxLight(wx(f.x), wz(f.y), 0x66ccff, 70); } else { fxExplosion(f); onBoom(f); } }
     }
-    const k = clamp(f.ttl / 0.6, 0, 1); flPush(o, f.ice === 3 ? 0.16 + 0.1 * Math.sin(t * 30) + (1 - clamp(f.ttl / 1.1, 0, 1)) * 0.22 : k > 0.86 ? (1 - k) / 0.14 : Math.pow(k / 0.86, 0.55));
+    const k = clamp(f.ttl / 0.6, 0, 1), warn = f.ice === 3, al = warn ? 0.42 + 0.12 * Math.sin(t * 30) : Math.min(1, k * 2.2) * (G.lo ? 0.62 : 0.88);
+    for (let i = 0; i < o.n; i++) qN(o.d[i * 7], 0.018, o.d[i * 7 + 1], 1.06, o.v === 2 ? 0.2 : o.v ? 0 : 0.3, o.v === 1 ? 0.05 : 0.01, o.v === 2 ? 0.24 : o.v ? 0.3 : 0, al, 0, 3, 0);   // fundo escuro por casa: a chama é luz somada e sumia na areia e na pedra claras
+    flPush(o, f.ice === 3 ? 0.16 + 0.1 * Math.sin(t * 30) + (1 - clamp(f.ttl / 1.1, 0, 1)) * 0.22 : k > 0.86 ? (1 - k) / 0.14 : Math.pow(k / 0.86, 0.55));
   }
   for (const id of G.flames.keys()) if (!seen.has(id)) G.flames.delete(id);
   // power-ups
@@ -1287,7 +1293,7 @@ function syncPlayers(dt, fdt, t) {
       c.wasWin = win; { const sw = s.sw ? 1 : 0; if (sw || c.wasSw) c.g.scale.setScalar(sw ? 1.28 + Math.sin(t * 14) * 0.06 : 1); c.wasSw = sw; }
       if (dash && Math.random() < 0.7) pSpawn(0, wx(c.x) + rnd(0.15), 0.25, wz(c.y) + rnd(0.15), 0, 0.4, 0, 0.3, 0.16, 0.02, CP.dash);
       if (c.hadShield && !s.shield) { Au.play('clang'); actOnce(c, 'Block', 0.45); } c.hadShield = !!s.shield; c.shield.visible = !!s.shield; if (s.shield) c.shield.scale.setScalar((c.mixer ? 0.72 : 0.62) + Math.sin(t * 5) * 0.02);
-      c.rig.visible = !(s.inv && !dash && Math.sin(t * 40) > 0.2); ring = tag = true;
+      c.rig.visible = !(s.inv && !dash && Math.sin(t * 40) > 0.2); ring = true; tag = !win;
     } else if (s.rev && c.dead <= 0.05) {
       c.g.visible = true; c.rig.rotation.set(0, 0, 0); c.rig.position.y = 0; c.rig.scale.setScalar(c.sc * 0.85); tag = true; gy = 0.62;
       if (Math.abs(p.x - c.x) + Math.abs(p.y - c.y) > 3 || i === me || isSim()) { c.x = p.x; c.y = p.y; } else { const k = 1 - Math.exp(-dt * 16); c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; }
