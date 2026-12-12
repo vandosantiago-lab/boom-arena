@@ -7,7 +7,8 @@ function playwright() {   // não é dependência do projeto: usa a instalação
   throw new Error('Defina PLAYWRIGHT_CORE com a pasta do pacote playwright-core (ex.: /caminho/node_modules/playwright-core)');
 }
 const MT = { '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.glb': 'model/gltf-binary', '.txt': 'text/plain', '.js': 'text/javascript' };
-const serve = dir => new Promise(r => { const s = http.createServer((q, a) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { if (e) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); a.end(d); }); }).listen(0, '127.0.0.1', () => r({ s, port: s.address().port })); });
+const serve = dir => new Promise(r => { const s = http.createServer((q, a) => { const u = decodeURIComponent(q.url.split('?')[0]), old = u.startsWith('/velha/'), f = path.join(dir, (old ? u.slice(6) : u).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { if (e) { a.writeHead(404); return a.end(); } if (old && /\.(html|txt)$/.test(f)) d = String(d).split(fs.readFileSync(path.join(dir, 'version.txt'), 'utf8').trim()).join('0101.0000');   // /velha/: o mesmo jogo com outro número de versão
+ a.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); a.end(d); }); }).listen(0, '127.0.0.1', () => r({ s, port: s.address().port })); });
 const freePort = () => new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -40,7 +41,7 @@ export async function bancada(dir = path.join(here, '..', 'dist', 'web')) {
     await page.addInitScript(shim, [gid, peer, Object.assign({ 'boom.ob': '1', 'boom.q': '0', 'boom.mus': '0', 'boom.nm': o.nm || gid, 'boom.ch': String(o.ch || 0) }, o.ls)]);
     if (o.init) await page.addInitScript(o.init);
     const P = { gid, ctx, page, logs, ev: (f, a) => page.evaluate(f, a), url: `http://127.0.0.1:${web.port}/`,
-      load: async () => { await page.goto(P.url); await page.waitForFunction(() => window.__boomReady || window.__boomErr, null, { timeout: 30000 }); },
+      load: async () => { await page.goto(P.url + (o.sub || '')); await page.waitForFunction(() => window.__boomReady || window.__boomErr, null, { timeout: 30000 }); },
       create: async () => { await page.click('#b-create'); await page.waitForFunction(() => __boom.Net.code, null, { timeout: 16000 }); return page.evaluate(() => __boom.Net.code); },
       join: async code => { if (await page.evaluate(() => document.getElementById('joinbox').classList.contains('hide'))) await page.click('#b-join'); await page.fill('#code', code); await page.click('#b-go'); },
       wait: (f, a, ms = 15000) => page.waitForFunction(f, a, { timeout: ms, polling: 30 }), toast: () => page.evaluate(() => document.getElementById('toast').textContent), close: () => ctx.close() };
