@@ -113,7 +113,7 @@ function localUpdate(dt) {
     if (In.bomb) { if (cdOver(s)) { In.bomb = false; request('v', Math.round(p.x), Math.round(p.y), p.d); } else if (!fresh(In.bT)) { In.bomb = false; UI.nope('bt-bomb'); } }
     In.abil = false; return;
   }
-  if (p.gl && V.ph === 'play' && s.al) { const g = p.gl; g.w = (g.w || 0) - dt; if (g.w <= 0) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.abs(dx) + Math.abs(dy), st = g.v * dt; if (d <= st || (g.t -= dt) <= 0) { p.x = g.x; p.y = g.y; p.gl = null; } else { p.x += Math.sign(dx) * Math.min(Math.abs(dx), st); p.y += Math.sign(dy) * Math.min(Math.abs(dy), st); } } p.m = 0; p.dashT = 0; p.pdT = 0; p.tc = 0; dropIn(!V.pz); return; } else if (p.gl) p.gl = null;
+  if (p.gl && V.ph === 'play' && s.al) { if (V.pz || Net.frozen) { dropIn(false); return; } const g = p.gl; g.w = (g.w || 0) - dt; if (g.w <= 0) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.abs(dx) + Math.abs(dy), st = g.v * dt; if (d <= st || (g.t -= dt) <= 0) { p.x = g.x; p.y = g.y; p.gl = null; } else { p.x += Math.sign(dx) * Math.min(Math.abs(dx), st); p.y += Math.sign(dy) * Math.min(Math.abs(dy), st); } } p.m = 0; p.dashT = 0; p.pdT = 0; p.tc = 0; dropIn(!V.pz); return; } else if (p.gl) p.gl = null;
   if (V.ph !== 'play' || !s.al || V.pz || s.stun || Net.frozen) { p.m = 0; p.dashT = 0; p.pdT = 0; p.tc = 0; dropIn((V.ph === 'play' || V.ph === 'count') && s.al && !V.pz && !Net.frozen); return; }
   if (Game.mode === 'client') { p.spd = s.spd; p.curse = s.curse; }
   let ix = In.x, iy = In.y;
@@ -591,7 +591,7 @@ function step(dt) {
   else {
     if (V.ph === 'lobby') lobbyBuild(); else if (Game.mode === 'host') netHostPoll();
     localUpdate(dt);
-    const ts = (Game.mode !== 'attract' && V.ph === 'play' && !V.slots.some(s => s.k === 'h' && s.al)) ? 3 : 1;
+    const ts = (Game.mode !== 'attract' && V.ph === 'play' && !V.slots.some(s => s.k === 'h' && (s.al || s.rev))) ? 3 : 1;
     for (let i = 0; i < ts; i++) simTick(dt);
     for (const s of V.slots) if (s.i === 0 || s.k !== 'h') s.dash = s.dashT > 0 ? 1 : 0;
     if (Game.mode === 'attract' && V.ph === 'mend') startAttract();
