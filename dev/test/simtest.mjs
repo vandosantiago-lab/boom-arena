@@ -24,7 +24,8 @@ function play(S, o, R) {
       if (V.ph === 'play' && V.grid[c] !== EMPTY) bad('dentro de parede', CHARS[s.ch].name + ' em ' + s.x.toFixed(2) + ',' + s.y.toFixed(2) + ' casa=' + V.grid[c]);
       if (V.ph !== 'play') continue;
       const q = still[s.i]; if (Math.abs(s.x - q.x) + Math.abs(s.y - q.y) > 0.02) { q.x = s.x; q.y = s.y; q.t = V.el; }
-      if (s.k === 'b' && V.el - q.t > 12) { DR.idle += DT; if (V.el - q.t > 25) { q.t = V.el; bad('parado 25 s', CHARS[s.ch].name + ' em ' + s.x + ',' + s.y + ' meta=' + s.bot.goal); } }
+      // no miolo final, com sete casas abertas, esperar o outro errar é jogo
+      if (s.k === 'b' && V.sh < N - 9 && V.el - q.t > 12) { DR.idle += DT; if (V.el - q.t > 25) { q.t = V.el; bad('parado 25 s', CHARS[s.ch].name + ' em ' + s.x + ',' + s.y + ' meta=' + s.bot.goal); } }
     }
     if (V.ph === 'play') {
       const cells = new Set(); for (const b of V.bombs) {
@@ -63,7 +64,7 @@ if (!isMainThread) {
   const { from, to, seed, mode, abil } = workerData, S = load(seed), R = newR(S.NCH); if (process.env.BOOM_SEM) S.CHARS[+process.env.BOOM_SEM].k = 99;   // BOOM_SEM=<herói>: mede quanto vale não ter poder
   for (let m = from; m < to; m++) {
     S.seed(seed * 1e6 + m); const rnd = S.rnd, n = mode === 'eq' ? 6 : 2 + m % 5, pool = [...Array(S.NCH).keys()].sort(() => rnd() - 0.5), teams = mode !== 'eq' && m % 4 === 3;
-    const o = { seed: seed * 7919 + m, chs: pool.slice(0, n), map: (m / 3 | 0) % 6 - 1, diff: mode === 'eq' ? 1 + m % 2 : m % 3, time: mode === 'eq' ? 120 : [120, 120, 60, 180][(m / 7 | 0) % 4], wins: 2, shuf: 1 };
+    const o = { seed: seed * 7919 + m, chs: pool.slice(0, n), map: (m / 3 | 0) % 6 - 1, diff: mode === 'eq' ? 1 + m % 2 : m % 3, time: mode === 'eq' ? 120 : [120, 120, 60, 180, 300][(m / 7 | 0) % 5], wins: 2, shuf: 1 };
     if (teams) { o.tms = o.chs.map((_, i) => i & 1); if (n > 3 && rnd() < 0.3) o.tms[1] = 0; }
     play(S, o, R);
   }

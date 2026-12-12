@@ -189,7 +189,7 @@ function reqAbility(i, type, cx, cy, dir) {
   if (ch === 1) {
     if (ownBombs(i) >= s.maxB) return false;
     const L = findLanding(cx, cy, dir); if (!L) return false;
-    const b = mkBomb(i, L[0], L[1], 0, FUSE - 0.5); b.fly = flyFrom(L, dir);   // pavio começa a contar só quando cai: 2 s no chão
+    const b = mkBomb(i, L[0], L[1], 0, FUSE); b.fly = flyFrom(L, dir);
     s._cdT = Sim.time + CHARS[s.ch].cd; return true;
   }
   if (ch === 2) { s._invT = Math.max(s._invT, Sim.time + 0.5); s._cdT = Sim.time + CHARS[2].cd; return true; }
@@ -465,7 +465,7 @@ function botPlan(s) {
     if (CHARS[s.ch].k === 14) { let nb = 0; for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) if (inb(cx + ex, cy + ey) && V.grid[idx(cx + ex, cy + ey)] === BLOCK) nb++; if (nb >= 3 || enemies.some(e => Math.abs(e.x - s.x) <= 1.5 && Math.abs(e.y - s.y) <= 1.5)) { if (reqAbility(me, 'a', cx, cy, s.d)) return; } }
     if (CHARS[s.ch].k === 15) for (let d = 0; d < 4; d++) for (let k = 1; k <= 7; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (solidCell(x, y) || bombAtCell(x, y)) break; const e = playerAtCell(x, y); if (e && e.i !== me) { if (k >= 4 && teamOf(e.i) !== teamOf(me)) { const E = botEscape(s, { x: x - DX[d], y: y - DY[d], f: (k - 1) / 2.9 + 0.2, r: Math.max(2, s.range), p: s.pierce }, 9); if (E && reqAbility(me, 'a', cx, cy, d)) { s.d = d; b.path = E.path; b.goal = E.goal; return; } } break; } }
     if (CHARS[s.ch].k === 13) for (let d = 0; d < 4; d++) for (let k = 2; k <= 4; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (!inb(x, y) || V.grid[idx(x, y)] === PILLAR || V.grid[idx(x, y)] === SOLID) break; const e = playerAtCell(x, y); if (e && e.i !== me && teamOf(e.i) !== teamOf(me)) { const X = []; for (let j = 2; j <= 4; j++) { const ax = cx + DX[d] * j, ay = cy + DY[d] * j; if (inb(ax, ay) && V.grid[idx(ax, ay)] === EMPTY) X.push({ x: ax, y: ay, f: FUSE * 1.15 + 0.5, r: 2, p: 0 }); } const E = botEscape(s, X, FUSE * 1.15); if (E && reqAbility(me, 'a', cx, cy, d)) { s.d = d; b.path = E.path; b.goal = E.goal; return; } } }
-    if (CHARS[s.ch].k === 1 && ownBombs(me) < s.maxB && (s.maxB > 1 || V.t < SHRINK_AT + 20)) for (let d = 0; d < 4; d++) { const L = findLanding(cx, cy, d); if (!L || !hitsEnemy(blastCells(L[0], L[1], s.range, s.pierce, false))) continue; const E = botEscape(s, { x: L[0], y: L[1], f: FUSE, r: s.range, p: s.pierce }, FUSE); if (E && reqAbility(me, 'a', cx, cy, d)) { s.d = d; b.path = E.path; b.goal = E.goal; return; } }
+    if (CHARS[s.ch].k === 1 && ownBombs(me) < s.maxB && (s.maxB > 1 || V.t < SHRINK_AT + 20)) for (let d = 0; d < 4; d++) { const L = findLanding(cx, cy, d); if (!L || !hitsEnemy(blastCells(L[0], L[1], s.range, s.pierce, false))) continue; const E = botEscape(s, { x: L[0], y: L[1], f: FUSE + 0.5, r: s.range, p: s.pierce }, FUSE + 0.5); if (E && reqAbility(me, 'a', cx, cy, d)) { s.d = d; b.path = E.path; b.goal = E.goal; return; } }
     if (CHARS[s.ch].k === 3) for (let d = 0; d < 4; d++) { for (let k = 1; k <= 7; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (solidCell(x, y) || Sim.BG[idx(x, y)]) break; const e = playerAtCell(x, y); if (e && e.i !== me && k >= 3) { s.d = d; if (reqAbility(me, 'a', cx, cy, d)) return; } } }
   }
   const canBomb = (ownBombs(me) < s.maxB || s.ice > 0) && s.curse !== 3 && !bombAtCell(cx, cy);
