@@ -24,7 +24,7 @@ const CHARS = [
   { name: 'Relâmpago', tag: 'Gancho', desc: 'Lança um gancho e se puxa voando até a parede ou bloco no fim do corredor, por cima de bombas e do fogo.', btn: 'GANCHO', col: '#2b3350', cd: 7, k: 17, fam: 1 },
   { name: 'Aurora', tag: 'Engolir bomba', desc: 'Engole a bomba à frente (ou embaixo de você) e, no segundo toque, cospe longe. Se demorar 4 s, cospe sozinha.', btn: 'ENGOLIR', col: '#d9281e', cd: 5, k: 16, fam: 1 },
   { name: 'Meteoro', tag: 'Terremoto', desc: 'Pisa forte: quebra todos os blocos em volta e deixa tontos os adversários colados.', btn: 'TREMOR', col: '#e6dcc6', cd: 9, k: 14, fam: 1 },
-  { name: 'Vupt', tag: 'Clone-bomba', desc: 'Solta um clone que anda em linha reta e explode ao encostar em alguém ou num obstáculo.', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
+  { name: 'Vupt', tag: 'Clone-bomba', desc: 'Solta um clone que anda devagar em linha reta e explode ao encostar em alguém ou num obstáculo.', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
 ];
 const NCH = CHARS.length;
 const SLOTCOL = ['#ff4d4d', '#3db8ff', '#ffd23d', '#5dea8c', '#c77dff', '#ff9f43'];

@@ -43,7 +43,7 @@ function simStartRound() {
   V.ph = 'count'; Sim.phT = 3; V.c = 3; Sim.shT = 0; Sim.endT = 0;
 }
 
-function burnBlock(c) { const wl = Sim.walls.delete(c); V.grid[c] = BURN; Sim.burn.set(c, { t: 0.62, pu: !wl && Math.random() < 0.36 ? rollPU() : -1 }); }   // muro do poder não solta item
+function burnBlock(c) { const wl = Sim.walls.delete(c); V.grid[c] = BURN; Sim.burn.set(c, { t: 0.62, pu: !wl && Math.random() < 0.5 ? rollPU() : -1 }); }   // muro do poder não solta item
 function blastCells(cx, cy, range, pierce, apply) {
   const out = [[cx, cy]];
   for (let d = 0; d < 4; d++) for (let i = 1; i <= range; i++) {
@@ -231,7 +231,7 @@ function reqAbility(i, type, cx, cy, dir) {
   }
   if (ch === 15) {   // clone-bomba: corre reto e explode ao bater
     const ax = cx + DX[dir], ay = cy + DY[dir]; if (solidCell(ax, ay) || bombAtCell(ax, ay) || playerAtCell(ax, ay) || V.bombs.some(b => b.o === i && b.type === 7)) return false;
-    const b = mkBomb(i, ax, ay, 7, 3.6); b.born = Sim.time; b.range = Math.max(2, s.range); b.sl = dir; b.slSpd = 2.9; b.cl = 1; s._cdT = Sim.time + cd; return true;
+    const b = mkBomb(i, ax, ay, 7, 3.6); b.born = Sim.time; b.range = Math.max(2, s.range); b.sl = dir; b.slSpd = 2.0; b.cl = 1; s._cdT = Sim.time + cd; return true;
   }
   if (ch === 13) {   // bombardeio: três bombas extras caem 2, 3 e 4 casas à frente
     let n = 0; for (let k = 2; k <= 4; k++) { const x = cx + DX[dir] * k, y = cy + DY[dir] * k; if (!inb(x, y) || V.grid[idx(x, y)] !== EMPTY || bombAtCell(x, y)) continue; const b = mkBomb(i, x, y, 6, FUSE * 1.15 + n * 0.15); b.range = 2; b.pierce = 0; b.fly = { fx: cx, fy: cy, p: 0 }; n++; }
@@ -330,6 +330,8 @@ function simTick(dt) {
 }
 
 function tickBurn(dt) {
+  // chuva de itens: a cada 9 s cai um item numa casa livre (no maximo 9 soltos na arena)
+  if (V.ph === 'play') { if (!(Sim.dropT > Sim.time - 30)) Sim.dropT = Sim.time + 7; if (Sim.time >= Sim.dropT) { Sim.dropT = Sim.time + 9; if (V.pus.filter(q => q.type !== 13).length < 9) for (let n = 0; n < 30; n++) { const x = (Math.random() * GW) | 0, y = (Math.random() * GH) | 0, c = idx(x, y); if (V.grid[c] !== EMPTY || Sim.flameGrid[c] || bombAtCell(x, y) || playerAtCell(x, y) || V.pus.some(q => q.x === x && q.y === y)) continue; V.pus.push({ x, y, type: rollPU(), fresh: 0.35 }); break; } } }
   for (const [c, t] of Sim.walls) { if (V.grid[c] !== BLOCK) Sim.walls.delete(c); else if (Sim.time >= t) burnBlock(c); }
   for (const [c, o] of Sim.burn) {
     o.t -= dt;
