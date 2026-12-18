@@ -1141,7 +1141,7 @@ function pUpdate(dt) {
   for (const q of G.flashes) if (q.t > 0) { q.t -= dt; const k = Math.max(0, q.t / q.d); qA(q.x, 0.05, q.z, q.s * (1.25 - 0.25 * k), q.r, q.g, q.b, k * k, 0, 0, 0); }
 }
 // queimado no chão: entra na frente das sombras (chamado antes dos personagens)
-function decalsDraw(dt) { for (const q of G.decals) if (q.t > 0) { q.t -= dt; qN(q.x, 0.012, q.z, q.s, 0.02, 0.015, 0.01, Math.min(0.62, q.t * 0.3), q.r, 0, 0); } }
+function decalsDraw(dt) { if (G.blood) for (const q of G.blood) if (q.t > 0) { q.t -= dt; const a = Math.min(0.85, q.t * 0.4), g = Math.min(1, (14 - q.t) * 5 + 0.3); for (let k = 0; k < 6; k++) { const an = q.r + k * 1.05, d = k ? q.s * g * (0.16 + (k % 3) * 0.07) : 0; qN(q.x + Math.cos(an) * d, 0.014 + k * 0.0005, q.z + Math.sin(an) * d, q.s * g * (k ? 0.32 + (k & 1) * 0.14 : 0.7), 0.32, 0.0, 0.005, a, an, 0, 0); } } for (const q of G.decals) if (q.t > 0) { q.t -= dt; qN(q.x, 0.012, q.z, q.s, 0.02, 0.015, 0.01, Math.min(0.62, q.t * 0.3), q.r, 0, 0); } }
 function fxLight(x, z, col, i) { _c1.set(col); let q = G.flashes[0]; for (const w of G.flashes) if (w.t < q.t) q = w; q.x = x; q.z = z; q.d = q.t = 0.32; q.s = 2.6 + i * 0.035; q.r = _c1.r * 1.3; q.g = _c1.g * 1.3; q.b = _c1.b * 1.3; if (!G.lo) { const l = G.lights[0]; l.color.copy(_c1); l.position.set(x, 1.3, z); l.intensity = i; } }
 function fxScorch(x, z, s) { let d = G.decals[0]; for (const q of G.decals) if (q.t < d.t) d = q; d.t = 4.5; d.x = x; d.z = z; d.s = s; d.r = Math.random() * 6; }
 function fxExplosion(f) {
@@ -1323,25 +1323,81 @@ function hookDraw(i, c, s, t) {
   if (k >= 1 && Math.random() < 0.5) pSpawn(0, hx, 0.3, hz, rnd(0.8), 0.6, rnd(0.8), 0.3, 0.06, 0.02, CP.dash);   // rastro enquanto e puxado
 }
 // carro da Cidade a noite: passa pela rua de tempos em tempos (posicao deduzida do relogio da rodada)
+function carBuild() {
+  const g = new THREE.Group(), M = (c, ro = 0.35, me = 0.5) => new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: me }), E = c => new THREE.MeshBasicMaterial({ color: c });
+  const tire = M(0x111216, 0.9, 0), rim = M(0xc9ced6, 0.25, 0.9), glass = M(0x0d1826, 0.08, 0.9), chrome = M(0xd6dae0, 0.2, 0.95), dark = M(0x1a1c21, 0.7, 0.2);
+  const mk = () => { const q = new THREE.Group(); g.add(q); q.add2 = (geo, mat, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); q.add(m); return m; }; return q; };
+  const wheel = (q, x, z, r = 0.2, w = 0.16) => { q.add2(new THREE.CylinderGeometry(r, r, w, 16), tire, x, r, z, Math.PI / 2); q.add2(new THREE.CylinderGeometry(r * 0.58, r * 0.58, w + 0.02, 10), rim, x, r, z, Math.PI / 2); };
+  // CARRO: sedan esportivo (frente em +x)
+  const c = mk(), paint = M(0xc8141c, 0.22, 0.65);
+  c.add2(new RoundedBoxGeometry(2.25, 0.3, 0.96, 3, 0.1), paint, 0, 0.36, 0);                    // corpo baixo
+  c.add2(new RoundedBoxGeometry(0.75, 0.14, 0.9, 2, 0.06), paint, 0.72, 0.52, 0, 0, -0.07);       // capo
+  c.add2(new RoundedBoxGeometry(0.5, 0.14, 0.9, 2, 0.06), paint, -0.85, 0.53, 0, 0, 0.05);        // porta-malas
+  c.add2(new RoundedBoxGeometry(1.05, 0.34, 0.8, 3, 0.13), glass, -0.15, 0.72, 0);               // vidros
+  c.add2(new RoundedBoxGeometry(0.8, 0.06, 0.78, 2, 0.03), paint, -0.15, 0.9, 0);                // teto
+  for (const x of [-0.42, 0.14]) c.add2(new THREE.BoxGeometry(0.06, 0.34, 0.82), paint, x, 0.72, 0);   // colunas
+  c.add2(new THREE.BoxGeometry(0.08, 0.14, 0.98), dark, 1.13, 0.27, 0); c.add2(new THREE.BoxGeometry(0.08, 0.14, 0.98), dark, -1.13, 0.27, 0);   // para-choques
+  c.add2(new THREE.BoxGeometry(0.03, 0.09, 0.4), chrome, 1.14, 0.38, 0);                          // grade
+  for (const z of [-0.34, 0.34]) { c.add2(new THREE.BoxGeometry(0.04, 0.09, 0.2), E(0xfff3c4), 1.13, 0.42, z); c.add2(new THREE.BoxGeometry(0.04, 0.08, 0.24), E(0xff1a1a), -1.13, 0.44, z); c.add2(new THREE.BoxGeometry(0.1, 0.07, 0.07), paint, 0.32, 0.62, z * 1.5); }
+  for (const x of [-0.72, 0.72]) for (const z of [-0.45, 0.45]) wheel(c, x, z);
+  // CAMINHAO: cabine + bau comprido atras
+  const k = mk(), cab = M(0x1f5fbf, 0.3, 0.5), box = M(0xe8e8ea, 0.55, 0.15);
+  k.add2(new RoundedBoxGeometry(1.0, 1.05, 1.02, 3, 0.1), cab, 0.2, 0.92, 0);                    // cabine
+  k.add2(new THREE.BoxGeometry(0.04, 0.4, 0.86), glass, 0.71, 1.12, 0); for (const z of [-0.52, 0.52]) k.add2(new THREE.BoxGeometry(0.45, 0.36, 0.03), glass, 0.38, 1.12, z);
+  k.add2(new THREE.BoxGeometry(0.05, 0.34, 0.8), chrome, 0.72, 0.66, 0); k.add2(new THREE.BoxGeometry(0.14, 0.16, 1.08), chrome, 0.72, 0.4, 0);   // grade e para-choque
+  for (const z of [-0.36, 0.36]) { k.add2(new THREE.BoxGeometry(0.04, 0.1, 0.18), E(0xfff3c4), 0.76, 0.56, z); k.add2(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), chrome, -0.22, 1.5, z * 1.3); k.add2(new THREE.BoxGeometry(0.05, 0.16, 0.1), dark, 0.6, 1.2, z * 1.7); k.add2(new THREE.BoxGeometry(0.05, 0.12, 0.22), E(0xff1a1a), -3.42, 0.6, z); }
+  for (const z of [-0.2, 0, 0.2]) k.add2(new THREE.BoxGeometry(0.06, 0.05, 0.08), E(0xffb020), 0.5, 1.47, z);   // luzes do teto
+  k.add2(new THREE.BoxGeometry(3.3, 0.14, 0.6), dark, -1.5, 0.42, 0);                              // chassi
+  k.add2(new THREE.BoxGeometry(3.0, 1.2, 1.06), box, -1.9, 1.12, 0);                               // bau
+  k.add2(new THREE.BoxGeometry(3.02, 0.22, 1.08), M(0xd9281e, 0.5, 0.1), -1.9, 0.98, 0);           // faixa
+  k.add2(new THREE.BoxGeometry(3.04, 0.05, 1.1), chrome, -1.9, 0.52, 0); k.add2(new THREE.BoxGeometry(3.04, 0.05, 1.1), chrome, -1.9, 1.72, 0);
+  for (const x of [0.3, -2.45, -3.0]) for (const z of [-0.47, 0.47]) wheel(k, x, z, 0.27, 0.2);
+  g.traverse(m => { if (m.isMesh) m.castShadow = true; }); g.userData = { c, k }; scene.add(g); return g;
+}
+// veiculo da Cidade a noite: carro e caminhao se alternam (posicao deduzida do relogio da rodada)
 function carDraw(t) {
   const on = V.map === 7 && (V.ph === 'play' || G.replay), q = on ? carState(V.el) : null;
-  if (!G.car) { if (!q || !q.w) return; const g = G.car = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.4 }), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-    add(new RoundedBoxGeometry(2.1, 0.5, 0.92, 2, 0.12), M(0xe5392f), 0, 0.42, 0); add(new RoundedBoxGeometry(1.1, 0.42, 0.8, 2, 0.14), M(0x1c2230), -0.15, 0.82, 0); add(new THREE.BoxGeometry(0.5, 0.1, 0.5), M(0xffd23d), -0.15, 1.08, 0);
-    for (const sx of [-0.68, 0.68]) for (const sz of [-0.46, 0.46]) { const w = add(new THREE.CylinderGeometry(0.2, 0.2, 0.14, 12), M(0x14151b), sx, 0.2, sz); w.rotation.x = Math.PI / 2; }
-    scene.add(g); }
+  if (!G.car) { if (!q || !q.w) return; G.car = carBuild(); }
   const g = G.car; g.visible = !!(q && q.on); const z = wz(CAR_Y);
   if (q && q.w && !q.on && Math.sin(t * 14) > 0) for (let x = 0; x < GW; x += 2) qA(wx(x), 0.06, z, 1.6, 1.0, 0.2, 0.1, 0.4, 0, 0, 0);   // aviso: a rua pisca em vermelho
-  if (!g.visible) return; const X = wx(q.x); g.position.set(X, 0, z); g.rotation.z = Math.sin(t * 30) * 0.015;
-  for (const sz of [-0.32, 0.32]) { qA(X + 1.1, 0.5, z + sz, 0.9, 1.0, 0.95, 0.7, 1, 0, 0, 1); qA(X + 2.6, 0.06, z + sz, 3.2, 1.0, 0.9, 0.6, 0.35, 0, 0, 0); qA(X - 1.08, 0.5, z + sz, 0.5, 1.0, 0.1, 0.1, 0.9, 0, 0, 1); }
-  if (Math.random() < 0.6) pSpawn(1, X - 1.2, 0.15, z + rnd(0.3), -1.5, 0.4, rnd(0.4), 0.7, 0.2, 0.5, CP.dust);
+  if (!g.visible) return; const X = wx(q.x), fr = q.k ? 0.78 : 1.14, bk = q.k ? 3.45 : 1.14, hy = q.k ? 0.56 : 0.42; g.userData.c.visible = !q.k; g.userData.k.visible = !!q.k;
+  g.position.set(X, Math.abs(Math.sin(t * 22)) * 0.012, z); g.rotation.x = Math.sin(t * 9) * (q.k ? 0.012 : 0.02);
+  for (const sz of [-0.35, 0.35]) { qA(X + fr, hy, z + sz, 1.0, 1.0, 0.95, 0.7, 1, 0, 0, 1); qA(X + fr + 1.7, 0.06, z + sz, 3.6, 1.0, 0.9, 0.6, 0.38, 0, 0, 0); qA(X - bk, hy + 0.03, z + sz, 0.55, 1.0, 0.08, 0.08, 0.9, 0, 0, 1); }
+  qN(X - (bk - fr) / 2, 0.03, z, q.k ? 4.6 : 2.6, 0, 0, 0, 0.45, 0, 0, 0);   // sombra sob o veiculo
+  if (Math.random() < 0.7) pSpawn(1, X - bk - 0.1, 0.18, z + rnd(0.3), -1.5, 0.4, rnd(0.4), 0.8, q.k ? 0.3 : 0.2, 0.6, CP.dust);
 }
+// trofeu do vencedor
+function trophyGet() {
+  if (G.trophy) return G.trophy; const g = G.trophy = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xffcf3a, roughness: 0.3, metalness: 0.35, emissive: 0xb07400, emissiveIntensity: 0.9 }), base = new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.5 });
+  const add = (geo, mat, y, rx = 0, x = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, 0); m.rotation.set(rx, 0, rz); g.add(m); };
+  add(new THREE.CylinderGeometry(0.2, 0.23, 0.12, 16), base, 0.06); add(new THREE.CylinderGeometry(0.11, 0.17, 0.06, 16), gold, 0.15); add(new THREE.CylinderGeometry(0.035, 0.05, 0.2, 10), gold, 0.28); add(new THREE.SphereGeometry(0.06, 10, 8), gold, 0.33);
+  add(new THREE.LatheGeometry([[0.03, 0], [0.13, 0.04], [0.2, 0.14], [0.235, 0.28], [0.25, 0.42], [0.27, 0.44], [0.23, 0.44]].map(p => new THREE.Vector2(p[0], p[1])), 20), gold, 0.38);
+  for (const sx of [-1, 1]) add(new THREE.TorusGeometry(0.1, 0.022, 6, 14, Math.PI * 1.15), gold, 0.63, 0, sx * 0.25, sx > 0 ? -Math.PI * 0.55 : Math.PI * 0.4 + Math.PI);
+  add(new THREE.OctahedronGeometry(0.075), gold, 0.93);
+  g.children[4].material = gold.clone(); g.children[4].material.side = THREE.DoubleSide; scene.add(g); g.visible = false; return g;
+}
+function trophyDraw(c, t, fdt, big) {
+  const g = trophyGet(); if (!g.visible) { g.visible = true; G.trT = 0; Au.play('trophy'); } G.trT += fdt; G.trOn = 2;
+  const k = Math.min(1, G.trT / 0.6), e = 1 - Math.pow(1 - k, 3), X = wx(c.x) + 0.8, Z = wz(c.y) + 0.25, y = 3.6 - 2.7 * e + Math.sin(t * 3) * 0.06, sc = (big ? 1.5 : 1.15) * (1 + Math.sin(t * 6) * 0.03);
+  g.position.set(X, y, Z); g.rotation.y = t * 2.4; g.scale.setScalar(sc);
+  qA(X, y + 0.5 * sc, Z, 2.6 * sc, 1.0, 0.75, 0.2, 0.5 + 0.2 * Math.sin(t * 5), t * 0.7, 0, 1); qA(X, 0.06, Z, 3.4, 1.0, 0.8, 0.3, 0.35, 0, 1, 0);
+  for (let a = 0; a < 6; a++) qA(X + Math.cos(t * 0.8 + a * 1.047) * 1.3 * sc, y + 0.5 * sc + Math.sin(t * 0.8 + a * 1.047) * 1.3 * sc, Z, 0.5, 1.0, 0.9, 0.5, 0.5 + 0.5 * Math.sin(t * 9 + a * 2), 0, 0, 1);   // brilhos girando
+  if (Math.random() < 0.5) pSpawn(0, X + rnd(0.3), y + 0.4, Z + rnd(0.3), rnd(1.6), 1 + Math.random() * 1.5, rnd(1.6), 0.8, 0.07, 0.02, [4, 2.8, 0.6]);
+  if (Math.random() < (big ? 0.9 : 0.45)) pSpawn(2, X + rnd(3), 5 + Math.random(), Z + rnd(2.4), rnd(1), -1, rnd(1), 2.2, 0.09, 0.07, [0xff3b5c, 0xffd23d, 0x39c0ff, 0x4fe07a, 0xb46bff][(Math.random() * 5) | 0]);   // confete
+}
+// sangue: respingo, pedacos quicando e mancha no chao
+function fxBlood(X, Y, Z, n, pow) {
+  for (let k = 0; k < n; k++) pSpawn(2, X + rnd(0.15), Y + Math.random() * 0.3, Z + rnd(0.15), rnd(3.2) * pow, (1.5 + Math.random() * 4.5) * pow, rnd(3.2) * pow, 1.4 + Math.random() * 0.9, 0.1 + Math.random() * 0.1, 0.05, [0xd0101a, 0xa8060c, 0xe21822][k % 3]);
+  for (let k = 0; k < n / 2; k++) pSpawn(1, X + rnd(0.2), Y + 0.2, Z + rnd(0.2), rnd(1.6), 0.6 + Math.random(), rnd(1.6), 0.55, 0.3, 0.5, [0.55, 0.01, 0.02, 0.45]);
+}
+function fxStain(X, Z, s) { if (!G.blood) { G.blood = []; for (let i = 0; i < 40; i++) G.blood.push({ t: 0, x: 0, z: 0, s: 1, r: 0 }); G.bloodN = 0; } const d = G.blood[G.bloodN++ % 40]; d.t = 14; d.x = X; d.z = Z; d.s = s; d.r = Math.random() * 6; }
 function mineSeen(o) { const mi = myIdx(); return mi < 0 ? Game.mode === 'attract' : (mi === o || (V.teams && teamOf(mi) === teamOf(o))); }   // só o dono (e o time dele) enxerga a mina
 function gfxSync(dt) {
-  const fdt = dt * G.fx, t = G.time; U.t.value = t;
+  const fdt = dt * G.fx * (G.tSlow || 1), t = G.time; U.t.value = t;
   if (G.epoch !== V.epoch || G.map !== V.map) buildArena();
   dprAdapt(dt);
   const C = G.TC[V.map], chars = G.chars;
-  if (C.anim) C.anim(t, dt); if (C.amb) C.amb(t, fdt); carDraw(t);
+  if (C.anim) C.anim(t, dt); if (C.amb) C.amb(t, fdt); carDraw(t); if (G.trophy && G.trophy.visible && !(G.trOn-- > 0)) G.trophy.visible = false;
   // blocos
   for (let c = 0; c < N; c++) {
     const a = G.rGrid[c], b = V.grid[c]; if (a === b) continue; G.rGrid[c] = b; const m = G.blocks[c]; shadowDirty(0.15);
@@ -1427,7 +1483,7 @@ function syncPlayers(dt, fdt, t) {
     if (!c || c.ch !== s.ch || c.ver !== MD.ver || c.lo !== G.lo || c.tm !== (V.teams ? s.tm : -1)) { charFree(c); c = G.chars[i] = buildChar(s.ch, i); c.tm = V.teams ? s.tm : -1; lab.style.color = colOf(i); scene.add(c.g); c.g.visible = false; }
     const p = rpos(i); let ring = false, tag = false, gy = 0;
     if (s.al && !c.alive) { c.alive = true; c.dead = 0; c.g.visible = true; c.x = p.x; c.y = p.y; c.rig.rotation.set(0, 0, 0); c.rig.scale.setScalar(c.sc); c.rig.position.y = 0; if (c.mixer) { c.mixer.stopAllAction(); c.cur = null; c.one = 0; setAnim(c, 'Idle', 0); } }
-    if (!s.al && c.alive) { if (c.mixer) { c.one = 0; setAnim(c, 'Death_A', 0.05, true); } c.alive = false; c.dead = c.mixer ? 1.8 : 1.2; c.shield.visible = false; const X = wx(c.x), Z = wz(c.y); for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
+    if (!s.al && c.alive) { if (c.mixer) { c.one = 0; setAnim(c, 'Death_A', 0.05, true); } c.alive = false; c.dead = 2.6; c.shield.visible = false; const X = wx(c.x), Z = wz(c.y); { const an = Math.random() * 6.283, hv = 1.6 + Math.random() * 1.6; c.fl = { vx: Math.cos(an) * hv, vz: Math.sin(an) * hv, vy: 8 + Math.random() * 1.5, y: 0.3, sx: 9 + Math.random() * 7, sz: rnd(8), n: 0 }; fxBlood(X, 0.6, Z, G.lo ? 14 : 26, 1); fxStain(X, Z, 1.5); Au.play('splat'); } for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
     if (c.alive) {
       const dx = p.x - c.x, dy = p.y - c.y;
       if (Math.abs(dx) + Math.abs(dy) > 1.6) { fxBurst(wx(c.x), wz(c.y), CP.tele, 10); c.x = p.x; c.y = p.y; fxBurst(wx(c.x), wz(c.y), CP.tele, 10); if (i === me) Au.play('tele', 0.6); }
@@ -1439,7 +1495,7 @@ function syncPlayers(dt, fdt, t) {
       const tr = win ? 0 : [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.d & 3]; let dr = tr - c.rot; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.rot += dr * Math.min(1, dt * 16); if (s.stun) { c.rot += dt * 16; if (Math.random() < 0.3) pSpawn(0, wx(c.x) + Math.cos(t * 9) * 0.3, 1.5, wz(c.y) + Math.sin(t * 9) * 0.3, 0, 0.2, 0, 0.35, 0.09, 0.02, CP.stun); } c.g.rotation.y = c.rot;
       const dash = p.dash ? 1 : 0;
       _st.moving = p.m && (V.ph === 'play' || G.replay); _st.dash = dash; _st.win = win; _st.stun = s.stun; _st.sp = speedOf(s); animChar(c, _st, fdt, t);
-      if (win) { c.rig.position.y = Math.abs(Math.sin(t * 6.5)) * 0.3; c.g.rotation.y = Math.sin(t * 3.2) * 1.2; if (Math.random() < 0.35) pSpawn(0, wx(c.x) + rnd(0.5), 1.9 + Math.random() * 0.5, wz(c.y) + rnd(0.5), rnd(1.2), 1.2 + Math.random(), rnd(1.2), 0.9, 0.09, 0.05, [CP.pink, CP.stun, CP.dash][(Math.random() * 3) | 0]); } else if (c.wasWin) c.rig.position.y = 0; if (V.ph === 'play' && s.al && G.ks && (G.ks[i] | 0) >= 2 && Math.random() < 0.3 + Math.min(2, G.ks[i] - 2) * 0.2) { const a = Math.random() * 6.283; pSpawn(0, wx(c.x) + Math.cos(a) * 0.55, 0.15 + Math.random() * 0.3, wz(c.y) + Math.sin(a) * 0.55, Math.cos(a) * 0.4, 1.6 + Math.random() * 0.8, Math.sin(a) * 0.4, 0.55, 0.085, 0.03, G.ks[i] >= 3 ? [4.2, 0.9, 3.2] : [4.2, 2.2, 0.5]); }   // aura de sequência de abates
+      if (win && i === V.win) trophyDraw(c, t, fdt, V.ph === 'mend'); if (win) { c.rig.position.y = Math.abs(Math.sin(t * 6.5)) * 0.3; c.g.rotation.y = Math.sin(t * 3.2) * 1.2; if (Math.random() < 0.35) pSpawn(0, wx(c.x) + rnd(0.5), 1.9 + Math.random() * 0.5, wz(c.y) + rnd(0.5), rnd(1.2), 1.2 + Math.random(), rnd(1.2), 0.9, 0.09, 0.05, [CP.pink, CP.stun, CP.dash][(Math.random() * 3) | 0]); } else if (c.wasWin) c.rig.position.y = 0; if (V.ph === 'play' && s.al && G.ks && (G.ks[i] | 0) >= 2 && Math.random() < 0.3 + Math.min(2, G.ks[i] - 2) * 0.2) { const a = Math.random() * 6.283; pSpawn(0, wx(c.x) + Math.cos(a) * 0.55, 0.15 + Math.random() * 0.3, wz(c.y) + Math.sin(a) * 0.55, Math.cos(a) * 0.4, 1.6 + Math.random() * 0.8, Math.sin(a) * 0.4, 0.55, 0.085, 0.03, G.ks[i] >= 3 ? [4.2, 0.9, 3.2] : [4.2, 2.2, 0.5]); }   // aura de sequência de abates
       c.wasWin = win; { const sw = s.sw ? 1 : 0; if (sw || c.wasSw) c.g.scale.setScalar(sw ? 1.28 + Math.sin(t * 14) * 0.06 : 1); c.wasSw = sw; }
       if (dash && Math.random() < 0.7) pSpawn(0, wx(c.x) + rnd(0.15), 0.25, wz(c.y) + rnd(0.15), 0, 0.4, 0, 0.3, 0.16, 0.02, CP.dash);
       if (c.hadShield && !s.shield) { Au.play('clang'); actOnce(c, 'Block', 0.45); } c.hadShield = !!s.shield; c.shield.visible = !!s.shield; if (s.shield) c.shield.scale.setScalar((c.mixer ? 0.72 : 0.62) + Math.sin(t * 5) * 0.02);
@@ -1449,8 +1505,13 @@ function syncPlayers(dt, fdt, t) {
       if (Math.abs(p.x - c.x) + Math.abs(p.y - c.y) > 3 || !netRemote(i)) { c.x = p.x; c.y = p.y; } else { const k = 1 - Math.exp(-dt * 16); c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; }
       c.g.position.set(wx(c.x), 0.62, wz(c.y)); const tr = [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.d & 3]; let dr = tr - c.rot; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.rot += dr * Math.min(1, dt * 14); c.g.rotation.y = c.rot;
       if (c.mixer && c.curName === 'Death_A') { c.mixer.stopAllAction(); c.cur = null; c.one = 0; } _st.moving = p.m; _st.dash = 0; _st.win = 0; _st.stun = 0; animChar(c, _st, fdt, t);
-    } else if (c.dead > 0 && c.mixer) { c.dead -= fdt; c.mixer.update(fdt); const f = clamp(1 - c.dead / 1.8, 0, 1); c.rig.scale.setScalar(f > 0.82 ? Math.max(0.01, 1 - (f - 0.82) / 0.18) : 1); if (c.dead <= 0) c.g.visible = false;
-    } else if (c.dead > 0) { c.dead -= fdt; const f = clamp(1 - c.dead / 1.2, 0, 1); c.rig.rotation.x = -f * 1.5; c.rig.position.y = -f * 0.25; c.rig.scale.setScalar(c.sc * (1 - f * f)); if (c.dead <= 0) c.g.visible = false; }
+    } else if (c.dead > 0) {   // corpo voa girando, bate no chao espirrando sangue, quica e fica caido
+      c.dead -= fdt; if (c.mixer) c.mixer.update(fdt); const fl = c.fl, bs = c.mixer ? 1 : c.sc, P0 = c.g.position;
+      if (fl && fl.n < 3) { fl.vy -= 22 * fdt; fl.y += fl.vy * fdt; P0.x = clamp(P0.x + fl.vx * fdt, wx(-1.2), wx(GW + 0.2)); P0.z = clamp(P0.z + fl.vz * fdt, wz(-1.2), wz(GH + 0.2)); c.rig.rotation.x += fl.sx * fdt; c.rig.rotation.z += fl.sz * fdt;
+        if (Math.random() < 0.6) pSpawn(2, P0.x, fl.y + 0.5, P0.z, rnd(0.8), 0.5, rnd(0.8), 1.1, 0.12, 0.05, 0xd0101a);
+        if (fl.y <= 0 && fl.vy < 0) { fl.y = 0; fl.n++; fxBlood(P0.x, 0.1, P0.z, fl.n === 1 ? (G.lo ? 8 : 16) : 5, 0.6); fxStain(P0.x, P0.z, fl.n === 1 ? 1.9 : 1.1); if (fl.n === 1) { Au.play('splat', 0.7); G.shake = Math.max(G.shake, 0.25); } fl.vy *= -0.38; fl.vx *= 0.5; fl.vz *= 0.5; fl.sx *= 0.4; fl.sz *= 0.4; if (fl.n >= 2 || fl.vy < 1.2) { fl.n = 3; c.rig.rotation.set(-1.5, 0, rnd(0.6)); } } }
+      c.rig.position.y = fl ? fl.y + (fl.n >= 3 ? 0.12 : 0.35) : 0; c.rig.scale.setScalar(bs * (c.dead < 0.3 ? Math.max(0.01, c.dead / 0.3) : 1) * (fl && fl.n < 3 ? 1 + Math.min(0.3, fl.y * 0.15) : 1)); if (c.dead <= 0) { c.g.visible = false; c.fl = null; }
+    }
     // sombra de contato, anel do jogador e seta sobre a cabeça (tudo no lote de quads: nenhum draw call por boneco)
     if (c.g.visible) {
       const X = wx(c.x), Z = wz(c.y), k = c.c3, own = i === me && G.inGame;

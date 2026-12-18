@@ -360,7 +360,7 @@ function simTick(dt) {
       if (p.type === 13) { if (teamOf(p.o) !== teamOf(s.i) && !(p.fresh > 0) && Sim.time >= s._invT) { V.pus.splice(k, 1); slipSlot(s); } continue; }
       applyPU(s, p.type); V.pus.splice(k, 1); }
     if (V.grid[c] === SOLID) { killSlot(s); continue; }
-    const hitCar = V.map === 7 && cy === CAR_Y && (() => { const q = carState(V.el); return q.on && Math.abs(s.x - q.x) < 0.8; })();
+    const hitCar = V.map === 7 && cy === CAR_Y && (() => { const q = carState(V.el); return q.on && s.x - q.x < 0.8 && q.x - s.x < q.bk; })();
     const lethal = Sim.flameGrid[c] || hitCar || (V.tiles.spkAt[c] && spikeState(cx, cy, V.el) === 2);
     if (lethal && Sim.time >= s._invT) { if (s.shield) { s.shield = 0; s.tsh = 0; s._invT = Sim.time + 1.6; } else killSlot(s, Sim.flameGrid[c] ? Sim.flameOwn[c] : -1); }
   }
@@ -383,7 +383,7 @@ function tickBurn(dt) {
 const SPI = new Int16Array(N); SPIRAL.forEach((c, i) => { SPI[c] = i; });   // em que ordem cada casa fecha no encolhimento
 function dangerMap(extra, me) {
   const D = new Float32Array(N).fill(Infinity), BG = Sim.BG; BG.fill(0);
-  if (V.map === 7) { const q = carState(V.el); if (q.w) for (let x = 0; x < GW; x++) if (!q.on || x > q.x - 1) D[idx(x, CAR_Y)] = q.on ? Math.max(0, (x - q.x) / 8 - 0.1) : q.eta + (x + 1.5) / 8; }   // a rua fica perigosa quando o carro vem vindo
+  if (V.map === 7) { const q = carState(V.el); if (q.w) for (let x = 0; x < GW; x++) if (!q.on || x > q.x - q.bk - 0.2) D[idx(x, CAR_Y)] = q.on ? Math.max(0, (x - q.x) / 8 - 0.1) : q.eta + (x + 1.5) / 8; }   // a rua fica perigosa quando o carro vem vindo
   const L = [];
   for (const b of V.bombs) {
     const x = clamp(Math.round(b.x), 0, GW - 1), y = clamp(Math.round(b.y), 0, GH - 1);

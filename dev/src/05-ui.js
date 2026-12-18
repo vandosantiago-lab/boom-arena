@@ -486,7 +486,7 @@ UI.feedTick = function (dt) {
   { const kk = e.k == null ? -1 : e.k | 0; if (kk >= 0 && kk !== v && kk < NS && V.slots[kk].k !== '-' && teamOf(kk) !== teamOf(v)) { Game.ks = Game.ks || []; const n = (Game.ks[kk] = (Game.ks[kk] || 0) + 1); G.ks = Game.ks; if (n >= 2 && V.ph === 'play' && Game.mode !== 'attract') { banner(n === 2 ? 'DUPLO ABATE!' : n === 3 ? 'ABATE TRIPLO!' : 'IMPARÁVEL!', 1600, V.slots[kk].nm, 'ks'); Au.play('streak'); if (kk === myIdx()) Au.buzz([40, 30, 60]); } } }
   if (e.k != null && (e.k | 0) === myIdx() && v !== (e.k | 0) && V.slots[v] && teamOf(v) !== teamOf(e.k | 0)) evilSet(true); } } }
   if (Game.evilT && Game.evilT < performance.now()) evilSet(false);
-  if (V.map === 7 && V.ph === 'play') { const q = carState(V.el), st = q.on ? 2 : q.w ? 1 : 0; if (st !== UI.carSt) { UI.carSt = st; if (st === 1) { toast('🚗 Carro vindo! Saia da rua!'); Au.play('horn'); } if (st === 2) Au.play('car'); } } else UI.carSt = 0;
+  if (V.map === 7 && V.ph === 'play') { const q = carState(V.el), st = q.on ? 2 : q.w ? 1 : 0; if (st !== UI.carSt) { UI.carSt = st; if (st === 1) { toast(q.k ? '🚚 Caminhão vindo! Saia da rua!' : '🚗 Carro vindo! Saia da rua!'); Au.play(q.k ? 'truckhorn' : 'horn'); } if (st === 2) Au.play('car'); } } else UI.carSt = 0;
   if (V.map === 6 && V.ph === 'play') { const sw = V.el % 8 > 6.2 && V.el % 8 < 6.9 ? 1 : 0; if (sw !== UI.swSt) { UI.swSt = sw; if (sw) { toast('🌊 Onda! As bombas escorregam'); Au.play('wave'); G.shake = Math.max(G.shake, 0.35); } } } else UI.swSt = 0;
   if (V.slipFx && V.slipFx.n !== UI.sfN) { UI.sfN = V.slipFx.n; if (V.ph === 'play' && Game.mode !== 'attract') { Au.play('slip'); G.shake = Math.max(G.shake, 0.25); if (V.slipFx.i === myIdx()) Au.buzz([30, 40, 50]); } }
   { const mi2 = myIdx(), ik = mi2 >= 0 && V.ph === 'play' && V.slots[mi2].al && V.slots[mi2].ink ? 1 : 0; if (ik !== UI.inkOn) { UI.inkOn = ik; $('ink').classList.toggle('on', !!ik); if (ik) { Ink.start(); Au.play('splat'); Au.buzz(60); } else Ink.end(); } }
@@ -628,6 +628,6 @@ try {
   gfxInit(); UI.init(); startAttract(); netInit(); loadModels();
   { const el = $('ver'); if (el) el.textContent = 'versão ' + BUILD; }
   $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('boom.q', '0'); } catch (x) { } $('loaderr').classList.remove('hide'); $('loaderr').firstElementChild.innerHTML = '<h2>O vídeo do aparelho foi reiniciado</h2><p>Abra a página de novo para continuar. Os gráficos voltarão no modo leve.</p>'; });
-  { const bo = $('boot'); if (bo) { bo.style.opacity = '0'; bo.style.pointerEvents = 'none'; setTimeout(() => bo.remove(), 450); } } window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, charShot, mdInfo };
+  { const bo = $('boot'); if (bo) { bo.style.opacity = '0'; bo.style.pointerEvents = 'none'; setTimeout(() => bo.remove(), 450); } } window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, charShot, mdInfo, kill: killSlot };
   requestAnimationFrame(frame);
 } catch (e) { window.__boomErr = String(e && e.stack || e); console.error(e); }

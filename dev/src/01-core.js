@@ -53,7 +53,8 @@ function mapTiles(m) {
   for (const c of t.tele) { const a = idx(c[0], c[1]), b = idx(c[2], c[3]); t.teleTo[a] = b; t.teleTo[b] = a; t.special[a] = t.special[b] = 1; }
   return t;
 }
-function carState(el) { const p = el % CAR_T; return p < CAR_T - 4 ? { w: 0, on: 0, x: -9 } : p < CAR_T - 2 ? { w: 1, on: 0, x: -9, eta: CAR_T - 2 - p } : { w: 1, on: 1, x: -1.5 + (p - (CAR_T - 2)) * 8, eta: 0 }; }
+function carState(el) { const p = el % CAR_T, k = Math.floor(el / CAR_T) & 1, q = carState0(p); q.k = k; q.bk = k ? 3.5 : 0.8; if (k && q.on) q.x = -1.5 + (p - (CAR_T - 2)) * 10; return q; }
+function carState0(p) { return p < CAR_T - 4 ? { w: 0, on: 0, x: -9 } : p < CAR_T - 2 ? { w: 1, on: 0, x: -9, eta: CAR_T - 2 - p } : { w: 1, on: 1, x: -1.5 + (p - (CAR_T - 2)) * 8, eta: 0 }; }
 const SPK_P = 4.4;
 const spikePhase = (x, y, el) => (el + ((x + y) & 1) * 2.2) % SPK_P;
 function spikeState(x, y, el) { const c = spikePhase(x, y, el); return c < 2.8 ? 0 : c < 3.5 ? 1 : 2; }
