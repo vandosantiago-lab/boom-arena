@@ -1386,11 +1386,11 @@ function trophyDraw(c, t, fdt, big) {
   if (Math.random() < (big ? 0.9 : 0.45)) pSpawn(2, X + rnd(3), 5 + Math.random(), Z + rnd(2.4), rnd(1), -1, rnd(1), 2.2, 0.09, 0.07, [0xff3b5c, 0xffd23d, 0x39c0ff, 0x4fe07a, 0xb46bff][(Math.random() * 5) | 0]);   // confete
 }
 // sangue: respingo, pedacos quicando e mancha no chao
-function fxBlood(X, Y, Z, n, pow) {
-  for (let k = 0; k < n; k++) pSpawn(2, X + rnd(0.15), Y + Math.random() * 0.3, Z + rnd(0.15), rnd(3.2) * pow, (1.5 + Math.random() * 4.5) * pow, rnd(3.2) * pow, 1.4 + Math.random() * 0.9, 0.1 + Math.random() * 0.1, 0.05, [0xd0101a, 0xa8060c, 0xe21822][k % 3]);
-  for (let k = 0; k < n / 2; k++) pSpawn(1, X + rnd(0.2), Y + 0.2, Z + rnd(0.2), rnd(1.6), 0.6 + Math.random(), rnd(1.6), 0.55, 0.3, 0.5, [0.55, 0.01, 0.02, 0.45]);
+function fxBlood(X, Y, Z, n, pow) {   // sem sangue: so poeira e estrelinhas do impacto
+  for (let k = 0; k < n / 2; k++) pSpawn(1, X + rnd(0.2), Y + 0.1, Z + rnd(0.2), rnd(1.8) * pow, 0.5 + Math.random(), rnd(1.8) * pow, 0.7, 0.25, 0.6, CP.dust);
+  for (let k = 0; k < n / 3; k++) pSpawn(0, X + rnd(0.2), Y + 0.3, Z + rnd(0.2), rnd(2.4), 1.5 + Math.random() * 2, rnd(2.4), 0.5, 0.09, 0.02, CP.stun);
 }
-function fxStain(X, Z, s) { if (!G.blood) { G.blood = []; for (let i = 0; i < 40; i++) G.blood.push({ t: 0, x: 0, z: 0, s: 1, r: 0 }); G.bloodN = 0; } const d = G.blood[G.bloodN++ % 40]; d.t = 14; d.x = X; d.z = Z; d.s = s; d.r = Math.random() * 6; }
+function fxStain() {}
 function mineSeen(o) { const mi = myIdx(); return mi < 0 ? Game.mode === 'attract' : (mi === o || (V.teams && teamOf(mi) === teamOf(o))); }   // só o dono (e o time dele) enxerga a mina
 function gfxSync(dt) {
   const fdt = dt * G.fx * (G.tSlow || 1), t = G.time; U.t.value = t;
@@ -1508,7 +1508,6 @@ function syncPlayers(dt, fdt, t) {
     } else if (c.dead > 0) {   // corpo voa girando, bate no chao espirrando sangue, quica e fica caido
       c.dead -= fdt; if (c.mixer) c.mixer.update(fdt); const fl = c.fl, bs = c.mixer ? 1 : c.sc, P0 = c.g.position;
       if (fl && fl.n < 3) { fl.vy -= 22 * fdt; fl.y += fl.vy * fdt; P0.x = clamp(P0.x + fl.vx * fdt, wx(-1.2), wx(GW + 0.2)); P0.z = clamp(P0.z + fl.vz * fdt, wz(-1.2), wz(GH + 0.2)); c.rig.rotation.x += fl.sx * fdt; c.rig.rotation.z += fl.sz * fdt;
-        if (Math.random() < 0.6) pSpawn(2, P0.x, fl.y + 0.5, P0.z, rnd(0.8), 0.5, rnd(0.8), 1.1, 0.12, 0.05, 0xd0101a);
         if (fl.y <= 0 && fl.vy < 0) { fl.y = 0; fl.n++; fxBlood(P0.x, 0.1, P0.z, fl.n === 1 ? (G.lo ? 8 : 16) : 5, 0.6); fxStain(P0.x, P0.z, fl.n === 1 ? 1.9 : 1.1); if (fl.n === 1) { Au.play('splat', 0.7); G.shake = Math.max(G.shake, 0.25); } fl.vy *= -0.38; fl.vx *= 0.5; fl.vz *= 0.5; fl.sx *= 0.4; fl.sz *= 0.4; if (fl.n >= 2 || fl.vy < 1.2) { fl.n = 3; c.rig.rotation.set(-1.5, 0, rnd(0.6)); } } }
       c.rig.position.y = fl ? fl.y + (fl.n >= 3 ? 0.12 : 0.35) : 0; c.rig.scale.setScalar(bs * (c.dead < 0.3 ? Math.max(0.01, c.dead / 0.3) : 1) * (fl && fl.n < 3 ? 1 + Math.min(0.3, fl.y * 0.15) : 1)); if (c.dead <= 0) { c.g.visible = false; c.fl = null; }
     }
