@@ -83,7 +83,7 @@ function solidCell(x, y) { return !inb(x, y) || V.grid[idx(x, y)] !== EMPTY; }
 function blockedFor(p, x, y, thru) {
   if (solidCell(x, y)) return true;
   if (thru) return false;
-  if (!bombAtCell(x, y)) return false;
+  const hb = bombAtCell(x, y); if (!hb || hb.hen || hb.type === 9 || hb.ty === 9) return false;   // a galinha nao tranca ninguem no corredor
   return !(Math.round(p.x) === x && Math.round(p.y) === y);
 }
 const speedOf = p => (3.6 + 0.45 * (p.spd || 0)) * (p.curse === 1 ? 0.78 : p.curse === 2 ? 1.8 : 1);

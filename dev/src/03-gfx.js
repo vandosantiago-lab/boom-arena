@@ -1282,7 +1282,7 @@ function henGet() {
   const wings = [-1, 1].map(sx => { const p = new THREE.Group(); p.position.set(sx * 0.27, 0.48, 0); body.add(p); add(GEO.sph, W, sx * 0.07, 0, -0.02, 0.05, 0.15, 0.2, p); return p; });
   const legs = [-1, 1].map(sx => { const p = new THREE.Group(); p.position.set(sx * 0.11, 0.2, 0); g.add(p); add(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 5), Y, 0, -0.1, 0, 1, 1, 1, p); add(GEO.sph, Y, 0, -0.2, 0.05, 0.06, 0.02, 0.09, p); return p; });
   const spark = add(GEO.sph, new THREE.MeshBasicMaterial({ color: 0xffe14a }), 0, 0.78, -0.4, 0.06, 0.06, 0.06, body);
-  g.traverse(q => { if (q.isMesh) q.castShadow = false; }); scene.add(g);
+  g.traverse(q => { if (q.isMesh) q.castShadow = false; }); body.scale.setScalar(0.72); body.position.y = 0.06; legs.forEach(p => p.scale.set(0.8, 1, 0.8)); scene.add(g);
   return { g, hen: true, ty: 9, mat: null, sq: 1, fl: false, mv: false, body, head, eyes, wings, legs, spark };
 }
 function henAnim(o, b, t, dt) {
