@@ -151,7 +151,7 @@ async function createRoom() {
   if (!Net.room) return toast('Multiplayer indisponível nesta visualização.');
   busy(true);
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code, ch;
-  for (let k = 0; k < 4; k++) { code = ''; for (let i = 0; i < 4; i++) code += A[(Math.random() * A.length) | 0]; ch = await openChan(code, true); if (ch || Net.lastErr !== 'unavailable-id') break; }   // código já em uso por outra sala: sorteia outro
+  for (let k = 0; k < 10; k++) { code = String((Math.random() * 1000) | 0).padStart(3, '0'); ch = await openChan(code, true); if (ch || Net.lastErr !== 'unavailable-id') break; }   // código já em uso por outra sala: sorteia outro
   busy(false);
   if (!ch) return toast('Não foi possível criar a sala agora. Confira a internet e tente de novo.');
   Net.chan = ch; Net.code = code; Net.jt = Date.now(); Net.n = 0; Net.sendT = 0;
@@ -159,8 +159,8 @@ async function createRoom() {
   Game.mode = 'host'; clearWorld(); V.ph = 'lobby';
 }
 async function joinRoom(code) {
-  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length !== 4) return toast('Digite o código de 4 caracteres.');
+  code = String(code || '').replace(/[^0-9]/g, '');
+  if (code.length !== 3) return toast('Digite o número de 3 dígitos da sala.');
   if (!Net.room) return toast('Multiplayer indisponível nesta visualização.');
   busy(true);
   const ch = await openChan(code, false);
@@ -245,7 +245,7 @@ UI.init = function () {
   tap('b-solo', () => goSolo());
   tap('b-create', () => createRoom());
   tap('b-join', () => { show('joinbox', true); try { $('code').focus(); } catch (e) { } }); tap('b-joinx', () => show('joinbox', false));
-  $('code').addEventListener('input', () => { const el = $('code'), v = el.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v !== el.value) el.value = v; });
+  $('code').addEventListener('input', () => { const el = $('code'), v = el.value.replace(/[^0-9]/g, '').slice(0, 3); if (v !== el.value) el.value = v; if (v.length === 3) { try { el.blur(); } catch (e) { } } });
   tap('b-go', () => joinRoom($('code').value));
   $('code').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom($('code').value); });
   tap('b-full', () => toggleFull());
@@ -317,7 +317,7 @@ UI.init = function () {
   addEventListener('pagehide', jend); addEventListener('orientationchange', jend);
   document.addEventListener('contextmenu', e => e.preventDefault());
   for (const t of ['touchend', 'click']) document.addEventListener(t, () => Au.init(), { passive: true });
-  const m = /^#sala-([a-z0-9]{4})$/i.exec(location.hash || ''); if (m) { $('code').value = m[1].toUpperCase(); show('joinbox', true); }
+  const m = /^#sala-([0-9]{3})$/i.exec(location.hash || ''); if (m) { $('code').value = m[1].toUpperCase(); show('joinbox', true); }
 };
 UI.netReady = function () { const ok = !!Net.room; $('b-create').disabled = !ok; $('b-join').disabled = !ok; $('netmsg').textContent = ok ? 'Multiplayer pronto: crie uma sala e jogue com até 5 amigos.' : 'Multiplayer indisponível nesta visualização. O modo solo funciona normalmente.'; };
 // ---------- ícones e pequenos componentes ----------
