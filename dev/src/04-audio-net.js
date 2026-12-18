@@ -45,6 +45,9 @@ const Au = {
       else if (name === 'evil') this.laugh(v);
       else if (name === 'streak') { [[392, 0], [523, 0.09], [659, 0.18], [784, 0.27]].forEach(q => { this.tone(q[0], q[0] * 1.01, 0.22, 'square', 0.14 * v, q[1]); this.tone(q[0] / 2, q[0] / 2, 0.22, 'triangle', 0.12 * v, q[1]); }); this.tone(1568, 1200, 0.4, 'sine', 0.1 * v, 0.36); this.nz(0.3, 8000, 3000, 0.08 * v, 0.27); }   // "muahahaha"
       else if (name === 'splat') { this.nz(0.28, 1400, 160, 0.6 * v); this.tone(260, 70, 0.22, 'sine', 0.5 * v); this.nz(0.2, 600, 120, 0.4 * v, 0.12); }
+      else if (name === 'wave') { this.nz(1.4, 400, 1800, 0.4 * v); this.nz(1.2, 1800, 300, 0.3 * v, 0.5); }
+      else if (name === 'horn') { for (const d of [0, 0.28]) { this.tone(392, 392, 0.2, 'square', 0.16 * v, d); this.tone(494, 494, 0.2, 'square', 0.13 * v, d); } }
+      else if (name === 'car') { this.tone(90, 200, 0.7, 'sawtooth', 0.22 * v); this.tone(200, 80, 0.9, 'sawtooth', 0.2 * v, 0.7); this.nz(1.5, 600, 300, 0.25 * v); }
       else if (name === 'cluck') { const f = 620 + Math.random() * 260; this.tone(f, f * 1.5, 0.05, 'square', 0.13 * v); this.tone(f * 1.5, f * 0.8, 0.07, 'sawtooth', 0.11 * v, 0.05); }   // "po!"
       else if (name === 'breath') { this.nz(0.5, 500, 2600, 0.5 * v); this.nz(0.45, 2400, 400, 0.3 * v, 0.05); this.tone(140, 70, 0.4, 'sawtooth', 0.14 * v); }
       else if (name === 'magic') { [784, 988, 1175, 1568, 1976].forEach((f, j) => this.tone(f, f * 1.01, 0.18, 'sine', 0.14 * v, j * 0.06)); this.nz(0.35, 9000, 5000, 0.07 * v, 0.1); }

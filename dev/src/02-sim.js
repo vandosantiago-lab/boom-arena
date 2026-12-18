@@ -19,7 +19,7 @@ function simSetupMatch(mapChoice, diff, time, wins, shuf, teams, rev) {
   Sim.shuf = !!shuf; V.teams = !!teams; V.revOn = !!rev;
   Sim.rt = clamp(time | 0 || ROUND_T, 60, 600); V.wn = clamp(wins | 0 || WINS, 1, 9);
   Sim.mapChoice = mapChoice; V.diff = diff;
-  Sim.order = [0].concat([1, 2, 3, 4].sort(() => Math.random() - 0.5));
+  Sim.order = MAPLIST.slice().sort(() => Math.random() - 0.5);
   V.rnd = 0; V.mwin = -1;
   for (const s of V.slots) { s.w = 0; s.kl = 0; s.st = [0, 0, 0]; s.e = [0, 0]; } V.feed = [];
   simStartRound();
@@ -27,7 +27,7 @@ function simSetupMatch(mapChoice, diff, time, wins, shuf, teams, rev) {
 
 function simStartRound() {
   V.rnd++; V.epoch++;
-  V.map = Sim.mapChoice >= 0 ? Sim.mapChoice : Sim.order[(V.rnd - 1) % NMAP];
+  V.map = Sim.mapChoice >= 0 && MAPLIST.includes(Sim.mapChoice) ? Sim.mapChoice : Sim.order[(V.rnd - 1) % Sim.order.length];
   V.tiles = mapTiles(V.map);
   genGrid();
   V.bombs.length = 0; V.flames.length = 0; V.pus.length = 0; Sim.burn.clear(); Sim.walls.clear(); Sim.beams.length = 0; Sim.flameGrid.fill(0);
@@ -100,6 +100,7 @@ function slideBomb(b, dir, spd, dt) {
 }
 
 function tickBombs(dt) {
+  const sway = V.map === 6 && V.el % 8 > 6.2 && V.el % 8 < 6.9 ? ((Math.floor(V.el / 8) & 1) ? 1 : 3) : -1, car = V.map === 7 ? carState(V.el) : null;
   for (const b of V.bombs.slice()) {
     if (!V.bombs.includes(b)) continue;
     if (b.fly) {
@@ -112,6 +113,8 @@ function tickBombs(dt) {
     if (b.sl >= 0) { if (!slideBomb(b, b.sl, b.slSpd, dt)) { if (b.rc > 0) { b.rc--; b.sl = (b.sl + 2) & 3; V.bounceN = (V.bounceN | 0) + 1; continue; } if (b.rc === 0) { b.rc = -1; b.fuse = Math.min(b.fuse, 0.4); } b.sl = -1; if (b.cl) b.fuse = Math.min(b.fuse, Math.max(0.12, 0.7 - (Sim.time - b.born))); } }
     if (b.cl && b.fuse > 0.12) for (const o of V.slots) if (o.al && o.i !== b.o && Math.abs(o.x - b.x) < 0.75 && Math.abs(o.y - b.y) < 0.75) { b.fuse = 0.12; break; }
     else { const cd = V.tiles.convAt[idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1))]; if (cd >= 0) slideBomb(b, cd, 1.5, dt); }
+    if (sway >= 0 && !b.fly && b.sl < 0 && !b.hen && !b.cl) slideBomb(b, sway, 1.5, dt);
+    if (car && car.on && !b.fly && Math.round(b.y) === CAR_Y && Math.abs(b.x - car.x) < 0.8 && b.fuse > 0.08) b.fuse = 0.08;
     b.fuse -= dt;
     if (b.fuse > 0.08 && Sim.flameGrid[idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1))]) b.fuse = 0.08;
     if (b.fuse <= 0) explode(b);
@@ -357,7 +360,8 @@ function simTick(dt) {
       if (p.type === 13) { if (teamOf(p.o) !== teamOf(s.i) && !(p.fresh > 0) && Sim.time >= s._invT) { V.pus.splice(k, 1); slipSlot(s); } continue; }
       applyPU(s, p.type); V.pus.splice(k, 1); }
     if (V.grid[c] === SOLID) { killSlot(s); continue; }
-    const lethal = Sim.flameGrid[c] || (V.tiles.spkAt[c] && spikeState(cx, cy, V.el) === 2);
+    const hitCar = V.map === 7 && cy === CAR_Y && (() => { const q = carState(V.el); return q.on && Math.abs(s.x - q.x) < 0.8; })();
+    const lethal = Sim.flameGrid[c] || hitCar || (V.tiles.spkAt[c] && spikeState(cx, cy, V.el) === 2);
     if (lethal && Sim.time >= s._invT) { if (s.shield) { s.shield = 0; s.tsh = 0; s._invT = Sim.time + 1.6; } else killSlot(s, Sim.flameGrid[c] ? Sim.flameOwn[c] : -1); }
   }
   const alive = V.slots.filter(s => s.k !== '-' && s.al), sides = new Set(alive.map(s => teamOf(s.i))).size;
@@ -379,6 +383,7 @@ function tickBurn(dt) {
 const SPI = new Int16Array(N); SPIRAL.forEach((c, i) => { SPI[c] = i; });   // em que ordem cada casa fecha no encolhimento
 function dangerMap(extra, me) {
   const D = new Float32Array(N).fill(Infinity), BG = Sim.BG; BG.fill(0);
+  if (V.map === 7) { const q = carState(V.el); if (q.w) for (let x = 0; x < GW; x++) if (!q.on || x > q.x - 1) D[idx(x, CAR_Y)] = q.on ? Math.max(0, (x - q.x) / 8 - 0.1) : q.eta + (x + 1.5) / 8; }   // a rua fica perigosa quando o carro vem vindo
   const L = [];
   for (const b of V.bombs) {
     const x = clamp(Math.round(b.x), 0, GW - 1), y = clamp(Math.round(b.y), 0, GH - 1);
