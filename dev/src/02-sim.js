@@ -124,9 +124,9 @@ function tickBombs(dt) {
 function henMove(b, dt) {   // galinha: anda casa a casa pelo caminho mais curto ate o adversario mais proximo
   const bx = Math.round(b.x), by = Math.round(b.y);
   for (const o of V.slots) if (o.al && teamOf(o.i) !== teamOf(b.o) && Math.abs(o.x - b.x) < 0.7 && Math.abs(o.y - b.y) < 0.7) { b.fuse = Math.min(b.fuse, 0.1); return; }
-  if (Math.abs(b.x - bx) < 0.05 && Math.abs(b.y - by) < 0.05) {   // no centro da casa: decide o proximo passo
+  if (b.hx == null || (b.x === b.hx && b.y === b.hy)) {   // chegou na casa: decide o proximo passo (antes usava uma folga de 0,05 e, a 60 quadros por segundo, ela nunca saia do lugar)
     b.x = bx; b.y = by; const Q = [idx(bx, by)], P = new Int16Array(N).fill(-1); P[Q[0]] = Q[0]; let goal = -1;
-    for (let h = 0; h < Q.length && goal < 0; h++) { const c = Q[h], x = c % GW, y = (c / GW) | 0; for (let d = 0; d < 4; d++) { const nx = x + DX[d], ny = y + DY[d]; if (!inb(nx, ny)) continue; const n = idx(nx, ny); if (P[n] >= 0 || (V.grid[n] !== EMPTY && V.grid[n] !== BLOCK) || bombAtCell(nx, ny, b)) continue; P[n] = c; const o = playerAtCell(nx, ny); if (o && teamOf(o.i) !== teamOf(b.o)) { goal = n; break; } Q.push(n); } }
+    for (let h = 0; h < Q.length && goal < 0; h++) { const c = Q[h], x = c % GW, y = (c / GW) | 0; for (let d = 0; d < 4; d++) { const nx = x + DX[d], ny = y + DY[d]; if (!inb(nx, ny)) continue; const n = idx(nx, ny); if (P[n] >= 0 || (V.grid[n] !== EMPTY && V.grid[n] !== BLOCK)) continue; P[n] = c; const o = playerAtCell(nx, ny); if (o && teamOf(o.i) !== teamOf(b.o)) { goal = n; break; } Q.push(n); } }
     if (goal < 0) { let bd = 1e9; for (const c of Q) { const x = c % GW, y = (c / GW) | 0; for (const o of V.slots) if (o.al && teamOf(o.i) !== teamOf(b.o)) { const d = Math.abs(o.x - x) + Math.abs(o.y - y); if (d < bd) { bd = d; goal = c; } } } if (goal < 0 || goal === Q[0]) { b.hx = bx; b.hy = by; return; } } let c = goal; while (P[c] !== Q[0]) c = P[c]; b.hx = c % GW; b.hy = (c / GW) | 0; b.hd = b.hx > bx ? 3 : b.hx < bx ? 1 : b.hy > by ? 0 : 2;
   }
   if (b.hx == null) return; const st = 2.2 * dt, dx = b.hx - b.x, dy = b.hy - b.y; b.x += Math.sign(dx) * Math.min(Math.abs(dx), st); b.y += Math.sign(dy) * Math.min(Math.abs(dy), st);
