@@ -96,6 +96,9 @@ function abilWhy(s, p) {   // mesmas condições de reqAbility; 'cd' = recarrega
   if (k === 1) return ownBombs(s.i) >= s.maxB ? 'Espere sua bomba explodir' : findLanding(cx, cy, d) ? '' : 'Sem espaço para lançar';
   if (k === 5) return s.shield ? 'Você já tem um escudo' : '';
   if (k === 6) return blinkTarget(cx, cy, d) ? '' : 'Sem casa livre à frente';
+  if (k === 18) return V.bombs.some(b => b.o === s.i && b.rc != null) ? 'Sua bomba ainda está quicando' : solidCell(ax, ay) || bombAtCell(ax, ay) || playerAtCell(ax, ay) ? 'Vire para um lado livre' : '';
+  if (k === 20) return V.bombs.some(b => b.o === s.i && b.hen) ? 'Sua galinha ainda está correndo' : '';
+  if (k === 21) { for (let q = 0; q < 4; q++) if (inb(cx + DX[q], cy + DY[q]) && V.grid[idx(cx + DX[q], cy + DY[q])] === BLOCK) return ''; return 'Encoste num bloco para a mágica'; }
   if (k === 17) return hookTarget(cx, cy, d) ? '' : 'Mire num corredor livre com parede no fim';
   if (k === 12) return beamCells(cx, cy, d, false).length ? '' : 'Vire para um lado livre';
   if (k === 15) return V.bombs.some(b => b.o === s.i && b.type === 7) ? 'Seu clone ainda está correndo' : solidCell(ax, ay) || bombAtCell(ax, ay) || playerAtCell(ax, ay) ? 'Vire para um lado livre' : '';
@@ -262,7 +265,7 @@ UI.init = function () {
   tap('b-again', () => { if (!isSim()) return; clearWorld(); V.ph = 'lobby'; if (Game.mode === 'solo') { lobbyBuild(); startMatch(); } });   // solo: revanche na hora, com as mesmas opções
   tap('b-exit', () => goHome());
   $('bt-bomb').innerHTML = `<img src="${G.icons[0]}" alt=""><b id="bb-n"></b>`;
-  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Raro: sua próxima bomba é atômica, cruza a arena inteira e atravessa blocos', 'Raro: rouba itens do adversário mais próximo', 'Bomba de tinta: suja a tela de todos os adversários por 3 segundos', 'Casca de banana: fica no chão onde você pegou; quem pisar escorrega até bater', 'Maldição por 10 segundos (lento, rápido demais, sem bombas ou soltando sem parar); passa para quem você encostar'][j]}</span></div>`).join('');
+  $('how-list').innerHTML = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 14, 7].map((t, j) => `<div class="pu"><img src="${G.icons[t]}" style="background:${PU_BG[t]}" alt=""><span>${['Mais uma bomba ao mesmo tempo', 'Explosão alcança mais longe', 'Você anda mais rápido', 'Aguenta uma explosão', 'Chuta bombas ao encostar nelas', 'Explosão atravessa blocos', 'Aperte bomba de novo em cima dela para arremessar', 'Aperte bomba de frente para uma bomba e ela voa longe', 'Raro: sua próxima bomba é atômica, cruza a arena inteira e atravessa blocos', 'Raro: rouba itens do adversário mais próximo', 'Bomba de tinta: suja a tela de todos os adversários por 3 segundos', 'Casca de banana: fica no chão onde você pegou; quem pisar escorrega até bater', 'Bomba saltitante: sua próxima bomba sai pulando três vezes para a frente antes de explodir', 'Maldição por 10 segundos (lento, rápido demais, sem bombas ou soltando sem parar); passa para quem você encostar'][j]}</span></div>`).join('');
   // controles
   const jz = $('joyzone'), joy = $('joy'), knob = $('joyk');
   const hasTouch = 'ontouchstart' in window, RS = [28, 21, 16], DS = [6, 5, 4];
@@ -451,6 +454,11 @@ UI.renderEnd = function () {
   $('end-sub').textContent = V.wn + (V.wn === 1 ? ' rodada para vencer' : ' rodadas para vencer');
   $('end-list').innerHTML = L.map((s, j) => { const kl = s.kl | 0, top = w && (s === w || (V.teams && teamOf(s.i) === wt)); return `<div class="erow${top ? ' first' : ''}${s.i === mi ? ' me' : ''}"><em>${j + 1}</em>${avatar(s.ch, colOf(s.i))}<div><b>${esc(s.nm)}</b><i>${s.k === 'b' ? 'Bot' : CHARS[s.ch].name}${V.teams ? ' · ' + TEAMNAME[s.tm] : ''}</i></div><span class="st"><strong>${s.w}</strong>${s.w === 1 ? 'rodada' : 'rodadas'}</span><span class="st"><strong>${kl}</strong>${kl === 1 ? 'abate' : 'abates'}</span></div>`; }).join('');
   $('end-rank').innerHTML = rankHtml();
+  {   // destaques da partida: quem mais explodiu, o mais azarado e quem mais se eliminou sozinho
+    const P = V.slots.filter(s => s.k !== '-'), best = (f, min) => { let b = null, v = min - 1; for (const s of P) { const q = f(s); if (q > v) { v = q; b = s; } } return b ? [b, v] : null; }, row = (ic, tt, r, un) => r ? `<div class="hl"><b>${ic}</b><span><i>${tt}</i><em style="color:${colOf(r[0].i)}">${esc(r[0].nm)}</em></span><u>${r[1]} ${un}</u></div>` : '';
+    const h = row('💣', 'Mais explodiu', best(s => (s.st && s.st[0]) | 0, 1), 'bombas') + row('🍀', 'Mais azarado', best(s => (s.st && s.st[1]) | 0, 1), 'vezes eliminado') + row('🤦', 'Mais se eliminou sozinho', best(s => (s.st && s.st[2]) | 0, 1), 'vezes') + row('🎯', 'Mais certeiro', best(s => s.kl | 0, 1), 'abates');
+    const el = $('end-hl'); if (el) { el.innerHTML = h ? '<h3>Destaques da partida</h3>' + h : ''; el.classList.toggle('hide', !h); }
+  }
   $('b-again').classList.toggle('hide', !isSim()); show('b-opts', Game.mode === 'solo'); $('end-wait').textContent = isSim() ? '' : 'Aguardando o anfitrião decidir a próxima partida…';
   confetti(!!w); const sc = $('end').querySelector('.scroll'); if (sc) sc.scrollTop = 0;
 };

@@ -45,6 +45,10 @@ const Au = {
       else if (name === 'evil') this.laugh(v);
       else if (name === 'streak') { [[392, 0], [523, 0.09], [659, 0.18], [784, 0.27]].forEach(q => { this.tone(q[0], q[0] * 1.01, 0.22, 'square', 0.14 * v, q[1]); this.tone(q[0] / 2, q[0] / 2, 0.22, 'triangle', 0.12 * v, q[1]); }); this.tone(1568, 1200, 0.4, 'sine', 0.1 * v, 0.36); this.nz(0.3, 8000, 3000, 0.08 * v, 0.27); }   // "muahahaha"
       else if (name === 'splat') { this.nz(0.28, 1400, 160, 0.6 * v); this.tone(260, 70, 0.22, 'sine', 0.5 * v); this.nz(0.2, 600, 120, 0.4 * v, 0.12); }
+      else if (name === 'cluck') { const f = 620 + Math.random() * 260; this.tone(f, f * 1.5, 0.05, 'square', 0.13 * v); this.tone(f * 1.5, f * 0.8, 0.07, 'sawtooth', 0.11 * v, 0.05); }   // "po!"
+      else if (name === 'breath') { this.nz(0.5, 500, 2600, 0.5 * v); this.nz(0.45, 2400, 400, 0.3 * v, 0.05); this.tone(140, 70, 0.4, 'sawtooth', 0.14 * v); }
+      else if (name === 'magic') { [784, 988, 1175, 1568, 1976].forEach((f, j) => this.tone(f, f * 1.01, 0.18, 'sine', 0.14 * v, j * 0.06)); this.nz(0.35, 9000, 5000, 0.07 * v, 0.1); }
+      else if (name === 'boing') { this.tone(180, 520, 0.14, 'sine', 0.3 * v); this.tone(520, 300, 0.12, 'triangle', 0.16 * v, 0.14); }
       else if (name === 'slip') { this.tone(1500, 320, 0.5, 'sine', 0.3 * v); this.tone(1500, 320, 0.5, 'triangle', 0.14 * v); this.nz(0.14, 900, 200, 0.4 * v, 0.5); this.tone(110, 60, 0.18, 'sine', 0.5 * v, 0.5); }
       else if (name === 'hook') { this.tone(500, 2000, 0.16, 'square', 0.12 * v); this.nz(0.22, 6000, 2500, 0.18 * v, 0.03); this.tone(240, 120, 0.1, 'sine', 0.3 * v, 0.2); }
       else if (name === 'charge') { this.tone(300, 2200, 0.6, 'sawtooth', 0.12 * v); this.tone(150, 1100, 0.6, 'sine', 0.14 * v); }
@@ -235,7 +239,7 @@ function snap() {
   Net.sig = sig; Net.keyN = Net.n; Net.grHot = 0;
   return {
     n: Net.n, gv: Net.grV | 0, ph: V.ph, rnd: V.rnd, ep: V.epoch, map: V.map, t: R(V.t * 10), el: R(V.el * 10), c: V.c | 0, win: V.win, mw: V.mwin, sh: V.sh, ld: V.ld ? [R(V.ld[0] * 10) / 10, R(V.ld[1] * 10) / 10] : 0, df: V.diff, o: [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, V.ph === 'lobby' ? Game.opt.wins : V.wn, Game.opt.shuf, V.teams ? 1 : 0, (V.ph === 'lobby' ? Game.opt.rev : V.revOn) ? 1 : 0], bv: V.ph === 'lobby' ? BUILD : undefined, rk: (V.ph === 'lobby' || V.ph === 'mend') ? rankList() : 0, pz: V.pz ? 1 : 0, pb: V.pzBy | 0, gr,
-    s: V.slots.map(s => [s.k, s.peer || 0, s.nm, s.ch, s.w, s.al, R(s.x * 100), R(s.y * 100), s.d, s.m, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.inv, R(s.cd * 10), s.e[0], s.e[1], s.dash ? 1 : 0, s.glove, s.stun, s.away ? 1 : 0, s.curse, s.punch, s.ice, s.rev, s.tm, s.pq | 0, R(s.px * 100), R(s.py * 100), s.kl | 0, s.sw ? 1 : 0, s.ink ? 1 : 0, s.rd ? 1 : 0]),
+    s: V.slots.map(s => [s.k, s.peer || 0, s.nm, s.ch, s.w, s.al, R(s.x * 100), R(s.y * 100), s.d, s.m, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.inv, R(s.cd * 10), s.e[0], s.e[1], s.dash ? 1 : 0, s.glove, s.stun, s.away ? 1 : 0, s.curse, s.punch, s.ice, s.rev, s.tm, s.pq | 0, R(s.px * 100), R(s.py * 100), s.kl | 0, s.sw ? 1 : 0, s.ink ? 1 : 0, s.rd ? 1 : 0, s.st[0] | 0, s.st[1] | 0, s.st[2] | 0]),
     b: V.bombs.map(b => [b.id, R(b.x * 100), R(b.y * 100), b.o, R(b.fuse * 10), b.type, b.fly ? [b.fly.fx, b.fly.fy, R(b.fly.p * 100)] : 0]),
     f: V.flames.map(f => [f.id, R(f.ttl * 100), f.x, f.y, f.cells.map(c => String.fromCharCode(97 + c[0], 97 + c[1])).join(''), f.ice | 0, f.bt | 0]),
     fd: V.feed.slice(-4).map(f => [f.id, f.k, f.v]),
@@ -256,7 +260,7 @@ function applySnap(g) {
   for (let i = 0; i < NS; i++) {
     const a = g.s && g.s[i], s = V.slots[i]; if (!Array.isArray(a)) { s.k = '-'; continue; }
     s.k = a[0] === 'h' || a[0] === 'b' ? a[0] : '-'; s.peer = a[1] || null; s.nm = cleanName(a[2]); s.ch = clamp(a[3] | 0, 0, NCH - 1); s.w = a[4] | 0; s.al = a[5] ? 1 : 0; s.x = a[6] / 100; s.y = a[7] / 100; s.d = a[8] & 3; s.m = a[9] ? 1 : 0;
-    s.maxB = a[10] | 0; s.range = a[11] | 0; s.spd = a[12] | 0; s.shield = a[13] | 0; s.kick = a[14] | 0; s.pierce = a[15] | 0; s.inv = a[16] | 0; s.cd = a[17] / 10; s.e = [a[18] | 0, a[19] | 0]; s.glove = a[21] | 0; s.stun = a[22] | 0; s.away = a[23] | 0; s.curse = a[24] | 0; s.punch = a[25] | 0; s.ice = a[26] | 0; s.rev = a[27] | 0; s.dash = a[20] | 0; s.tm = a.length > 28 ? a[28] & 1 : i & 1; s.pq = a[29] | 0; s.px = (a[30] | 0) / 100; s.py = (a[31] | 0) / 100; s.kl = a[32] | 0; s.sw = a[33] | 0; s.ink = a[34] | 0; s.rd = a[35] | 0;
+    s.maxB = a[10] | 0; s.range = a[11] | 0; s.spd = a[12] | 0; s.shield = a[13] | 0; s.kick = a[14] | 0; s.pierce = a[15] | 0; s.inv = a[16] | 0; s.cd = a[17] / 10; s.e = [a[18] | 0, a[19] | 0]; s.glove = a[21] | 0; s.stun = a[22] | 0; s.away = a[23] | 0; s.curse = a[24] | 0; s.punch = a[25] | 0; s.ice = a[26] | 0; s.rev = a[27] | 0; s.dash = a[20] | 0; s.tm = a.length > 28 ? a[28] & 1 : i & 1; s.pq = a[29] | 0; s.px = (a[30] | 0) / 100; s.py = (a[31] | 0) / 100; s.kl = a[32] | 0; s.sw = a[33] | 0; s.ink = a[34] | 0; s.rd = a[35] | 0; s.st = [a[36] | 0, a[37] | 0, a[38] | 0];
   }
     Net.keyOk = [g.ep | 0, String(g.ph)];
   }

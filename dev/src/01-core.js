@@ -21,10 +21,12 @@ const CHARS = [
   { name: 'Camaleoa', tag: 'Mina invisível', desc: 'Planta uma bomba extra que os adversários não enxergam.', btn: 'MINA', col: '#3ddc84', cd: 7, k: 8 },
   { name: 'Prisma', tag: 'Raio', desc: 'Carrega por um segundo e dispara um raio até 4 casas à frente: elimina quem ficar na linha e quebra o primeiro bloco.', btn: 'RAIO', col: '#ff4fd8', cd: 15, k: 12 },
   { name: 'Ás', tag: 'Bombardeio', desc: 'Lança três bombas pequenas (alcance 2) de uma vez, que caem duas, três e quatro casas à frente.', btn: 'BOMBAS', col: '#d08a3c', cd: 14, k: 13 },
-  { name: 'Relâmpago', tag: 'Gancho', desc: 'Lança um gancho e se puxa voando até a parede ou bloco no fim do corredor, por cima de bombas e do fogo.', btn: 'GANCHO', col: '#2b3350', cd: 7, k: 17, fam: 1 },
+  { name: 'Relâmpago', tag: 'Ricochete', desc: 'Dispara uma bomba em linha reta que bate na parede e volta, quicando duas vezes antes de explodir.', btn: 'QUICAR', col: '#2b3350', cd: 8, k: 18, fam: 1 },
   { name: 'Aurora', tag: 'Engolir bomba', desc: 'Engole a bomba à frente (ou embaixo de você) e, no segundo toque, cospe longe. Se demorar 4 s, cospe sozinha.', btn: 'ENGOLIR', col: '#d9281e', cd: 5, k: 16, fam: 1 },
-  { name: 'Meteoro', tag: 'Terremoto', desc: 'Pisa forte: quebra todos os blocos em volta e deixa tontos os adversários colados.', btn: 'TREMOR', col: '#e6dcc6', cd: 9, k: 14, fam: 1 },
+  { name: 'Meteoro', tag: 'Sopro de fogo', desc: 'Cospe fogo em leque curto: duas casas à frente e as duas diagonais. Queima quem estiver perto e quebra blocos.', btn: 'FOGO', col: '#e6dcc6', cd: 9, k: 19, fam: 1 },
   { name: 'Vupt', tag: 'Clone-bomba', desc: 'Solta um clone que anda devagar em linha reta e explode ao encostar em alguém ou num obstáculo.', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
+  { name: 'Seu Pintinho', tag: 'Galinha-bomba', desc: 'Solta uma galinha desesperada que persegue o adversário mais próximo por 3 segundos e explode ao encostar.', btn: 'GALINHA', col: '#f2b632', cd: 10, k: 20 },
+  { name: 'Abracadabro', tag: 'Cartola', desc: 'Num passe de mágica, os blocos colados nele (nos 4 lados) viram itens.', btn: 'MÁGICA', col: '#7a3fd0', cd: 15, k: 21 },
 ];
 const NCH = CHARS.length;
 const SLOTCOL = ['#ff4d4d', '#3db8ff', '#ffd23d', '#5dea8c', '#c77dff', '#ff9f43'];
@@ -66,7 +68,7 @@ const SPIRAL = spiralOrder();
 
 // Estado do mundo (o anfitrião escreve direto; convidados preenchem a partir do snapshot)
 const V = { ph: 'idle', rnd: 0, epoch: 0, map: 0, t: ROUND_T, el: 0, c: 0, grid: new Uint8Array(N), slots: [], bombs: [], flames: [], pus: [], feed: [], tiles: mapTiles(0), ld: null, wn: WINS, pz: false, teams: false, revOn: false, win: -1, mwin: -1, sh: 0, diff: 1 };
-function mkSlot(i) { return { i, tm: i & 1, pq: 0, px: 0, py: 0, kl: 0, sw: 0, ink: 0, rd: 0, k: '-', peer: null, nm: '', ch: i, w: 0, al: 0, x: SPAWNS[i][0], y: SPAWNS[i][1], d: 0, m: 0, maxB: 1, range: 2, spd: 0, shield: 0, kick: 0, pierce: 0, inv: 0, cd: 0, glove: 0, stun: 0, away: 0, _stunT: 0, curse: 0, punch: 0, ice: 0, rev: 0, _curT: 0, _shT: 0, _revT: 0, _curX: 0, tsh: 0, e: [0, 0], dashT: 0, dashDir: 0, tl: 0, lim: 0, _cdT: 0, _invT: 0, _lastQ: 0, _eSeq: 0, bot: null }; }
+function mkSlot(i) { return { i, st: [0, 0, 0], bnc: 0, tm: i & 1, pq: 0, px: 0, py: 0, kl: 0, sw: 0, ink: 0, rd: 0, k: '-', peer: null, nm: '', ch: i, w: 0, al: 0, x: SPAWNS[i][0], y: SPAWNS[i][1], d: 0, m: 0, maxB: 1, range: 2, spd: 0, shield: 0, kick: 0, pierce: 0, inv: 0, cd: 0, glove: 0, stun: 0, away: 0, _stunT: 0, curse: 0, punch: 0, ice: 0, rev: 0, _curT: 0, _shT: 0, _revT: 0, _curX: 0, tsh: 0, e: [0, 0], dashT: 0, dashDir: 0, tl: 0, lim: 0, _cdT: 0, _invT: 0, _lastQ: 0, _eSeq: 0, bot: null }; }
 V.slots = [0, 1, 2, 3, 4, 5].map(mkSlot);
 
 function bombAtCell(x, y, except) { for (const b of V.bombs) if (b !== except && !b.fly && Math.round(b.x) === x && Math.round(b.y) === y) return b; return null; }

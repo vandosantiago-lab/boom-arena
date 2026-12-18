@@ -161,7 +161,7 @@ input:focus{border-color:var(--acc)}input::placeholder{color:var(--dim);font-wei
 #end-top small{display:block;margin-top:var(--s3);font-size:var(--f1);letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:800}
 #end-top h2{margin:2px 0 2px;font-size:28px;line-height:1.1;text-shadow:0 3px 0 rgba(0,0,0,.4)}
 #end-top p{margin:0 0 var(--s2);color:var(--mut);font-size:var(--f2)}
-.erow{display:flex;align-items:center;gap:var(--s2);padding:6px var(--s2);border-radius:var(--r2);background:var(--surf);border:1px solid var(--line);margin-top:6px;min-height:52px}
+#end-hl{margin-top:var(--s3)}#end-hl h3{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.hl{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--r2);background:var(--surf);border:1px solid var(--line);margin-top:5px}.hl b{font-size:22px;line-height:1}.hl span{flex:1;min-width:0;display:flex;flex-direction:column}.hl i{font-style:normal;font-size:11px;opacity:.7}.hl em{font-style:normal;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hl u{text-decoration:none;font-size:12px;opacity:.85;white-space:nowrap}.erow{display:flex;align-items:center;gap:var(--s2);padding:6px var(--s2);border-radius:var(--r2);background:var(--surf);border:1px solid var(--line);margin-top:6px;min-height:52px}
 .erow.first{border-color:rgba(255,210,61,.7);background:linear-gradient(100deg,rgba(255,210,61,.16),var(--surf) 70%)}
 .erow.me b::after{content:" (você)";font-weight:600;color:var(--mut);font-size:var(--f1)}
 .erow>em{flex:none;width:24px;text-align:center;font-style:normal;font-family:var(--disp);font-weight:900;font-synthesis:none;font-size:var(--f4);color:var(--mut)}.erow.first>em{color:#ffd23d}
@@ -447,7 +447,7 @@ body.ing #toast{top:calc(100px + var(--sat))}
   <div id="confetti"></div>
   <div class="scroll"><div class="wrap end-grid">
     <div id="end-top"></div>
-    <div><div class="sec"><span>Classificação</span><em id="end-sub"></em></div><div id="end-list"></div><div id="end-rank"></div></div>
+    <div><div class="sec"><span>Classificação</span><em id="end-sub"></em></div><div id="end-list"></div><div id="end-hl" class="hide"></div><div id="end-rank"></div></div>
   </div></div>
   <div class="foot"><div>
     <div id="end-wait" class="hint"></div>

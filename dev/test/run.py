@@ -7,8 +7,14 @@ def route(ctx):
         u = r.request.url
         if u.startswith('http://127.0.0.1:9000'):
             return r.continue_()
+        if u.startswith('http://localhost:8123/web/') and len(u.split('/web/',1)[1].split('?')[0]) > 0:
+            f = os.path.join(ROOT, 'dist', 'web', u.split('/web/',1)[1].split('?')[0])
+            return r.fulfill(path=f) if os.path.exists(f) else r.abort()
         if u.startswith('http://localhost:8123/web'):
             return r.fulfill(path=os.path.join(ROOT, 'dist', 'web', 'index.html'), content_type='text/html')
+        if u.startswith('http://localhost:8123/models/'):
+            f = os.path.join(ROOT, 'dist', 'web', 'models', u.split('/models/',1)[1].split('?')[0])
+            return r.fulfill(path=f) if os.path.exists(f) else r.abort()
         if u.startswith('http://boom.test/'):
             return r.fulfill(path=os.path.join(ROOT, 'dist', 'index.html'), content_type='text/html')
         if 'cdn.jsdelivr.net/npm/three@0.160.0/' in u:
