@@ -48,6 +48,7 @@ const Au = {
       else if (name === 'truckhorn') { for (const f of [146, 185]) { this.tone(f, f, 0.9, 'sawtooth', 0.2 * v); this.tone(f, f, 0.5, 'sawtooth', 0.2 * v, 1.0); } }
       else if (name === 'splat') { this.nz(0.12, 500, 120, 0.4 * v); this.tone(120, 50, 0.18, 'sine', 0.4 * v); }
       else if (name === 'trophy') { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { this.tone(f, f, 0.3, 'triangle', 0.22 * v, i * 0.11); this.tone(f * 2, f * 2, 0.2, 'sine', 0.08 * v, i * 0.11); }); this.tone(1047, 1047, 0.9, 'triangle', 0.2 * v, 0.75); this.tone(1319, 1319, 0.9, 'triangle', 0.16 * v, 0.75); this.tone(1568, 1568, 0.9, 'triangle', 0.16 * v, 0.75); }
+      else if (name === 'sizzle') { this.nz(1.6, 3000, 1200, 0.22 * v); for (let i = 0; i < 7; i++) this.tone(520 + i * 70 + (i & 1) * 160, 760 + i * 80, 0.16, 'square', 0.1 * v, 0.1 + i * 0.2); }
       else if (name === 'wave') { this.nz(1.4, 400, 1800, 0.4 * v); this.nz(1.2, 1800, 300, 0.3 * v, 0.5); }
       else if (name === 'horn') { for (const d of [0, 0.28]) { this.tone(392, 392, 0.2, 'square', 0.16 * v, d); this.tone(494, 494, 0.2, 'square', 0.13 * v, d); } }
       else if (name === 'car') { this.tone(90, 200, 0.7, 'sawtooth', 0.22 * v); this.tone(200, 80, 0.9, 'sawtooth', 0.2 * v, 0.7); this.nz(1.5, 600, 300, 0.25 * v); }
