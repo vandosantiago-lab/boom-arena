@@ -100,7 +100,7 @@ function slideBomb(b, dir, spd, dt) {
 }
 
 function tickBombs(dt) {
-  const sway = V.map === 6 && V.el % 8 > 6.2 && V.el % 8 < 6.9 ? ((Math.floor(V.el / 8) & 1) ? 1 : 3) : -1, car = V.map === 7 ? carState(V.el) : null;
+  const sway = V.map === 6 && V.el % 8 > 6.2 && V.el % 8 < 6.9 ? ((Math.floor(V.el / 8) & 1) ? 1 : 3) : -1, car = LANE[V.map] != null ? carState(V.el) : null, wave = V.map === 1 && waveState(V.el).ph === 2;
   for (const b of V.bombs.slice()) {
     if (!V.bombs.includes(b)) continue;
     if (b.fly) {
@@ -114,7 +114,8 @@ function tickBombs(dt) {
     if (b.cl && b.fuse > 0.12) for (const o of V.slots) if (o.al && o.i !== b.o && Math.abs(o.x - b.x) < 0.75 && Math.abs(o.y - b.y) < 0.75) { b.fuse = 0.12; break; }
     else { const cd = V.tiles.convAt[idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1))]; if (cd >= 0) slideBomb(b, cd, 1.5, dt); }
     if (sway >= 0 && !b.fly && b.sl < 0 && !b.hen && !b.cl) slideBomb(b, sway, 1.5, dt);
-    if (car && car.on && !b.fly && Math.round(b.y) === CAR_Y && Math.abs(b.x - car.x) < 0.8 && b.fuse > 0.08) b.fuse = 0.08;
+    if (car && car.on && !b.fly && Math.round(b.y) === LANE[V.map] && b.x - car.x < car.fr && car.x - b.x < car.bk && b.fuse > 0.08) b.fuse = 0.08;
+    if (wave && !b.fly && b.sl < 0 && !b.hen && !b.cl && b.y < 1.5) slideBomb(b, 0, 2.2, dt);   // a onda empurra as bombas da beira para dentro
     b.fuse -= dt;
     if (b.fuse > 0.08 && Sim.flameGrid[idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1))]) b.fuse = 0.08;
     if (b.fuse <= 0) explode(b);
@@ -327,6 +328,7 @@ function simTick(dt) {
   if (V.ph !== 'play') return;
   V.t = Math.max(0, V.t - dt); V.el += dt;
   for (const s of V.slots) { s.cd = Math.max(0, s._cdT - Sim.time); s.inv = Sim.time < s._invT ? 1 : 0; s.stun = Sim.time < s._stunT ? 1 : 0; if (s.al && s.k === 'b') { if (s.stun) s.m = 0; else botUpdate(s, dt); } }
+  if (V.map === 6) { const q = dropState(V.el); if (q.ph === 2 && Sim.dropCyc !== q.cyc + V.rnd * 1000) { Sim.dropCyc = q.cyc + V.rnd * 1000; for (const c of q.cells) { if (V.grid[c] === BLOCK) burnBlock(c); for (const b of V.bombs) if (!b.fly && idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1)) === c) b.fuse = Math.min(b.fuse, 0.06); } } }   // a bala de canhao quebra o caixote e detona a bomba em que cair
   tickBombs(dt);
   for (let i = V.flames.length - 1; i >= 0; i--) { V.flames[i].ttl -= dt; if (V.flames[i].ttl <= 0) V.flames.splice(i, 1); }
   Sim.flameGrid.fill(0); tickBeams(); for (const f of V.flames) if (!f.ice || f.ice === 2) for (const c of f.cells) { const q = idx(c[0], c[1]); Sim.flameGrid[q] = 1; Sim.flameOwn[q] = f.o == null ? -1 : f.o; }
@@ -360,7 +362,8 @@ function simTick(dt) {
       if (p.type === 13) { if (teamOf(p.o) !== teamOf(s.i) && !(p.fresh > 0) && Sim.time >= s._invT) { V.pus.splice(k, 1); slipSlot(s); } continue; }
       applyPU(s, p.type); V.pus.splice(k, 1); }
     if (V.grid[c] === SOLID) { killSlot(s); continue; }
-    const hitCar = V.map === 7 && cy === CAR_Y && (() => { const q = carState(V.el); return q.on && s.x - q.x < 0.8 && q.x - s.x < q.bk; })();
+    const hitCar = (LANE[V.map] != null && cy === LANE[V.map] && (() => { const q = carState(V.el); return q.on && s.x - q.x < q.fr && q.x - s.x < q.bk; })()) || (V.map === 6 && (() => { const q = dropState(V.el); return q.ph === 2 && q.cells.includes(c); })());
+    if (V.map === 1 && cy <= 1 && Sim.time >= s._invT && waveState(V.el).ph === 2) { s._stunT = Math.max(s._stunT, Sim.time + 0.3); s.m = 0; }   // caldo: fica tonto enquanto a onda passa
     const lethal = Sim.flameGrid[c] || hitCar || (V.tiles.spkAt[c] && spikeState(cx, cy, V.el) === 2);
     if (lethal && Sim.time >= s._invT) { if (s.shield) { s.shield = 0; s.tsh = 0; s._invT = Sim.time + 1.6; } else killSlot(s, Sim.flameGrid[c] ? Sim.flameOwn[c] : -1); }
   }
@@ -383,7 +386,9 @@ function tickBurn(dt) {
 const SPI = new Int16Array(N); SPIRAL.forEach((c, i) => { SPI[c] = i; });   // em que ordem cada casa fecha no encolhimento
 function dangerMap(extra, me) {
   const D = new Float32Array(N).fill(Infinity), BG = Sim.BG; BG.fill(0);
-  if (V.map === 7) { const q = carState(V.el); if (q.w) for (let x = 0; x < GW; x++) if (!q.on || x > q.x - q.bk - 0.2) D[idx(x, CAR_Y)] = q.on ? Math.max(0, (x - q.x) / 8 - 0.1) : q.eta + (x + 1.5) / 8; }   // a rua fica perigosa quando o carro vem vindo
+  if (V.map === 6) { const q = dropState(V.el); if (q.ph) for (const c of q.cells) D[c] = q.eta; }
+  if (V.map === 1) { const q = waveState(V.el); if (q.ph) for (let x = 0; x < GW; x++) for (let y = 0; y < 2; y++) D[idx(x, y)] = q.ph === 2 ? 0 : q.eta; }
+  if (LANE[V.map] != null) { const q = carState(V.el); if (q.w) for (let x = 0; x < GW; x++) if (!q.on || x > q.x - q.bk - 0.2) D[idx(x, LANE[V.map])] = q.on ? Math.max(0, (x - q.x) / 8 - 0.1) : q.eta + (x + 1.5) / 8; }   // a rua fica perigosa quando o carro vem vindo
   const L = [];
   for (const b of V.bombs) {
     const x = clamp(Math.round(b.x), 0, GW - 1), y = clamp(Math.round(b.y), 0, GH - 1);

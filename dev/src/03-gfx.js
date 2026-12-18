@@ -84,7 +84,7 @@ function blobGeo(r, det, amp, flat = 1) {
 }
 
 const THEMES = [
-  { sky: [0x2f8fe8, 0xbfe8ff, 0x2d6e2b], fog: 0xa8dcf5, sun: 0xfff4dc, sunI: 3.0, sunPos: [-7, 12, -5], hemi: [0xcfe8ff, 0x3f7a35, 0.36], exp: 0.94 },
+  { sky: [0x2b2620, 0x6a5540, 0x1d1b19], fog: 0x4a3f33, sun: 0xffe0aa, sunI: 2.7, sunPos: [-6, 13, -4], hemi: [0xffdcaa, 0x4a4540, 0.8], exp: 1.02 },
   { sky: [0x2f8fe8, 0xd8f2ff, 0xd9c08a], fog: 0xbfe6f5, sun: 0xfff1d0, sunI: 2.9, sunPos: [7, 12, -5], hemi: [0xbfe3ff, 0xd9c08a, 0.3], exp: 0.86 },
   { sky: [0x3f9be8, 0xd0f0ff, 0x4fae45], fog: 0xb8e4f0, sun: 0xfff6e0, sunI: 2.9, sunPos: [6, 13, -6], hemi: [0xd8f0ff, 0x4f9a3f, 0.38], exp: 0.92 },
   { sky: [0x5aa6e0, 0xffd9a0, 0xe0a860], fog: 0xf2c594, sun: 0xffc98a, sunI: 3.3, sunPos: [-10, 7, -3.5], hemi: [0xffe0b0, 0xc98a50, 0.32], exp: 0.86 },
@@ -131,7 +131,13 @@ function paintFloor(m, tiles) {
   const S = 72, c = cv(GW * S, GH * S), x = c.getContext('2d'), r = mulberry(77 + m), W = c.width, H = c.height, h2 = S / 2;
   const chk = (a, b) => { for (let cy = 0; cy < GH; cy++) for (let cx = 0; cx < GW; cx++) { x.fillStyle = (cx + cy) & 1 ? a : b; x.fillRect(cx * S, cy * S, S, S); } };
   const grid = col => { x.strokeStyle = col; x.lineWidth = 1.5; for (let i = 0; i <= GW; i++) { x.beginPath(); x.moveTo(i * S, 0); x.lineTo(i * S, H); x.stroke(); } for (let i = 0; i <= GH; i++) { x.beginPath(); x.moveTo(0, i * S); x.lineTo(W, i * S); x.stroke(); } };
-  if (m === 0) {          // gramado denso
+  if (m === 0) {          // FABRICA: piso de concreto polido com juntas, manchas de oleo e faixas de seguranca ao longo das esteiras
+    x.fillStyle = '#8b8e94'; x.fillRect(0, 0, W, H); blotch(x, W, H, r, 60, ['rgba(255,255,255,.1)', 'rgba(0,0,0,.14)', 'rgba(120,110,90,.1)'], 40, 150); chk('rgba(0,0,0,.05)', 'rgba(255,255,255,.04)');
+    for (let i = 0; i < 5200; i++) { x.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.2)'; x.fillRect(r() * W, r() * H, 1.5, 1.5); }
+    grid('rgba(0,0,0,.22)'); for (let i = 0; i < 16; i++) crack(x, r, r() * W, r() * H, 8 + r() * 8, 7, 'rgba(20,20,24,.5)', 1.2);
+    for (let i = 0; i < 12; i++) { const px = r() * W, py = r() * H, g = x.createRadialGradient(px, py, 2, px, py, 16 + r() * 26); g.addColorStop(0, 'rgba(20,16,10,.5)'); g.addColorStop(1, 'rgba(20,16,10,0)'); x.fillStyle = g; x.fillRect(px - 50, py - 50, 100, 100); }
+    for (const ry of [4, 6]) for (const yy of [ry * S - 5, ry * S + S - 3]) for (let k = 0; k < W / 16; k++) { x.fillStyle = k & 1 ? '#17181b' : '#f2c400'; x.beginPath(); x.moveTo(k * 16, yy); x.lineTo(k * 16 + 16, yy); x.lineTo(k * 16 + 22, yy + 8); x.lineTo(k * 16 + 6, yy + 8); x.fill(); }
+  } else if (m === 99) {   // gramado denso (mapa antigo)
     x.fillStyle = '#4b9c39'; x.fillRect(0, 0, W, H); blotch(x, W, H, r, 70, ['rgba(215,240,120,.12)', 'rgba(10,70,20,.16)', 'rgba(120,200,80,.12)'], 40, 130);
     chk('rgba(0,45,0,.15)', 'rgba(255,255,170,.06)');
     blades(x, W, H, r, 9500, ['rgba(20,85,25,.3)', 'rgba(175,232,112,.26)', 'rgba(255,255,200,.16)', 'rgba(60,140,50,.3)'], 4, 9, 4);
@@ -209,6 +215,9 @@ function paintFloor(m, tiles) {
     x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 2; for (let k = 0; k < 3; k++) { const o = 10 + k * 16; x.beginPath(); x.moveTo(a + o, b + 12); x.lineTo(a + o + 22, b + 34); x.stroke(); }
     crack(x, r, a + S * (0.3 + r() * 0.4), b + S * (0.3 + r() * 0.4), 6, 7, 'rgba(40,110,170,.55)', 1.3);
   }
+  if (LANE[m] != null && m !== 7) { const ly = LANE[m] * S; x.fillStyle = m === 3 ? 'rgba(110,62,26,.5)' : 'rgba(120,160,200,.45)'; x.fillRect(0, ly + 3, W, S - 6);
+    for (let i = 0; i < 150; i++) { const px = r() * W, py = ly + 8 + r() * (S - 16); if (m === 3) { x.fillStyle = 'rgba(60,30,10,.55)'; x.beginPath(); x.ellipse(px, py, 4, 2.6, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(px + 7, py + 1, 4, 2.6, 0, 0, 7); x.fill(); } else { x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(px, py, 10 + r() * 22, 1.6); } }
+    x.fillStyle = m === 3 ? 'rgba(60,30,10,.6)' : 'rgba(70,110,160,.55)'; x.fillRect(0, ly + 2, W, 3); x.fillRect(0, ly + S - 5, W, 3); }
   for (const s of tiles.spk) { const a = s[0] * S, b = s[1] * S; x.fillStyle = '#1d2026'; rr(x, a + 6, b + 6, S - 12, S - 12, 6); x.fill(); x.strokeStyle = '#d32f2f'; x.lineWidth = 3.5; rr(x, a + 8, b + 8, S - 16, S - 16, 5); x.stroke(); x.fillStyle = '#07070a'; for (const q of [[0.29, 0.29], [0.71, 0.29], [0.5, 0.5], [0.29, 0.71], [0.71, 0.71]]) { x.beginPath(); x.arc(a + q[0] * S, b + q[1] * S, S * 0.095, 0, 7); x.fill(); x.strokeStyle = 'rgba(190,200,215,.45)'; x.lineWidth = 1.5; x.stroke(); } }
   for (const s of tiles.tele) for (const q of [[s[0], s[1]], [s[2], s[3]]]) { x.fillStyle = '#12151c'; x.beginPath(); x.arc(q[0] * S + h2, q[1] * S + h2, S * 0.43, 0, 7); x.fill(); x.strokeStyle = '#aeb6c4'; x.lineWidth = 4; x.stroke(); x.strokeStyle = 'rgba(0,0,0,.4)'; x.lineWidth = 2; x.beginPath(); x.arc(q[0] * S + h2, q[1] * S + h2, S * 0.47, 0, 7); x.stroke(); }
   for (const s of tiles.conv) { x.fillStyle = '#17191d'; x.fillRect(s[0] * S + 2, s[1] * S + 2, S - 4, S - 4); }
@@ -217,6 +226,7 @@ function paintFloor(m, tiles) {
 
 // --- texturas dos pilares (256²) ---
 function texPillar(m) {
+  if (m === 0) return texPillar(7);
   const c = cv(256, 256), x = c.getContext('2d'), r = mulberry(31 + m);
   if (m === 5) {   // bloco de gelo azulado
     const g = x.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, '#e2f6ff'); g.addColorStop(0.5, '#9ad4f0'); g.addColorStop(1, '#5aa6d6'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
@@ -264,6 +274,7 @@ function texPillar(m) {
 }
 // --- texturas dos blocos destrutíveis ---
 function texBlock(m) {
+  if (m === 0) return texBlock(1);
   const c = cv(256, 256), x = c.getContext('2d'), r = mulberry(13 + m);
   if (m === 5) {   // caixote de madeira com neve acumulada em cima
     const b = texBlock(1); x.drawImage(b, 0, 0); x.fillStyle = 'rgba(70,40,20,.18)'; x.fillRect(0, 0, 256, 256);
@@ -317,6 +328,7 @@ function texBlock(m) {
 }
 // --- texturas dos muros (256², 1 repetição = 1 unidade de mundo, emenda na horizontal) ---
 function texWall(m) {
+  if (m === 0) return texWall(7);
   const c = cv(256, 256), x = c.getContext('2d'), r = mulberry(55 + m);
   if (m === 5) { stones(x, 0, 0, 256, 256, r, { rows: 4, cols: 2, base: [176, 200, 222], vary: 16, gap: 6, mortar: '#f4f9ff', round: 8, jit: 0.3 }); blotch(x, 256, 256, r, 14, ['rgba(255,255,255,.5)'], 20, 70); x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(0, 0, 256, 20); return c; }
   if (m === 6) { planks(x, 0, 0, 256, 256, r, 4, [112, 74, 44], false, true); blotch(x, 256, 256, r, 10, ['rgba(255,225,180,.12)', 'rgba(20,10,4,.25)'], 20, 70); x.fillStyle = '#d8b24a'; x.fillRect(0, 0, 256, 10); return c; }
@@ -330,7 +342,7 @@ function texWall(m) {
 }
 function texGround(m) {
   const c = cv(256, 256), x = c.getContext('2d'), r = mulberry(91 + m);
-  x.fillStyle = ['#3f8f33', '#e2c48a', '#48a03c', '#d59c5a', '#3d6b3a', '#eaf2f9', '#1e6ea2', '#23262d'][m]; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = ['#55585e', '#e2c48a', '#48a03c', '#d59c5a', '#3d6b3a', '#eaf2f9', '#1e6ea2', '#23262d'][m]; x.fillRect(0, 0, 256, 256);
   if (m >= 5) { blotch(x, 256, 256, r, 8, m === 5 ? ['rgba(255,255,255,.3)', 'rgba(120,165,210,.12)'] : m === 6 ? ['rgba(120,210,240,.16)', 'rgba(5,40,80,.2)'] : ['rgba(110,120,140,.1)', 'rgba(0,0,0,.2)'], 30, 90); if (m === 6) { x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 2; for (let i = 0; i < 26; i++) { const px = r() * 256, py = r() * 256; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + 12, py - 5, px + 26, py); x.stroke(); } } speck(x, 256, 256, 1500, r, 0.02, 0.07, 1, 3); return c; }
   blotch(x, 256, 256, r, 5, m === 1 || m === 3 ? ['rgba(255,235,190,.05)', 'rgba(130,80,35,.04)'] : ['rgba(190,235,110,.04)', 'rgba(10,50,20,.05)'], 40, 90);
   if (m === 1 || m === 3) { for (let i = 0; i < 1500; i++) { x.fillStyle = r() < 0.5 ? 'rgba(255,250,225,.22)' : 'rgba(120,80,40,.16)'; x.fillRect(r() * 256, r() * 256, 1.5, 1.5); } }
@@ -393,7 +405,7 @@ function pillarGeo(m, r) {
   return b.build({ color: false });
 }
 function blockGeo(m) {
-  if (m === 1 || m >= 5) return new RoundedBoxGeometry(0.88, 0.8, 0.88, 1, m === 5 ? 0.12 : 0.05);
+  if (m === 0 || m === 1 || m >= 5) return new RoundedBoxGeometry(0.88, 0.8, 0.88, 1, m === 5 ? 0.12 : 0.05);
   const b = new GB(), V2 = (a, c) => new THREE.Vector2(a, c);
   if (m === 0) { b.add(new RoundedBoxGeometry(0.88, 0.64, 0.88, 1, 0.04), TM(0, -0.08, 0), { uv: [0, 0, 1, 0.5] }); b.add(new RoundedBoxGeometry(0.96, 0.17, 0.96, 1, 0.04), TM(0, 0.315, 0), { uv: [0.5, 0.5, 1, 1], top: [0, 0.5, 0.5, 1] }); }
   else if (m === 2) { b.add(new RoundedBoxGeometry(0.92, 0.52, 0.92, 1, 0.04), TM(0, -0.14, 0), { uv: [0, 0, 1, 0.5], top: [0.02, 0.02, 0.14, 0.4] }); const s = new THREE.SphereGeometry(0.39, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2); b.add(s, TM(0, 0.11, 0, 0, 0, 0, 1, 0.75, 1), { uv: [0, 0.5, 1, 1] }); }
@@ -433,15 +445,32 @@ function buildScenery(m, C, tr, r) {
   const root = C.root = new THREE.Group(), gw = new GB(), pv = new GB(), pa = new GB(), gl = [];
   const gmat = mkMat(tr, { c: texGround(m), rep: [38, 38], rough: 0.95, nk: 1.2 }), gp = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), gmat); tr.push(gp.geometry); gp.rotation.x = -Math.PI / 2; gp.position.y = -0.03; gp.receiveShadow = true; root.add(gp);
   const rim = (n, fn, d0 = 7.9, d1 = 12.5) => { for (let i = 0; i < n; i++) { const s = (r() * 4) | 0, t = r() * 2 - 1, d = d0 + r() * (d1 - d0); let x, z; if (s === 0) { x = t * (d + 1); z = -d + 1; } else if (s === 1) { x = t * (d + 1); z = d - 1; } else { x = (s === 2 ? -1 : 1) * d; z = t * d * 0.9; } fn(x, z, i); } };
-  if (m === 0) {          // CLÁSSICO: muro de pedra com capa, árvores de copa redonda, capim e flores
-    ringWalls(gw, 0.96, 0.78, 0.4); const cp = { c: 0xdfe2e8 };
-    wallBox(gw, 15.3, 0.13, 1.2, 0, 1.02, -6, cp); wallBox(gw, 1.2, 0.13, 11.0, -7, 0.84, 0, cp); wallBox(gw, 1.2, 0.13, 11.0, 7, 0.84, 0, cp); wallBox(gw, 15.3, 0.11, 1.2, 0, 0.45, 6, cp);
-    for (const sx of [-1, 1]) { wallBox(gw, 1.24, 1.3, 1.24, sx * 7, 0.65, -6); wallBox(gw, 1.4, 0.15, 1.4, sx * 7, 1.37, -6, cp); wallBox(gw, 1.2, 0.62, 1.2, sx * 7, 0.31, 6); wallBox(gw, 1.34, 0.12, 1.34, sx * 7, 0.68, 6, cp); }
-    for (const s of [[-10, -8.2, 1.25], [-5.6, -8.9, 1.1], [-1.2, -8.4, 1.0], [3.4, -9, 1.2], [8.2, -8.3, 1.1], [11.5, -7, 1.3], [-9.6, -2.6, 1.15], [-10.4, 3, 1.3], [9.8, -1.8, 1.2], [10.5, 4, 1.25], [-9.3, 7.4, 1.0], [9.6, 7.8, 1.05], [-13, -5, 1.4], [13.5, 1, 1.4], [-13, 6, 1.3]]) tree(pv, r, s[0], s[1], s[2], r() < 0.5 ? 0x1f6a2a : 0x2a7a2e, r() < 0.5 ? 0x6fc64e : 0x8ad25a);
-    rim(16, (x, z) => bush(pv, r, x, z, 0.45 + r() * 0.4, 0x1f6a2a, 0x62b848)); rim(9, (x, z) => rock(pv, r, x, z, 0.16 + r() * 0.22));
-    rim(150, (x, z) => tuft(pa, r, x, z, 0.4 + r() * 0.3, r() < 0.5 ? 0x3f9a34 : 0x5fb845, FOL.tuft), 7.75, 11.5);
-    rim(70, (x, z, i) => tuft(pa, r, x, z, 0.3 + r() * 0.16, [0xffffff, 0xffd84a, 0xff7fb0, 0xff5a4a][i & 3], FOL.flower), 7.75, 11);
+  if (m === 0) {          // FABRICA: muro de tijolo, maquinas, tanques, chamines soltando fumaca, engrenagens girando e luzes de alerta
+    ringWalls(gw, 0.9, 0.72, 0.4); const cp = { c: 0x3a3d44 };
+    wallBox(gw, 15.3, 0.1, 1.2, 0, 0.95, -6, cp); wallBox(gw, 1.2, 0.1, 11.0, -7, 0.77, 0, cp); wallBox(gw, 1.2, 0.1, 11.0, 7, 0.77, 0, cp); wallBox(gw, 15.3, 0.09, 1.2, 0, 0.44, 6, cp);
+    const steel = { c: 0x5a6068, c2: 0x9aa2ac }, dk = { c: 0x2a2d33, c2: 0x4a4f58 }, yl = { c: 0xf2c400, c2: 0xffe066 }, rd = { c: 0xb3261e, c2: 0xe2483a };
+    pv.add(new THREE.BoxGeometry(34, 7, 1), TM(0, 3.5, -13.5), { c: 0x4a3a30, c2: 0x6a5446 }); for (const sx of [-1, 1]) pv.add(new THREE.BoxGeometry(1, 6, 26), TM(sx * 16.5, 3, -1), { c: 0x44362c, c2: 0x62503f });   // paredes do galpao
+    for (let i = -3; i <= 3; i++) { pv.add(new THREE.BoxGeometry(0.4, 7.4, 0.5), TM(i * 4.6, 3.7, -12.9), dk); pv.add(new THREE.BoxGeometry(3.2, 1.6, 0.1), TM(i * 4.6 + 2.3, 5.2, -12.95), { c: 0x9ad0e6, c2: 0xe6f6ff }); }                      // vigas e janelas altas
+    for (const q of [[-11, -9, 3.2, 2.4, 2.4], [-5.5, -9.6, 3.6, 3.0, 2.2], [1, -9.4, 4.4, 2.2, 2.4], [7, -9.6, 3.0, 3.2, 2.2], [11.6, -8.6, 2.6, 2.2, 2.6], [-11, -2, 2.2, 2.6, 3.4], [-11.2, 3.6, 2.4, 2.0, 3.0], [11, -1.6, 2.2, 2.8, 3.2], [11.2, 4.2, 2.4, 2.2, 3.0]]) {   // maquinas
+      pv.add(new RoundedBoxGeometry(q[2], q[3], q[4], 2, 0.12), TM(q[0], q[3] / 2, q[1]), steel); pv.add(new THREE.BoxGeometry(q[2] * 1.04, 0.22, q[4] * 1.04), TM(q[0], q[3] * 0.72, q[1]), yl); pv.add(new THREE.BoxGeometry(q[2] * 0.5, 0.5, 0.06), TM(q[0], q[3] * 0.42, q[1] + q[4] / 2 + 0.02), dk);
+      pv.add(new THREE.CylinderGeometry(0.16, 0.16, q[3] + 1.6, 8), TM(q[0] - q[2] * 0.3, (q[3] + 1.6) / 2, q[1] - q[4] * 0.2), dk); pv.add(new THREE.BoxGeometry(0.3, 0.3, 0.08), TM(q[0] + q[2] * 0.3, q[3] * 0.42, q[1] + q[4] / 2 + 0.03), rd);
+    }
+    for (const q of [[-8.4, -8.2, 0.75, 2.6], [4.2, -8.0, 0.65, 2.2], [-9.2, 7.6, 0.7, 1.9], [9.4, 7.8, 0.75, 2.2]]) { pv.add(new THREE.CylinderGeometry(q[2], q[2], q[3], 14), TM(q[0], q[3] / 2, q[1]), { c: 0xb8bec6, c2: 0xe8ecf0 }); pv.add(new THREE.SphereGeometry(q[2], 14, 6, 0, 6.3, 0, 1.57), TM(q[0], q[3], q[1]), { c: 0xb8bec6, c2: 0xe8ecf0 }); for (const y of [0.3, q[3] * 0.6]) pv.add(new THREE.TorusGeometry(q[2] + 0.02, 0.05, 5, 16), TM(q[0], y, q[1], Math.PI / 2), rd); }   // tanques
+    for (const z of [-7.6, 7.5]) { pv.add(new THREE.CylinderGeometry(0.13, 0.13, 17, 8), TM(0, 1.5, z, 0, 0, Math.PI / 2), z < 0 ? yl : steel); for (let i = -3; i <= 3; i++) pv.add(new THREE.CylinderGeometry(0.19, 0.19, 0.12, 8), TM(i * 2.6, 1.5, z, 0, 0, Math.PI / 2), dk); }                                 // canos
+    for (const q of [[-8.3, 5.4], [8.3, -5.4], [-8.4, -4.6], [8.4, 2.2], [-8.2, 1.2]]) { pv.add(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 12), TM(q[0], 0.4, q[1]), r() < 0.5 ? { c: 0x1f5fbf, c2: 0x4f8fe6 } : rd); for (const y of [0.2, 0.6]) pv.add(new THREE.TorusGeometry(0.31, 0.025, 4, 12), TM(q[0], y, q[1], Math.PI / 2), dk); }   // tambores
+    const chim = [[-5.5, -10.4, 6.8], [7, -10.4, 7.6]]; for (const q of chim) { pv.add(new THREE.CylinderGeometry(0.42, 0.6, q[2], 12), TM(q[0], q[2] / 2, q[1]), { c: 0x7a3a2a, c2: 0xa85a44 }); pv.add(new THREE.TorusGeometry(0.46, 0.07, 5, 14), TM(q[0], q[2] - 0.2, q[1], Math.PI / 2), dk); }
+    const gears = [], gm = new THREE.MeshStandardMaterial({ color: 0xc98a2a, roughness: 0.4, metalness: 0.7 }); tr.push(gm);
+    for (const q of [[-11, -7.75, 3.0, 0.9, 1], [-9.75, -7.75, 3.55, 0.55, -1], [11.6, -7.25, 2.9, 0.8, -1], [1, -8.15, 2.9, 0.7, 1]]) { const gg = new THREE.CylinderGeometry(q[3], q[3], 0.14, 10); tr.push(gg); const me = new THREE.Mesh(gg, gm); me.rotation.x = Math.PI / 2; me.position.set(q[0], q[2], q[1]); const tg = new THREE.BoxGeometry(q[3] * 2.3, 0.16, 0.2); tr.push(tg); for (let k = 0; k < 4; k++) { const tm = new THREE.Mesh(tg, gm); tm.rotation.y = k * Math.PI / 4; me.add(tm); } root.add(me); gears.push([me, q[4] / q[3]]); }
+    const lamps = [[-7.9, -6.9], [7.9, -6.9], [-7.9, 6.6], [7.9, 6.6]]; for (const q of lamps) { pv.add(new THREE.CylinderGeometry(0.05, 0.06, 1.5, 6), TM(q[0], 0.75, q[1]), dk); pv.add(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 8), TM(q[0], 1.58, q[1]), { c: 0xff7a1a }); }
+    C.anim = t => { for (const g of gears) g[0].rotation.y = t * 0.9 * g[1]; };
+    C.amb = (t, dt) => {
+      for (const q of chim) if (Math.random() < dt * 5) pSpawn(1, q[0] + rnd(0.2), q[2] + 0.1, q[1], rnd(0.3) + 0.3, 1.1 + Math.random() * 0.5, rnd(0.2), 4.2, 0.5, 1.9, 0.5);
+      const on = Math.sin(t * 5) > 0; for (const q of lamps) qA(q[0], 1.6, q[1], on ? 1.3 : 0.5, 1.0, 0.45, 0.05, on ? 0.95 : 0.3, 0, 0, 1);
+      for (let i = -3; i <= 3; i++) qA(i * 4.6 + 2.3, 5.2, -12.8, 4.2, 1.0, 0.85, 0.55, 0.22, 0, 0, 1);                                    // luz entrando pelas janelas
+      if (Math.random() < dt * 3) pSpawn(1, rnd(6), 0.3, -7.6, rnd(0.2), 0.9, 0, 1.4, 0.2, 0.7, 0.85);                                     // vapor vazando do cano
+    };
   } else if (m === 1) {   // PRAIA: paliçada de madeira, mar, palmeiras, guarda-sóis
+    for (const q of [[-6, -15, 1], [8.5, -19, 0.8]]) { pv.add(new THREE.BoxGeometry(2.6 * q[2], 0.5 * q[2], 0.9 * q[2]), TM(q[0], 0.2, q[1]), { c: 0xf2f2f0, c2: 0xffffff }); pv.add(new THREE.BoxGeometry(2.62 * q[2], 0.12 * q[2], 0.92 * q[2]), TM(q[0], 0.36 * q[2], q[1]), { c: 0xd9281e }); pv.add(new THREE.CylinderGeometry(0.05, 0.05, 3.2 * q[2], 6), TM(q[0], 1.9 * q[2], q[1]), { c: 0x5a3a22 }); pv.add(new THREE.ConeGeometry(1.1 * q[2], 2.6 * q[2], 3), TM(q[0] + 0.45 * q[2], 2.0 * q[2], q[1], 0, 0.5, 0, 1, 1, 0.08), { c: 0xffffff, c2: 0xfff2d0 }); }
     ringWalls(gw, 0.86, 0.7, 0.38); const cp = { c: 0xa5825a };
     wallBox(gw, 15.2, 0.1, 1.14, 0, 0.91, -6, cp); wallBox(gw, 1.14, 0.1, 11.0, -7, 0.75, 0, cp); wallBox(gw, 1.14, 0.1, 11.0, 7, 0.75, 0, cp); wallBox(gw, 15.2, 0.09, 1.14, 0, 0.42, 6, cp);
     for (const sx of [-1, 1]) for (const q of [[-6, 1.25], [6, 0.66]]) { pv.add(new THREE.CylinderGeometry(0.22, 0.25, q[1], 9), TM(sx * 7, q[1] / 2, q[0]), { c: 0x6b4c2e, c2: 0x9a7448 }); pv.add(new THREE.TorusGeometry(0.24, 0.04, 5, 10), TM(sx * 7, q[1] - 0.14, q[0], Math.PI / 2), { c: 0xe8dcc0 }); }
@@ -476,6 +505,9 @@ function buildScenery(m, C, tr, r) {
     rim(26, (x, z) => tuft(pa, r, x, z, 0.6 + r() * 0.3, 0x3f9f3a, FOL.leaf, 3), 8, 12);
     C.amb = (t, dt) => { if (Math.random() < dt * 5) { const k = Math.random(); pSpawn(1, rnd(7), 2.2 + Math.random(), rnd(6), 0.5 + Math.random() * 0.5, -0.42, rnd(0.3), 4.5, 0.07, 0.07, k < 0.4 ? CP.pet1 : k < 0.75 ? CP.pet2 : CP.pet3); } };
   } else if (m === 3) {   // DESERTO: muro de adobe, cactos, dunas, ruínas e poeira quente
+    { const wd = { c: 0x7a5232, c2: 0xa87a4a }, X = -10.4, Z = 5.2; pv.add(new THREE.BoxGeometry(2.2, 0.5, 1.2), TM(X, 0.75, Z, 0, 0.3, 0.12), wd); pv.add(new THREE.BoxGeometry(2.3, 0.08, 1.3), TM(X, 0.48, Z, 0, 0.3, 0.12), { c: 0x5a3a22 }); for (const q of [[-0.7, 0.72, 0], [0.75, 0.72, 0.1], [0.9, -0.95, 1.4]]) { pv.add(new THREE.TorusGeometry(0.42, 0.05, 5, 14), TM(X + q[0], q[2] ? 0.06 : 0.42, Z + q[1], q[2] ? Math.PI / 2 : 0, 0.3), wd); for (let k = 0; k < 3; k++) pv.add(new THREE.BoxGeometry(0.8, 0.04, 0.04), TM(X + q[0], q[2] ? 0.06 : 0.42, Z + q[1], q[2] ? Math.PI / 2 : 0, 0.3, k * 1.05), wd); }
+      pv.add(new THREE.SphereGeometry(0.5, 10, 6, 0, 6.3, 0, 1.57), TM(X + 0.1, 1.0, Z, 0, 0.3, 0.12, 2.1, 1.3, 1.2), { c: 0xe8dcc0, c2: 0xfff6e0 });
+      const SX = 10.2, SZ = -3.4, bone = { c: 0xe8e0cc, c2: 0xffffff }; pv.add(new THREE.SphereGeometry(0.24, 8, 6), TM(SX, 0.2, SZ, 0, 0, 0, 1, 0.8, 1.3), bone); pv.add(new THREE.BoxGeometry(0.2, 0.16, 0.3), TM(SX, 0.14, SZ + 0.34), bone); for (const sx of [-1, 1]) pv.add(new THREE.ConeGeometry(0.05, 0.5, 6), TM(SX + sx * 0.34, 0.3, SZ - 0.05, 0, 0, -sx * 1.1), bone); }
     ringWalls(gw, 0.92, 0.74, 0.4); const cp = { c: 0xffe9c4 };
     wallBox(gw, 15.2, 0.1, 1.16, 0, 0.97, -6, cp); wallBox(gw, 1.16, 0.1, 11.0, -7, 0.79, 0, cp); wallBox(gw, 1.16, 0.1, 11.0, 7, 0.79, 0, cp); wallBox(gw, 15.2, 0.09, 1.16, 0, 0.44, 6, cp);
     for (const sx of [-1, 1]) { wallBox(gw, 1.3, 1.25, 1.3, sx * 7, 0.625, -6); wallBox(gw, 1.0, 0.3, 1.0, sx * 7, 1.4, -6, cp); wallBox(gw, 1.24, 0.6, 1.24, sx * 7, 0.3, 6); wallBox(gw, 1.26, 0.9, 1.26, sx * 7, 0.45, 0); }
@@ -486,6 +518,8 @@ function buildScenery(m, C, tr, r) {
     rim(46, (x, z) => tuft(pa, r, x, z, 0.5 + r() * 0.3, 0xcaa86a, FOL.dry), 7.9, 12.5); rim(14, (x, z) => tuft(pa, r, x, z, 0.6 + r() * 0.3, 0x7fa85a, FOL.leaf, 3), 8, 12.5);
     C.amb = (t, dt) => { if (Math.random() < dt * 4) pSpawn(1, -8 + rnd(1), 0.15 + Math.random() * 0.5, rnd(6), 2.2 + Math.random() * 1.5, 0.1, rnd(0.4), 3.2, 0.25, 0.7, CP.dust); };
   } else if (m === 5) {   // GELO: muro de pedra coberto de neve, pinheiros, montanhas, bonecos de neve e neve caindo
+    for (const q of [[-10.2, 5.6, 1.5], [10.6, 0.6, 1.25]]) { pv.add(new THREE.SphereGeometry(q[2], 16, 8, 0, 6.3, 0, 1.57), TM(q[0], 0, q[1]), { c: 0xcfe2f4, c2: 0xffffff }); pv.add(new THREE.CylinderGeometry(q[2] * 0.42, q[2] * 0.42, q[2] * 0.8, 10, 1, false, 0, Math.PI), TM(q[0], 0, q[1] + q[2] * 0.85, 0, Math.PI / 2, Math.PI / 2), { c: 0xdcebf8, c2: 0xffffff }); pv.add(new THREE.CircleGeometry(q[2] * 0.3, 10, 0, Math.PI), TM(q[0], 0, q[1] + q[2] * 1.26), { c: 0x1c2733 }); for (let k = 1; k < 4; k++) pv.add(new THREE.TorusGeometry(q[2] * Math.cos(k * 0.38), 0.015, 3, 20), TM(q[0], q[2] * Math.sin(k * 0.38), q[1], Math.PI / 2), { c: 0x9fbcd6 }); }
+    pv.add(new THREE.CircleGeometry(2.6, 20), TM(-11.5, 0.02, -2.5, -Math.PI / 2, 0, 0, 1, 0.7, 1), { c: 0x8fc4e8, c2: 0xd8f0ff });   // lago congelado
     ringWalls(gw, 0.9, 0.72, 0.4); const cp = { c: 0xffffff };
     wallBox(gw, 15.3, 0.16, 1.24, 0, 0.98, -6, cp); wallBox(gw, 1.24, 0.16, 11.0, -7, 0.8, 0, cp); wallBox(gw, 1.24, 0.16, 11.0, 7, 0.8, 0, cp); wallBox(gw, 15.3, 0.13, 1.24, 0, 0.46, 6, cp);
     for (const s of [[-10.5, -8.5, 1.5], [-6.4, -9.3, 1.25], [-2, -9, 1.4], [2.6, -9.4, 1.2], [7, -9, 1.45], [11, -8, 1.3], [-10.2, -3, 1.3], [-10.8, 2.6, 1.5], [10.4, -2.4, 1.4], [10.9, 3.6, 1.3], [-9.8, 7.6, 1.1], [10, 8, 1.15], [-14, -6, 1.7], [14, -5, 1.7], [-14, 4, 1.6], [14.5, 5, 1.6]]) { pine(pv, r, s[0], s[1], s[2]); pv.add(new THREE.ConeGeometry(0.36 * s[2], 0.5 * s[2], 8), TM(s[0], 2.05 * s[2], s[1]), { c: 0xf4f9ff, c2: 0xffffff }); }
@@ -555,7 +589,7 @@ function themeCache(m) {
   C.floorMat = mkMat(tr, { c: paintFloor(m, mapTiles(m)), clamp: 1, rough: [0.92, 0.95, 0.9, 0.92, 0.72, 0.8, 0.85, 0.55][m], nk: [1.1, 1.3, 0.9, 1.7, 2.2, 0.8, 1.6, 1.4][m] });
   C.pillarMat = mkMat(tr, { c: texPillar(m), vc: m === 1, rough: [0.85, 0.9, 0.95, 0.9, 0.8, 0.3, 0.85, 0.9][m], nk: 2 }); C.pillarGeo = pillarGeo(m, r); tr.push(C.pillarGeo);
   C.blockMat = mkMat(tr, { c: texBlock(m), rough: [0.85, 0.8, 0.85, 0.7, 0.75, 0.7, 0.8, 0.9][m], nk: 2 }); C.blockGeo = blockGeo(m); tr.push(C.blockGeo); C.blockRound = m === 3 || m === 4;
-  C.debris = [0xb5553a, 0xb9854a, 0xe8e4da, 0xc0623a, 0x8a5a30, 0xeaf4ff, 0x8a5a30, 0xc89a62][m];
+  C.debris = [0xb9854a, 0xb9854a, 0xe8e4da, 0xc0623a, 0x8a5a30, 0xeaf4ff, 0x8a5a30, 0xc89a62][m];
   buildScenery(m, C, tr, r);
   G.TC[m] = C; return C;
 }
@@ -1352,19 +1386,66 @@ function carBuild() {
   k.add2(new THREE.BoxGeometry(3.02, 0.22, 1.08), M(0xd9281e, 0.5, 0.1), -1.9, 0.98, 0);           // faixa
   k.add2(new THREE.BoxGeometry(3.04, 0.05, 1.1), chrome, -1.9, 0.52, 0); k.add2(new THREE.BoxGeometry(3.04, 0.05, 1.1), chrome, -1.9, 1.72, 0);
   for (const x of [0.3, -2.45, -3.0]) for (const z of [-0.47, 0.47]) wheel(k, x, z, 0.27, 0.2);
-  g.traverse(m => { if (m.isMesh) m.castShadow = true; }); g.userData = { c, k }; scene.add(g); return g;
+  // BOIADA (Deserto): cinco bois desengoncados, de olho arregalado
+  const hd = mk(), oxen = [];
+  for (const [ox, oz, col] of [[0, 0.05, 0x8a5a34], [-0.85, -0.3, 0xf2ead8], [-1.5, 0.28, 0x5a3a22], [-2.3, -0.18, 0xb9804a], [-3.0, 0.2, 0xf2ead8]]) {
+    const o = new THREE.Group(); o.position.set(ox, 0, oz); hd.add(o); const A = (geo, mat, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); o.add(m); return m; }, fur = M(col, 0.85, 0), horn = M(0xf6efd8, 0.5, 0);
+    const body = A(new RoundedBoxGeometry(0.95, 0.5, 0.5, 3, 0.2), fur, 0, 0.6, 0); A(new RoundedBoxGeometry(0.34, 0.2, 0.52, 2, 0.08), M(col === 0xf2ead8 ? 0x3a2a20 : 0xf2ead8, 0.85, 0), -0.12, 0.72, 0);
+    const head = A(new RoundedBoxGeometry(0.36, 0.34, 0.38, 3, 0.12), fur, 0.6, 0.72, 0); A(new RoundedBoxGeometry(0.16, 0.2, 0.3, 2, 0.07), M(0xe8b0a0, 0.7, 0), 0.8, 0.66, 0);
+    for (const sz of [-1, 1]) { A(new THREE.ConeGeometry(0.05, 0.3, 6), horn, 0.56, 0.96, sz * 0.24, sz * 0.9, 0); A(new THREE.SphereGeometry(0.075, 8, 6), E(0xffffff), 0.76, 0.82, sz * 0.12); A(new THREE.SphereGeometry(0.035, 6, 5), E(0x111111), 0.82, 0.83, sz * 0.12); }
+    const legs = []; for (const lx of [-0.32, 0.32]) for (const lz of [-0.16, 0.16]) legs.push(A(new THREE.CylinderGeometry(0.06, 0.05, 0.4, 6), M(0x3a2a20, 0.9, 0), lx, 0.2, lz));
+    A(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 4), fur, -0.55, 0.62, 0, 0, 0.9); oxen.push({ o, body, head, legs, ph: Math.random() * 6 });
+  }
+  // BOLA DE NEVE (Gelo): gigante, rolando, com galhos e pedras presos
+  const bl = mk(), ball = new THREE.Group(); ball.position.y = 0.95; bl.add(ball); const snow = M(0xf6fbff, 0.9, 0);
+  { const m0 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 2), snow); ball.add(m0); for (let i = 0; i < 9; i++) { const a = i * 2.4, b = i * 1.3, q = new THREE.Mesh(i % 3 ? new THREE.IcosahedronGeometry(0.22 + (i % 4) * 0.05, 0) : new THREE.CylinderGeometry(0.03, 0.03, 0.7, 4), i % 3 ? (i % 2 ? snow : M(0x6a7888, 0.8, 0)) : M(0x5a3a22, 0.9, 0)); q.position.set(Math.cos(a) * Math.cos(b) * 0.9, Math.sin(b) * 0.9, Math.sin(a) * Math.cos(b) * 0.9); q.rotation.set(a, b, a); ball.add(q); } }
+  g.traverse(m => { if (m.isMesh) m.castShadow = true; }); g.userData = { c, k, hd, bl, oxen, ball }; scene.add(g); return g;
 }
 // veiculo da Cidade a noite: carro e caminhao se alternam (posicao deduzida do relogio da rodada)
 function carDraw(t) {
-  const on = V.map === 7 && (V.ph === 'play' || G.replay), q = on ? carState(V.el) : null;
+  const m = V.map, on = LANE[m] != null && (V.ph === 'play' || G.replay), q = on ? carState(V.el) : null;
   if (!G.car) { if (!q || !q.w) return; G.car = carBuild(); }
-  const g = G.car; g.visible = !!(q && q.on); const z = wz(CAR_Y);
-  if (q && q.w && !q.on && Math.sin(t * 14) > 0) for (let x = 0; x < GW; x += 2) qA(wx(x), 0.06, z, 1.6, 1.0, 0.2, 0.1, 0.4, 0, 0, 0);   // aviso: a rua pisca em vermelho
-  if (!g.visible) return; const X = wx(q.x), fr = q.k ? 0.78 : 1.14, bk = q.k ? 3.45 : 1.14, hy = q.k ? 0.56 : 0.42; g.userData.c.visible = !q.k; g.userData.k.visible = !!q.k;
+  const g = G.car, U = g.userData; g.visible = !!(q && q.on); if (!on) return; const z = wz(LANE[m]);
+  if (q.w && !q.on && Math.sin(t * 14) > 0) for (let x = 0; x < GW; x += 2) qA(wx(x), 0.06, z, 1.6, 1.0, 0.2, 0.1, 0.4, 0, 0, 0);   // aviso: a faixa pisca em vermelho
+  if (!g.visible) return; const X = wx(q.x); U.c.visible = m === 7 && !q.k; U.k.visible = m === 7 && !!q.k; U.hd.visible = m === 3; U.bl.visible = m === 5; g.rotation.x = 0;
+  if (m === 3) {   // boiada: cada boi galopa fora de compasso, cabeca balancando, poeira para todo lado
+    g.position.set(X + 0.3, 0, z); U.hd.scale.setScalar(1.22); for (const b of U.oxen) { const w = t * 17 + b.ph; b.o.position.y = Math.abs(Math.sin(w)) * 0.16; b.o.rotation.z = Math.sin(w) * 0.1; b.head.rotation.z = Math.sin(w * 0.5) * 0.25; b.legs.forEach((l, i) => { l.rotation.z = Math.sin(w + (i & 1 ? 0 : 3.14) + (i > 1 ? 1.2 : 0)) * 0.8; }); if (Math.random() < 0.5) pSpawn(1, X + 0.3 + b.o.position.x - 0.3, 0.15, z + b.o.position.z + rnd(0.2), -1 + rnd(0.6), 0.5 + Math.random() * 0.6, rnd(0.6), 0.9, 0.3, 0.8, CP.dust); }
+    qN(X - 1.3, 0.03, z, 4.6, 0, 0, 0, 0.35, 0, 0, 0); return;
+  }
+  if (m === 5) {   // bola de neve: rola de verdade (giro proporcional ao que andou) e espirra neve
+    g.position.set(X, 0, z); U.ball.rotation.z = -q.x / 0.95; U.ball.position.y = 0.95 + Math.abs(Math.sin(t * 9)) * 0.05;
+    for (let k = 0; k < 2; k++) pSpawn(1, X - 0.6 + rnd(0.4), 0.2 + Math.random() * 0.5, z + rnd(0.7), -1.5 + rnd(1), 0.8 + Math.random(), rnd(1.2), 0.7, 0.14, 0.3, [3.2, 3.3, 3.5]);
+    qN(X, 0.03, z, 2.6, 0, 0, 0.05, 0.4, 0, 0, 0); G.shake = Math.max(G.shake, 0.08); return;
+  }
+  const fr = q.k ? 0.78 : 1.14, bk = q.k ? 3.45 : 1.14, hy = q.k ? 0.56 : 0.42;
   g.position.set(X, Math.abs(Math.sin(t * 22)) * 0.012, z); g.rotation.x = Math.sin(t * 9) * (q.k ? 0.012 : 0.02);
   for (const sz of [-0.35, 0.35]) { qA(X + fr, hy, z + sz, 1.0, 1.0, 0.95, 0.7, 1, 0, 0, 1); qA(X + fr + 1.7, 0.06, z + sz, 3.6, 1.0, 0.9, 0.6, 0.38, 0, 0, 0); qA(X - bk, hy + 0.03, z + sz, 0.55, 1.0, 0.08, 0.08, 0.9, 0, 0, 1); }
   qN(X - (bk - fr) / 2, 0.03, z, q.k ? 4.6 : 2.6, 0, 0, 0, 0.45, 0, 0, 0);   // sombra sob o veiculo
   if (Math.random() < 0.7) pSpawn(1, X - bk - 0.1, 0.18, z + rnd(0.3), -1.5, 0.4, rnd(0.4), 0.8, q.k ? 0.3 : 0.2, 0.6, CP.dust);
+}
+// Navio: X no chao, bala de canhao caindo e a explosao; Praia: a onda grande cobrindo a beira
+function skyDraw(t, dt) {
+  const m = V.map;
+  if (m === 5) for (let i = 0; i < 9; i++) { const u = i / 8, x = -20 + u * 40 + Math.sin(t * 0.3 + i) * 1.5, al = 0.2 + 0.14 * Math.sin(t * 0.7 + i * 1.7); qA(x, 11 + Math.sin(t * 0.4 + i * 0.8) * 1.2, -24, 9, 0.2, 1.0, 0.55, al, 0.3, 0, 1); qA(x + 2, 14 + Math.cos(t * 0.35 + i) * 1.2, -25, 8, 0.6, 0.3, 1.0, al * 0.7, -0.3, 0, 1); }
+  if (m === 7) { const N = [[-6.5, 4.2, -9.4, 1.0, 0.15, 0.6], [3.6, 5.5, -9.4, 0.1, 0.9, 1.0], [9, 3.4, -8.9, 1.0, 0.75, 0.1], [-1.5, 2.6, -9.9, 0.4, 1.0, 0.3]]; N.forEach((q, i) => { const fl = Math.sin(t * 2 + i * 2.1) > -0.85 || Math.sin(t * 31 + i) > 0 ? 1 : 0.15; qA(q[0], q[1], q[2], 1.9, q[3], q[4], q[5], 0.95 * fl, 0, 3, 1); qA(q[0], q[1], q[2], 4.5, q[3], q[4], q[5], 0.25 * fl, 0, 0, 1); qA(q[0], 0.06, q[2] + 2.6, 4, q[3], q[4], q[5], 0.12 * fl, 0, 0, 0); });
+    if (!G.lo) for (let k = 0; k < 3; k++) pSpawn(1, rnd(11), 6, rnd(8), 0.6, -9, 0.3, 0.7, 0.035, 0.03, [1.6, 1.8, 2.2, 0.55]); }   // chuva fina
+  if (m === 6) { G.ltT = (G.ltT || 4) - dt; if (G.ltT < 0) { G.ltT = 5 + Math.random() * 7; G.ltF = 0.5; G.ltX = rnd(16); if (Math.random() < 0.6) Au.play('thunder', 0.5); } if (G.ltF > 0) { G.ltF -= dt; const f = G.ltF > 0.38 || (G.ltF < 0.26 && G.ltF > 0.16) ? 1 : 0.15; qA(G.ltX, 12, -26, 40, 0.8, 0.85, 1.0, 0.5 * f, 0, 0, 1); for (let k = 0; k < 6; k++) qA(G.ltX + Math.sin(k * 2.3) * 1.2, 16 - k * 2.4, -25, 1.6, 1, 1, 1, f, 0, 0, 1); qA(0, 0.08, 0, 24, 0.7, 0.8, 1.0, 0.12 * f, 0, 0, 0); } }
+  if (m === 1) for (let i = 0; i < 3; i++) { const a = t * 0.35 + i * 2.1, x = Math.cos(a) * (9 + i * 2), z = -12 + Math.sin(a * 1.3) * 5, fl = Math.sin(t * 9 + i) * 0.25; qN(x - 0.22, 6 + i * 0.6 + fl, z, 0.5, 1, 1, 1, 0.95, 0.5 + fl, 3, 1); qN(x + 0.22, 6 + i * 0.6 + fl, z, 0.5, 1, 1, 1, 0.95, -0.5 - fl, 3, 1); }
+}
+function hazardDraw(t, dt) {
+  if (V.ph !== 'play' && !G.replay) { if (G.balls) for (const b of G.balls) b.visible = false; return; }
+  if (V.map === 6) {
+    const q = dropState(V.el); if (!G.balls) { G.balls = []; const gm = new THREE.SphereGeometry(0.3, 12, 9), mm = new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.4, metalness: 0.6 }); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(gm, mm); b.visible = false; scene.add(b); G.balls.push(b); } }
+    G.balls.forEach((b, i) => { const c = q.cells[i], fall = q.ph === 1 && c != null && q.eta < 0.7; b.visible = fall; if (fall) b.position.set(wx(c % GW) - q.eta * 5, 0.3 + q.eta * 17, wz((c / GW) | 0) - q.eta * 3); });
+    if (q.ph === 1) for (const c of q.cells) { const X = wx(c % GW), Z = wz((c / GW) | 0), Y0 = V.grid[c] === BLOCK ? 0.84 : 0, k = 1 - q.eta / 2, bl = 0.55 + 0.45 * Math.sin(t * (8 + k * 22)); qA(X, Y0 + 0.05, Z, 1.25, 1.0, 0.1, 0.05, 0.75 * bl, 0, 3, 0); qA(X, Y0 + 0.06, Z, 2.6 - k * 1.5, 1.0, 0.25, 0.1, 0.9, 0, 1, 0); qA(X, Y0 + 0.07, Z, 0.9, 1.0, 0.9, 0.3, bl, Math.PI / 4, 2, 0); qA(X, Y0 + 0.07, Z, 0.9, 1.0, 0.9, 0.3, bl, Math.PI * 1.25, 2, 0); qA(X, Y0 + 1.2, Z, 0.8, 1.0, 0.2, 0.1, bl, Math.PI, 2, 1); }
+    if (q.ph === 2 && G.dropFx !== q.cyc) { G.dropFx = q.cyc; for (const c of q.cells) { const X = wx(c % GW), Z = wz((c / GW) | 0); fxBurst(X, Z, CP.ember, 16); fxScorch(X, Z, 1.3); G.rings && (() => { let r0 = G.rings[0]; for (const w of G.rings) if (w.t > r0.t) r0 = w; r0.t = 0; r0.x = X; r0.z = Z; })(); for (let k = 0; k < 8; k++) pSpawn(2, X, 0.2, Z, rnd(3), 2 + Math.random() * 3, rnd(3), 1.2, 0.09, 0.04, 0x8a5a30); for (let k = 0; k < 6; k++) pSpawn(1, X + rnd(0.3), 0.4, Z + rnd(0.3), rnd(1), 1 + Math.random(), rnd(1), 1.1, 0.3, 0.8, 0.12); } }
+  }
+  if (V.map === 1) {
+    const q = waveState(V.el); if (!q.ph) return; const z0 = wz(-0.5);
+    if (q.ph === 1) { const bl = 0.35 + 0.3 * Math.sin(t * 10); for (let x = 0; x < GW; x++) for (let y = 0; y < 2; y++) qA(wx(x), 0.05, wz(y), 1.0, 0.2, 0.6, 1.0, bl, 0, 3, 0); return; }
+    const d = Math.sin(Math.min(1, q.k * 1.15) * Math.PI) * 2.3, zf = z0 + d;   // ate onde a agua chegou (em casas)
+    for (let x = -1; x <= GW; x++) { const X = wx(x), wv = Math.sin(t * 5 + x * 1.3) * 0.12; for (let y = 0; y < d; y += 0.5) { qN(X, 0.1, z0 + y + 0.25, 1.5, 0.16, 0.62, 0.86, 0.5, x + y, 0, 0); qN(X, 0.95 + Math.sin(t * 4 + x + y * 2) * 0.06, z0 + y + 0.25, 2.0, 0.1, 0.55, 0.85, 0.85, x + y, 3, 0); } qN(X, 1.05, zf + wv, 1.5, 1, 1, 1, 0.9, t + x, 0, 0); qN(X + 0.5, 1.15, zf + wv - 0.3, 1.0, 0.9, 0.97, 1, 0.7, -t + x, 0, 0); qN(X, 0.16, zf + wv, 1.3, 1, 1, 1, 0.85, t + x, 0, 0); if (Math.random() < 0.25) pSpawn(1, X + rnd(0.5), 0.3, zf, rnd(0.6), 1 + Math.random(), 0.6, 0.6, 0.12, 0.3, [3.3, 3.4, 3.5]); }
+  }
 }
 // trofeu do vencedor
 function trophyGet() {
@@ -1397,7 +1478,7 @@ function gfxSync(dt) {
   if (G.epoch !== V.epoch || G.map !== V.map) buildArena();
   dprAdapt(dt);
   const C = G.TC[V.map], chars = G.chars;
-  if (C.anim) C.anim(t, dt); if (C.amb) C.amb(t, fdt); carDraw(t); if (G.trophy && G.trophy.visible && !(G.trOn-- > 0)) G.trophy.visible = false;
+  if (C.anim) C.anim(t, dt); if (C.amb) C.amb(t, fdt); carDraw(t); hazardDraw(t, fdt); skyDraw(t, fdt); if (G.trophy && G.trophy.visible && !(G.trOn-- > 0)) G.trophy.visible = false;
   // blocos
   for (let c = 0; c < N; c++) {
     const a = G.rGrid[c], b = V.grid[c]; if (a === b) continue; G.rGrid[c] = b; const m = G.blocks[c]; shadowDirty(0.15);

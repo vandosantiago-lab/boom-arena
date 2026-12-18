@@ -30,9 +30,9 @@ const CHARS = [
 ];
 const NCH = CHARS.length;
 const SLOTCOL = ['#ff4d4d', '#3db8ff', '#ffd23d', '#5dea8c', '#c77dff', '#ff9f43'];
-const MAPS = ['Clássico', 'Praia', 'Jardim', 'Deserto', 'Castelo', 'Gelo', 'Navio pirata', 'Cidade à noite'];
+const MAPS = ['Fábrica', 'Praia', 'Jardim', 'Deserto', 'Castelo', 'Gelo', 'Navio pirata', 'Cidade à noite'];
 const MAPLIST = [0, 1, 3, 5, 6, 7];   // mapas em uso (Jardim e Castelo sairam do jogo)
-const CAR_Y = 4, CAR_T = 14;   // Cidade: rua em que o carro passa e o intervalo entre passagens
+const CAR_Y = 4, CAR_T = 14, LANE = { 3: 6, 5: 6, 7: 4 }, DROP_T = 9, WAVE_T = 13;   // LANE: fileira que algo atravessa (boiada no Deserto, bola de neve no Gelo, carro na Cidade)   // Cidade: rua em que o carro passa e o intervalo entre passagens
 const NMAP = MAPS.length;
 const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão'];
 const DIFFS = ['Fácil', 'Normal', 'Difícil'];
@@ -40,20 +40,29 @@ const EMOTES = ['👍', '😂', '😱', '💣', '😈'];   // o último (risada 
 
 function mapTiles(m) {
   const t = { conv: [], spk: [], tele: [], slow: [], convAt: new Int8Array(N).fill(-1), spkAt: new Uint8Array(N), teleTo: new Int16Array(N).fill(-1), slowAt: new Uint8Array(N), special: new Uint8Array(N), iceAt: new Uint8Array(N), ice: [] };
+  if (m === 0) for (let x = 0; x < GW; x++) { t.conv.push([x, 4, 3]); t.conv.push([x, 6, 1]); }   // Fabrica: duas esteiras, uma para cada lado
   if (m === 1) t.slow = [[6, 3], [6, 4], [6, 5], [6, 6], [6, 7], [4, 4], [5, 4], [7, 4], [8, 4], [4, 6], [5, 6], [7, 6], [8, 6]];
   if (m === 2) t.tele = [[2, 2, 10, 8], [10, 2, 2, 8]];
-  if (m === 3) t.slow = [[4, 2], [8, 2], [2, 4], [10, 4], [2, 6], [10, 6], [4, 8], [8, 8], [6, 4], [6, 6], [4, 5], [8, 5]];
+  if (m === 3) t.slow = [[4, 2], [8, 2], [2, 4], [10, 4], [4, 8], [8, 8], [6, 4], [4, 5], [8, 5]];
   if (m === 4) t.spk = [[2, 2], [10, 2], [2, 8], [10, 8], [6, 4], [6, 6]];
-  if (m === 5) t.ice = [[4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [2, 4], [2, 5], [2, 6], [10, 4], [10, 5], [10, 6], [6, 4], [6, 5], [6, 6]];   // pocas de gelo: so elas escorregam
+  if (m === 5) t.ice = [[4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [2, 4], [2, 5], [10, 4], [10, 5], [6, 4], [6, 5]];   // pocas de gelo: so elas escorregam
   for (const c of t.ice) { t.iceAt[idx(c[0], c[1])] = 1; t.special[idx(c[0], c[1])] = 1; }
-  if (m === 7) for (let x = 0; x < GW; x++) t.special[idx(x, CAR_Y)] = 1;   // a rua do carro fica sem blocos
+  if (LANE[m] != null) for (let x = 0; x < GW; x++) t.special[idx(x, LANE[m])] = 1;   // a rua do carro fica sem blocos
   for (const c of t.conv) { t.convAt[idx(c[0], c[1])] = c[2]; t.special[idx(c[0], c[1])] = 1; }
   for (const c of t.spk) { t.spkAt[idx(c[0], c[1])] = 1; t.special[idx(c[0], c[1])] = 1; }
   for (const c of t.slow) { t.slowAt[idx(c[0], c[1])] = 1; t.special[idx(c[0], c[1])] = 1; }
   for (const c of t.tele) { const a = idx(c[0], c[1]), b = idx(c[2], c[3]); t.teleTo[a] = b; t.teleTo[b] = a; t.special[a] = t.special[b] = 1; }
   return t;
 }
-function carState(el) { const p = el % CAR_T, k = Math.floor(el / CAR_T) & 1, q = carState0(p); q.k = k; q.bk = k ? 3.5 : 0.8; if (k && q.on) q.x = -1.5 + (p - (CAR_T - 2)) * 10; return q; }
+function carState(el) { const p = el % CAR_T, m = V.map, k = m === 7 ? Math.floor(el / CAR_T) & 1 : m === 3 ? 1 : 0, q = carState0(p); q.k = k; q.bk = m === 5 ? 1.0 : k ? 3.5 : 0.8; q.fr = m === 5 ? 1.0 : 0.8; if (k && q.on) q.x = -1.5 + (p - (CAR_T - 2)) * 10; return q; }
+// Navio: tiros de canhao caem em casas marcadas. Tudo sai do relogio da rodada, entao todos os aparelhos veem o mesmo sem trafego extra
+function dropState(el) {
+  const cyc = Math.floor(el / DROP_T), p = el % DROP_T, ph = p < 6.4 ? 0 : p < 8.4 ? 1 : p < 8.75 ? 2 : 0, cells = [];
+  if (ph) for (let i = 0; i < 4; i++) { let h = (Math.imul(cyc + 1, 73856093) ^ Math.imul((V.rnd | 0) + 7, 19349663) ^ Math.imul(i + 3, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h ^= h >>> 13; let x = h % GW, y = (h >>> 8) % GH; if ((x & 1) && (y & 1)) x--; const c = idx(x, y); if (!cells.includes(c)) cells.push(c); }
+  return { cyc, ph, cells, eta: Math.max(0, 8.4 - p) };
+}
+// Praia: onda grande cobre as duas fileiras da beira do mar e derruba quem estiver nelas
+function waveState(el) { const p = el % WAVE_T; return p < 9.4 ? { ph: 0 } : p < 11.4 ? { ph: 1, eta: 11.4 - p } : { ph: 2, k: (p - 11.4) / (WAVE_T - 11.4) }; }
 function carState0(p) { return p < CAR_T - 4 ? { w: 0, on: 0, x: -9 } : p < CAR_T - 2 ? { w: 1, on: 0, x: -9, eta: CAR_T - 2 - p } : { w: 1, on: 1, x: -1.5 + (p - (CAR_T - 2)) * 8, eta: 0 }; }
 const SPK_P = 4.4;
 const spikePhase = (x, y, el) => (el + ((x + y) & 1) * 2.2) % SPK_P;
