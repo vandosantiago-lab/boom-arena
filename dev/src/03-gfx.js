@@ -1483,7 +1483,7 @@ function syncPlayers(dt, fdt, t) {
     if (!c || c.ch !== s.ch || c.ver !== MD.ver || c.lo !== G.lo || c.tm !== (V.teams ? s.tm : -1)) { charFree(c); c = G.chars[i] = buildChar(s.ch, i); c.tm = V.teams ? s.tm : -1; lab.style.color = colOf(i); scene.add(c.g); c.g.visible = false; }
     const p = rpos(i); let ring = false, tag = false, gy = 0;
     if (s.al && !c.alive) { c.alive = true; c.dead = 0; c.g.visible = true; c.x = p.x; c.y = p.y; c.rig.rotation.set(0, 0, 0); c.rig.scale.setScalar(c.sc); c.rig.position.y = 0; if (c.mixer) { c.mixer.stopAllAction(); c.cur = null; c.one = 0; setAnim(c, 'Idle', 0); } }
-    if (!s.al && c.alive) { c.alive = false; c.dead = 2.6; c.shield.visible = false; const X = wx(c.x), Z = wz(c.y); c.dead = 2.2; c.fl = { t: 0, a: Math.random() * 6.283, dir: Math.random() < 0.5 ? -1 : 1, x0: X, z0: Z }; Au.play('sizzle'); for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
+    if (!s.al && c.alive) { c.alive = false; c.dead = 2.6; c.shield.visible = false; const X = wx(c.x), Z = wz(c.y); c.dead = 2.7; c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: (Math.random() * 4) | 0, hop: 0 }; Au.play('sizzle'); for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
     if (c.alive) {
       const dx = p.x - c.x, dy = p.y - c.y;
       if (Math.abs(dx) + Math.abs(dy) > 1.6) { fxBurst(wx(c.x), wz(c.y), CP.tele, 10); c.x = p.x; c.y = p.y; fxBurst(wx(c.x), wz(c.y), CP.tele, 10); if (i === me) Au.play('tele', 0.6); }
@@ -1505,20 +1505,31 @@ function syncPlayers(dt, fdt, t) {
       if (Math.abs(p.x - c.x) + Math.abs(p.y - c.y) > 3 || !netRemote(i)) { c.x = p.x; c.y = p.y; } else { const k = 1 - Math.exp(-dt * 16); c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; }
       c.g.position.set(wx(c.x), 0.62, wz(c.y)); const tr = [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.d & 3]; let dr = tr - c.rot; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.rot += dr * Math.min(1, dt * 14); c.g.rotation.y = c.rot;
       if (c.mixer && c.curName === 'Death_A') { c.mixer.stopAllAction(); c.cur = null; c.one = 0; } _st.moving = p.m; _st.dash = 0; _st.win = 0; _st.stun = 0; animChar(c, _st, fdt, t);
-    } else if (c.dead > 0) {   // pega fogo e sai correndo em zigue-zague, desesperado, ate virar um montinho de cinza
-      c.dead -= fdt; const fl = c.fl || (c.fl = { t: 0, a: 0, dir: 1, x0: c.g.position.x, z0: c.g.position.z }), P0 = c.g.position; fl.t += fdt;
-      if (c.dead > 0.45) {
-        fl.a += fl.dir * fdt * (7 + Math.sin(fl.t * 9) * 5); if (Math.random() < fdt * 2.2) fl.dir = -fl.dir;   // muda de direcao do nada
-        const R = 0.55 + 0.25 * Math.sin(fl.t * 5), tx = clamp(fl.x0 + Math.cos(fl.a) * R, wx(-0.3), wx(GW - 0.7)), tz = clamp(fl.z0 + Math.sin(fl.a) * R, wz(-0.3), wz(GH - 0.7)), ox = P0.x, oz = P0.z, k = Math.min(1, fdt * 14);
-        P0.x += (tx - P0.x) * k; P0.z += (tz - P0.z) * k; P0.y = 0; if (Math.abs(P0.x - ox) + Math.abs(P0.z - oz) > 1e-4) c.g.rotation.y = Math.atan2(P0.x - ox, P0.z - oz);
-        c.rig.position.y = Math.abs(Math.sin(fl.t * 26)) * 0.22; c.rig.rotation.set(0.28, 0, Math.sin(fl.t * 30) * 0.3); c.rig.scale.setScalar(c.sc);
-        if (c.mixer) { _st.moving = true; _st.dash = 0; _st.win = 0; _st.stun = 0; _st.sp = 7; animChar(c, _st, fdt * 1.8, t); }
-        for (let q = 0; q < 2; q++) pSpawn(0, P0.x + rnd(0.18), 0.95 + Math.random() * 0.6, P0.z + rnd(0.18), rnd(0.5), 1.6 + Math.random() * 1.4, rnd(0.5), 0.4, 0.14, 0.03, 0);   // chamas na cabeca e no traseiro
-        if (Math.random() < 0.5) pSpawn(1, P0.x, 1.4, P0.z, rnd(0.4), 1.2, rnd(0.4), 0.9, 0.2, 0.55, 0.12);
-        qA(P0.x, 0.05, P0.z, 2.4, 1.0, 0.5, 0.12, 0.45 + 0.2 * Math.sin(t * 30), 0, 0, 0);
-      } else {   // puf: encolhe, cai de cara e solta fumaca
-        if (!fl.end) { fl.end = 1; for (let q = 0; q < 12; q++) pSpawn(1, P0.x + rnd(0.3), 0.3 + Math.random() * 0.6, P0.z + rnd(0.3), rnd(1.4), 0.8 + Math.random(), rnd(1.4), 1.0, 0.3, 0.75, 0.1); fxScorch(P0.x, P0.z, 1.3); Au.play('splat', 0.6); }
-        const f = Math.max(0, c.dead / 0.45); c.rig.rotation.set(1.5 * (1 - f), 0, 0); c.rig.position.y = 0.1; c.rig.scale.setScalar(c.sc * Math.max(0.01, f));
+    } else if (c.dead > 0) {   // pega fogo e sai correndo gritando pelos corredores, ate cair torrado
+      c.dead -= fdt; const fl = c.fl || (c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: 0, hop: 0 }), P0 = c.g.position; fl.t += fdt;
+      if (c.dead > 0.65) {
+        let step = 4.8 * fdt, guard = 0;   // corre de casa em casa so por onde da para passar; na encruzilhada escolhe um lado qualquer, sem voltar
+        while (step > 1e-4 && guard++ < 4) {
+          const dx = fl.cx - fl.x, dy = fl.cy - fl.y, dist = Math.abs(dx) + Math.abs(dy);
+          if (dist < 1e-3) { const op = []; for (let d = 0; d < 4; d++) { const nx = fl.cx + DX[d], ny = fl.cy + DY[d]; if (inb(nx, ny) && V.grid[idx(nx, ny)] === EMPTY && d !== ((fl.d + 2) & 3)) op.push(d); } const bk = (fl.d + 2) & 3, bx = fl.cx + DX[bk], by = fl.cy + DY[bk]; if (!op.length && inb(bx, by) && V.grid[idx(bx, by)] === EMPTY) op.push(bk); if (!op.length) break; fl.d = op.includes(fl.d) && Math.random() < 0.55 ? fl.d : op[(Math.random() * op.length) | 0]; fl.cx += DX[fl.d]; fl.cy += DY[fl.d]; continue; }
+          const m = Math.min(step, dist); fl.x += Math.sign(dx) * m; fl.y += Math.sign(dy) * m; step -= m;
+        }
+        const ox = P0.x, oz = P0.z, wob = Math.sin(fl.t * 21) * 0.1; P0.x = wx(fl.x) + (DY[fl.d] ? wob : 0); P0.z = wz(fl.y) + (DX[fl.d] ? wob : 0); P0.y = 0;
+        if (Math.abs(P0.x - ox) + Math.abs(P0.z - oz) > 1e-4) { let dr = Math.atan2(P0.x - ox, P0.z - oz) - c.g.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.g.rotation.y += dr * Math.min(1, fdt * 18); }
+        if (fl.hop <= 0 && Math.random() < fdt * 1.6) fl.hop = 0.34; if (fl.hop > 0) fl.hop -= fdt;   // pulinho de quem queimou o traseiro
+        c.rig.position.y = Math.abs(Math.sin(fl.t * 24)) * 0.1 + (fl.hop > 0 ? Math.sin((1 - fl.hop / 0.34) * Math.PI) * 0.7 : 0); c.rig.rotation.set(-0.3 + Math.sin(fl.t * 24) * 0.12, 0, Math.sin(fl.t * 17) * 0.28); c.rig.scale.set(c.sc * (1 + Math.sin(fl.t * 30) * 0.06), c.sc * (1 - Math.sin(fl.t * 30) * 0.08), c.sc);
+        if (c.mixer) { _st.moving = true; _st.dash = 0; _st.win = 0; _st.stun = 0; _st.sp = 9; c.one = 0; animChar(c, _st, fdt, t); }
+        const ry = c.rig.position.y, bx = P0.x - Math.sin(c.g.rotation.y) * 0.22, bz = P0.z - Math.cos(c.g.rotation.y) * 0.22, nf = G.lo ? 2 : 4;
+        for (let q = 0; q < nf; q++) pSpawn(0, P0.x + rnd(0.26), ry + 0.35 + Math.random() * 1.15, P0.z + rnd(0.26), rnd(0.6), 1.8 + Math.random() * 1.8, rnd(0.6), 0.34 + Math.random() * 0.2, 0.2, 0.04, 0);   // labaredas no corpo todo
+        pSpawn(0, bx + rnd(0.1), ry + 0.55, bz + rnd(0.1), rnd(0.4), 2.2, rnd(0.4), 0.45, 0.24, 0.05, 0);                                                                             // traseiro em chamas
+        if (Math.random() < 0.8) pSpawn(1, bx, ry + 1.5, bz, rnd(0.3), 1.1, rnd(0.3), 1.3, 0.22, 0.7, 0.07);                                                                          // rastro de fumaca preta
+        if (Math.random() < 0.5) pSpawn(0, P0.x, ry + 1.2, P0.z, rnd(2.5), 2 + Math.random() * 2, rnd(2.5), 0.6, 0.05, 0.01, 1);                                                      // fagulhas
+        const fk = 0.75 + 0.25 * Math.sin(t * 37) * Math.sin(t * 23); qA(P0.x, ry + 0.75, P0.z, 1.5, 1.0, 0.55, 0.1, 0.75 * fk, t * 3, 0, 1); qA(P0.x, ry + 1.35, P0.z, 1.0, 1.0, 0.8, 0.25, 0.7 * fk, -t * 4, 0, 1); qA(P0.x, 0.05, P0.z, 3.2, 1.0, 0.5, 0.12, 0.5 * fk, 0, 0, 0);
+        if (Math.random() < fdt * 5) fxScorch(P0.x, P0.z, 0.5);   // pegadas queimadas
+      } else {   // cai de cara, torrado, soltando fumaca
+        if (!fl.end) { fl.end = 1; for (let q = 0; q < 14; q++) pSpawn(1, P0.x + rnd(0.3), 0.3 + Math.random() * 0.7, P0.z + rnd(0.3), rnd(1.4), 0.9 + Math.random() * 1.2, rnd(1.4), 1.2, 0.3, 0.85, 0.06); fxScorch(P0.x, P0.z, 1.5); Au.play('thud'); G.shake = Math.max(G.shake, 0.18); }
+        const f = Math.max(0, c.dead / 0.65), g2 = Math.min(1, (1 - f) * 4); c.rig.rotation.set(1.5 * g2, 0, 0); c.rig.position.y = 0.12 * g2 + Math.abs(Math.sin(g2 * Math.PI)) * 0.25; c.rig.scale.setScalar(c.sc * (f < 0.3 ? Math.max(0.01, f / 0.3) : 1));
+        if (Math.random() < 0.6) pSpawn(1, P0.x + rnd(0.2), 0.3, P0.z + rnd(0.2), rnd(0.2), 0.9, rnd(0.2), 1.0, 0.15, 0.5, 0.08); if (Math.random() < 0.4) pSpawn(0, P0.x + rnd(0.2), 0.25, P0.z + rnd(0.2), 0, 1, 0, 0.3, 0.1, 0.02, 0);
       }
       if (c.dead <= 0) { c.g.visible = false; c.fl = null; }
     }

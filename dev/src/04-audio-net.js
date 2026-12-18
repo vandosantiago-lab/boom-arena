@@ -9,6 +9,15 @@ const Au = {
   tone(f0, f1, dur, type, vol, delay = 0) { const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02); },
   nz(dur, f0, f1, vol, delay = 0) { const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random() * 0.4, dur + 0.05); },
   // risada "muahahaha": voz sintetizada com formantes (filtros que imitam a boca aberta em "a")
+  // grito de desespero: um "AAAAAAH!" comprido e tremido que sobe, oscila e despenca no fim (cada vez numa altura diferente)
+  scream(v = 1) {
+    const c = this.ctx, t0 = c.currentTime + 0.02, D = 1.9, k = 0.8 + Math.random() * 0.55, src = c.createOscillator(), sg = c.createGain(), vib = c.createOscillator(), vg = c.createGain();
+    src.type = 'sawtooth'; const fr = src.frequency; fr.setValueAtTime(300 * k, t0); fr.exponentialRampToValueAtTime(560 * k, t0 + 0.16); fr.exponentialRampToValueAtTime(470 * k, t0 + 0.6); fr.exponentialRampToValueAtTime(640 * k, t0 + 1.0); fr.exponentialRampToValueAtTime(520 * k, t0 + 1.45); fr.exponentialRampToValueAtTime(210 * k, t0 + D);
+    vib.frequency.setValueAtTime(7, t0); vib.frequency.linearRampToValueAtTime(13, t0 + D); vg.gain.value = 34 * k; vib.connect(vg); vg.connect(fr); vib.start(t0); vib.stop(t0 + D);
+    sg.gain.setValueAtTime(0.0001, t0); sg.gain.linearRampToValueAtTime(1, t0 + 0.05); sg.gain.setValueAtTime(1, t0 + D * 0.8); sg.gain.exponentialRampToValueAtTime(0.0001, t0 + D);
+    for (const [ff, fa, q] of [[860, 1.0, 8], [1250, 0.7, 8], [2750, 0.3, 7], [3600, 0.14, 6]]) { const bp = c.createBiquadFilter(), fg = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = ff * (0.9 + k * 0.1); bp.Q.value = q; fg.gain.value = fa * 0.3 * v; src.connect(bp); bp.connect(fg); fg.connect(sg); }
+    sg.connect(this.master); src.start(t0); src.stop(t0 + D + 0.03);
+  },
   laugh(v = 1) {
     const c = this.ctx, t0 = c.currentTime + 0.02, F = [[640, 0.9, 11], [1150, 0.5, 9], [2600, 0.22, 7], [3400, 0.1, 6]];
     const syl = [[0.22, 148, 1.0], [0.3, 170, 1.25], [0.2, 138, 1.0], [0.19, 126, 0.9], [0.18, 115, 0.8], [0.26, 100, 0.75], [0.34, 86, 0.6]];
@@ -46,9 +55,9 @@ const Au = {
       else if (name === 'streak') { [[392, 0], [523, 0.09], [659, 0.18], [784, 0.27]].forEach(q => { this.tone(q[0], q[0] * 1.01, 0.22, 'square', 0.14 * v, q[1]); this.tone(q[0] / 2, q[0] / 2, 0.22, 'triangle', 0.12 * v, q[1]); }); this.tone(1568, 1200, 0.4, 'sine', 0.1 * v, 0.36); this.nz(0.3, 8000, 3000, 0.08 * v, 0.27); }   // "muahahaha"
       else if (name === 'splat') { this.nz(0.28, 1400, 160, 0.6 * v); this.tone(260, 70, 0.22, 'sine', 0.5 * v); this.nz(0.2, 600, 120, 0.4 * v, 0.12); }
       else if (name === 'truckhorn') { for (const f of [146, 185]) { this.tone(f, f, 0.9, 'sawtooth', 0.2 * v); this.tone(f, f, 0.5, 'sawtooth', 0.2 * v, 1.0); } }
-      else if (name === 'splat') { this.nz(0.12, 500, 120, 0.4 * v); this.tone(120, 50, 0.18, 'sine', 0.4 * v); }
       else if (name === 'trophy') { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { this.tone(f, f, 0.3, 'triangle', 0.22 * v, i * 0.11); this.tone(f * 2, f * 2, 0.2, 'sine', 0.08 * v, i * 0.11); }); this.tone(1047, 1047, 0.9, 'triangle', 0.2 * v, 0.75); this.tone(1319, 1319, 0.9, 'triangle', 0.16 * v, 0.75); this.tone(1568, 1568, 0.9, 'triangle', 0.16 * v, 0.75); }
-      else if (name === 'sizzle') { this.nz(1.6, 3000, 1200, 0.22 * v); for (let i = 0; i < 7; i++) this.tone(520 + i * 70 + (i & 1) * 160, 760 + i * 80, 0.16, 'square', 0.1 * v, 0.1 + i * 0.2); }
+      else if (name === 'sizzle') { this.scream(v); this.nz(2.0, 2600, 900, 0.16 * v); for (let i = 0; i < 12; i++) this.nz(0.03, 5000, 2000, 0.2 * v, Math.random() * 1.9); }
+      else if (name === 'thud') { this.nz(0.14, 420, 90, 0.5 * v); this.tone(110, 45, 0.2, 'sine', 0.5 * v); this.nz(0.5, 3000, 600, 0.1 * v, 0.1); }
       else if (name === 'wave') { this.nz(1.4, 400, 1800, 0.4 * v); this.nz(1.2, 1800, 300, 0.3 * v, 0.5); }
       else if (name === 'horn') { for (const d of [0, 0.28]) { this.tone(392, 392, 0.2, 'square', 0.16 * v, d); this.tone(494, 494, 0.2, 'square', 0.13 * v, d); } }
       else if (name === 'car') { this.tone(90, 200, 0.7, 'sawtooth', 0.22 * v); this.tone(200, 80, 0.9, 'sawtooth', 0.2 * v, 0.7); this.nz(1.5, 600, 300, 0.25 * v); }
