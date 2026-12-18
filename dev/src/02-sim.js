@@ -129,7 +129,7 @@ function henMove(b, dt) {   // galinha: anda casa a casa pelo caminho mais curto
     for (let h = 0; h < Q.length && goal < 0; h++) { const c = Q[h], x = c % GW, y = (c / GW) | 0; for (let d = 0; d < 4; d++) { const nx = x + DX[d], ny = y + DY[d]; if (!inb(nx, ny)) continue; const n = idx(nx, ny); if (P[n] >= 0 || V.grid[n] !== EMPTY || bombAtCell(nx, ny, b)) continue; P[n] = c; const o = playerAtCell(nx, ny); if (o && teamOf(o.i) !== teamOf(b.o)) { goal = n; break; } if (o) continue; Q.push(n); } }
     if (goal < 0) { b.hx = bx; b.hy = by; return; } let c = goal; while (P[c] !== Q[0]) c = P[c]; b.hx = c % GW; b.hy = (c / GW) | 0; b.hd = b.hx > bx ? 3 : b.hx < bx ? 1 : b.hy > by ? 0 : 2;
   }
-  if (b.hx == null) return; const st = 3.4 * dt, dx = b.hx - b.x, dy = b.hy - b.y; b.x += Math.sign(dx) * Math.min(Math.abs(dx), st); b.y += Math.sign(dy) * Math.min(Math.abs(dy), st);
+  if (b.hx == null) return; const st = 2.2 * dt, dx = b.hx - b.x, dy = b.hy - b.y; b.x += Math.sign(dx) * Math.min(Math.abs(dx), st); b.y += Math.sign(dy) * Math.min(Math.abs(dy), st);
 }
 function hopBomb(b) {   // bomba saltitante: pula 2 casas para a frente (ou 1, ou volta) tres vezes
   let L = null; for (const d of [b.hd, (b.hd + 2) & 3]) { for (const k of [2, 1]) { const x = Math.round(b.x) + DX[d] * k, y = Math.round(b.y) + DY[d] * k; if (inb(x, y) && V.grid[idx(x, y)] === EMPTY && !bombAtCell(x, y)) { L = [x, y, k]; b.hd = d; break; } } if (L) break; }
@@ -261,7 +261,7 @@ function reqAbility(i, type, cx, cy, dir) {
   }
   if (ch === 20) {   // galinha-bomba: persegue o adversario mais proximo por 3 s e explode ao encostar
     const ax = cx + DX[dir], ay = cy + DY[dir], fr = !solidCell(ax, ay) && !bombAtCell(ax, ay) && !playerAtCell(ax, ay); if (V.bombs.some(b => b.o === i && b.hen)) return false; if (!fr && bombAtCell(cx, cy)) return false;
-    const b = mkBomb(i, fr ? ax : cx, fr ? ay : cy, 9, 3); b.range = 2; b.pierce = 0; b.hen = 1; b.hd = dir; s._cdT = Sim.time + cd; return true;
+    const b = mkBomb(i, fr ? ax : cx, fr ? ay : cy, 9, 2); b.range = 2; b.pierce = 0; b.hen = 1; b.hd = dir; s._cdT = Sim.time + cd; return true;
   }
   if (ch === 21) {   // cartola: os blocos colados (4 lados) viram itens
     let n = 0; for (let d = 0; d < 4; d++) { const x = cx + DX[d], y = cy + DY[d]; if (!inb(x, y)) continue; const c = idx(x, y); if (V.grid[c] !== BLOCK) continue; const wl = Sim.walls.has(c); burnBlock(c); const e = Sim.burn.get(c); if (e) { e.t = 0.3; e.pu = wl ? -1 : rollPU(); e.magic = 1; } n++; }
