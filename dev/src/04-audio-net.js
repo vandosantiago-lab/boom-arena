@@ -267,14 +267,15 @@ function snap() {
     p: V.pus.map(p => [p.x, p.y, p.type, p.o | 0, p.fresh > 0 ? 1 : 0]), sf: V.slipFx ? [V.slipFx.n, V.slipFx.i] : 0,
   };
 }
+function elSync(e) { const d = e - V.el; if (Game.mode !== 'client' || V.ph !== 'play' || Math.abs(d) > 0.25) V.el = e; else V.el += d * 0.08; }   // convidado: o relogio da rodada anda sozinho entre os pacotes (os perigos do mapa saem dele); o pacote so corrige o desvio
 function applySnap(g) {
   if (g.l) {   // quadro leve: só o que se mexe; vale apenas depois de um quadro completo da mesma fase
     if (!Net.keyOk || Net.keyOk[0] !== (g.ep | 0) || Net.keyOk[1] !== String(g.ph)) return;
-    V.t = g.t / 10; V.el = g.el / 10; V.c = g.c | 0; V.sh = g.sh | 0; V.ld = Array.isArray(g.ld) ? [+g.ld[0], +g.ld[1]] : null; V.pz = !!g.pz; V.pzBy = g.pb | 0;
+    V.t = g.t / 10; elSync(g.el / 10); V.c = g.c | 0; V.sh = g.sh | 0; V.ld = Array.isArray(g.ld) ? [+g.ld[0], +g.ld[1]] : null; V.pz = !!g.pz; V.pzBy = g.pb | 0;
     if (g.gr) { const gr = String(g.gr); for (let i = 0; i < N; i++) { const k = GCH.indexOf(gr[i]); V.grid[i] = k < 0 ? 0 : k; } }
     for (let i = 0; i < NS; i++) { const a = g.s && g.s[i], s = V.slots[i]; if (!Array.isArray(a) || s.k === '-') continue; s.al = a[0] ? 1 : 0; s.x = a[1] / 100; s.y = a[2] / 100; s.d = a[3] & 3; s.m = a[4] ? 1 : 0; s.inv = a[5] | 0; s.cd = a[6] / 10; s.e = [a[7] | 0, a[8] | 0]; s.dash = a[9] | 0; s.stun = a[10] | 0; s.away = a[11] | 0; s.pq = a[12] | 0; s.px = (a[13] | 0) / 100; s.py = (a[14] | 0) / 100; }
   } else {
-  V.ph = String(g.ph); V.rnd = g.rnd | 0; V.t = g.t / 10; V.el = g.el / 10; V.c = g.c | 0; V.win = g.win | 0; V.mwin = g.mw | 0; V.sh = g.sh | 0; V.ld = Array.isArray(g.ld) ? [+g.ld[0], +g.ld[1]] : null; V.diff = clamp(g.df | 0, 0, 2); Net.opt = Array.isArray(g.o) ? g.o.map(v => v | 0) : null; if (V.ph === 'lobby' && g.bv !== BUILD && Net.bvWarn !== Net.code) { Net.bvWarn = Net.code; toast('O anfitrião está com outra versão do jogo. Se algo ficar estranho, fechem e abram o jogo de novo nos dois aparelhos.', 7000); } if (Net.opt) { V.wn = clamp(Net.opt[4] | 0 || WINS, 1, 9); V.teams = !!Net.opt[6]; V.revOn = !!Net.opt[7]; } if (Array.isArray(g.rk)) Net.rk = g.rk;
+  V.ph = String(g.ph); V.rnd = g.rnd | 0; V.t = g.t / 10; elSync(g.el / 10); V.c = g.c | 0; V.win = g.win | 0; V.mwin = g.mw | 0; V.sh = g.sh | 0; V.ld = Array.isArray(g.ld) ? [+g.ld[0], +g.ld[1]] : null; V.diff = clamp(g.df | 0, 0, 2); Net.opt = Array.isArray(g.o) ? g.o.map(v => v | 0) : null; if (V.ph === 'lobby' && g.bv !== BUILD && Net.bvWarn !== Net.code) { Net.bvWarn = Net.code; toast('O anfitrião está com outra versão do jogo. Se algo ficar estranho, fechem e abram o jogo de novo nos dois aparelhos.', 7000); verCheck(); } if (Net.opt) { V.wn = clamp(Net.opt[4] | 0 || WINS, 1, 9); V.teams = !!Net.opt[6]; V.revOn = !!Net.opt[7]; } if (Array.isArray(g.rk)) Net.rk = g.rk;
   if ((g.map | 0) !== V.map || !V.tiles) { V.map = clamp(g.map | 0, 0, NMAP - 1); V.tiles = mapTiles(V.map); }
   const gr = String(g.gr); for (let i = 0; i < N; i++) { const k = GCH.indexOf(gr[i]); V.grid[i] = k < 0 ? 0 : k; }
   V.pz = !!g.pz; V.pzBy = g.pb | 0;

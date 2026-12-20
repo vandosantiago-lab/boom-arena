@@ -25,7 +25,7 @@ const CHARS = [
   { name: 'Aurora', tag: 'Engolir bomba', desc: 'Engole a bomba à frente (ou embaixo de você) e, no segundo toque, cospe longe. Se demorar 4 s, cospe sozinha.', btn: 'ENGOLIR', col: '#d9281e', cd: 5, k: 16, fam: 1 },
   { name: 'Meteoro', tag: 'Sopro de fogo', desc: 'Cospe fogo em leque curto: duas casas à frente e as duas diagonais. Queima quem estiver perto e quebra blocos.', btn: 'FOGO', col: '#e6dcc6', cd: 9, k: 19, fam: 1 },
   { name: 'Vupt', tag: 'Clone-bomba', desc: 'Solta um clone que anda devagar em linha reta e explode ao encostar em alguém ou num obstáculo.', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
-  { name: 'Seu Pintinho', tag: 'Galinha-bomba', desc: 'Solta uma galinha desesperada que persegue o adversário mais próximo por 3 segundos e explode ao encostar.', btn: 'GALINHA', col: '#f2b632', cd: 10, k: 20 },
+  { name: 'Seu Pintinho', tag: 'Galinha-bomba', desc: 'Solta uma galinha desesperada que persegue o adversário mais próximo por 2 segundos e explode ao encostar.', btn: 'GALINHA', col: '#f2b632', cd: 10, k: 20 },
   { name: 'Abracadabro', tag: 'Cartola', desc: 'Num passe de mágica, os blocos colados nele (nos 4 lados) viram itens.', btn: 'MÁGICA', col: '#7a3fd0', cd: 15, k: 21 },
 ];
 const NCH = CHARS.length;
@@ -34,7 +34,7 @@ const MAPS = ['Fábrica', 'Praia', 'Jardim', 'Deserto', 'Castelo', 'Gelo', 'Navi
 const MAPLIST = [0, 1, 3, 5, 6, 7];   // mapas em uso (Jardim e Castelo sairam do jogo)
 const CAR_Y = 4, CAR_T = 14, LANE = { 3: 6, 5: 6, 7: 4 }, DROP_T = 9, WAVE_T = 13;   // LANE: fileira que algo atravessa (boiada no Deserto, bola de neve no Gelo, carro na Cidade)   // Cidade: rua em que o carro passa e o intervalo entre passagens
 const NMAP = MAPS.length;
-const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão'];
+const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão', 'Casca de banana', 'Bomba saltitante na próxima!'];
 const DIFFS = ['Fácil', 'Normal', 'Difícil'];
 const EMOTES = ['👍', '😂', '😱', '💣', '😈'];   // o último (risada maléfica) só fica disponível logo depois de eliminar alguém
 
@@ -45,7 +45,7 @@ function mapTiles(m) {
   if (m === 2) t.tele = [[2, 2, 10, 8], [10, 2, 2, 8]];
   if (m === 3) t.slow = [[4, 2], [8, 2], [2, 4], [10, 4], [4, 8], [8, 8], [6, 4], [4, 5], [8, 5]];
   if (m === 4) t.spk = [[2, 2], [10, 2], [2, 8], [10, 8], [6, 4], [6, 6]];
-  if (m === 5) t.ice = [[4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [2, 4], [2, 5], [10, 4], [10, 5], [6, 4], [6, 5]];   // pocas de gelo: so elas escorregam
+  if (m === 5) t.ice = [[4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [2, 4], [10, 4], [6, 4], [6, 3], [2, 3], [10, 3]];   // pocas de gelo: so elas escorregam
   for (const c of t.ice) { t.iceAt[idx(c[0], c[1])] = 1; t.special[idx(c[0], c[1])] = 1; }
   if (LANE[m] != null) for (let x = 0; x < GW; x++) t.special[idx(x, LANE[m])] = 1;   // a rua do carro fica sem blocos
   for (const c of t.conv) { t.convAt[idx(c[0], c[1])] = c[2]; t.special[idx(c[0], c[1])] = 1; }
@@ -58,7 +58,7 @@ function carState(el) { const p = el % CAR_T, m = V.map, k = m === 7 ? Math.floo
 // Navio: tiros de canhao caem em casas marcadas. Tudo sai do relogio da rodada, entao todos os aparelhos veem o mesmo sem trafego extra
 function dropState(el) {
   const cyc = Math.floor(el / DROP_T), p = el % DROP_T, ph = p < 6.4 ? 0 : p < 8.4 ? 1 : p < 8.75 ? 2 : 0, cells = [];
-  if (ph) for (let i = 0; i < 4; i++) { let h = (Math.imul(cyc + 1, 73856093) ^ Math.imul((V.rnd | 0) + 7, 19349663) ^ Math.imul(i + 3, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h ^= h >>> 13; let x = h % GW, y = (h >>> 8) % GH; if ((x & 1) && (y & 1)) x--; const c = idx(x, y); if (!cells.includes(c)) cells.push(c); }
+  if (ph) for (let i = 0; i < 4; i++) { let h = (Math.imul(cyc + 1, 73856093) ^ Math.imul((V.rnd | 0) + 7, 19349663) ^ Math.imul(i + 3, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = (h ^ (h >>> 13)) >>> 0; let x = h % GW, y = (h >>> 8) % GH; if ((x & 1) && (y & 1)) x--; const c = idx(x, y); if (!cells.includes(c)) cells.push(c); }
   return { cyc, ph, cells, eta: Math.max(0, 8.4 - p) };
 }
 // Praia: onda grande cobre as duas fileiras da beira do mar e derruba quem estiver nelas
@@ -156,7 +156,8 @@ function updateMover(p, ix, iy, dt) {
     p.dashT -= dt; const r = stepMove(p, p.dashDir, 15 * dt, true); p.d = p.dashDir; p.m = 1;
     if (r.moved < 1e-4) p.dashT = 0;
   } else {
-    if (Math.abs(ix) <= 0.15 && Math.abs(iy) <= 0.15 && p.m && V.tiles.iceAt[cellOf(p)]) { ix = p.d === 3 ? 1 : p.d === 1 ? -1 : 0; iy = p.d === 0 ? 1 : p.d === 2 ? -1 : 0; p.sld = 1; } else p.sld = 0;
+    const sa = (p.d & 1) ? p.x : p.y, sr = (sa - Math.round(sa)) * ((p.d === 0 || p.d === 3) ? 1 : -1), onIce = V.tiles.iceAt[cellOf(p)];   // saiu do gelo no meio do caminho: termina o deslize no centro da casa em vez de parar na divisa
+    if (Math.abs(ix) <= 0.15 && Math.abs(iy) <= 0.15 && p.m && (onIce || (p.sld && sr < -1e-3))) { ix = p.d === 3 ? 1 : p.d === 1 ? -1 : 0; iy = p.d === 0 ? 1 : p.d === 2 ? -1 : 0; p.sld = 1; p.lim = onIce ? 0 : -sr; } else { if (p.sld) p.lim = 0; p.sld = 0; }
     const ax = Math.abs(ix), ay = Math.abs(iy); let moved = 0;
     if (ax > 0.15 || ay > 0.15) {
       const c = p.m ? p.d : -1, cH = c === 1 || c === 3, hdir = ix > 0 ? 3 : 1, vdir = iy > 0 ? 0 : 2;

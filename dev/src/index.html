@@ -132,11 +132,14 @@ input:focus{border-color:var(--acc)}input::placeholder{color:var(--dim);font-wei
 .mapc.sel::after{content:"✓";position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#2a1600;font-size:13px;font-weight:900;line-height:20px;text-align:center}
 .mapc:disabled{opacity:.55}.mapc.sel:disabled{opacity:1}
 .mR s{background:linear-gradient(135deg,#6a3df0,#e23fc0)}.mR s::after{content:"?";position:absolute;right:30px;top:0;font:900 30px/40px var(--disp);color:rgba(255,255,255,.5)}
-.m0 s{background:repeating-conic-gradient(#4cc257 0 25%,#3da648 0 50%) 0 0/22px 22px}
+.m0 s{background:repeating-linear-gradient(90deg,#f2c21a 0 9px,#1b1d24 9px 18px) 0 40%/100% 9px no-repeat,repeating-linear-gradient(90deg,#1b1d24 0 9px,#f2c21a 9px 18px) 0 68%/100% 9px no-repeat,linear-gradient(#8d9099,#6f737d)}
 .m1 s{background:linear-gradient(165deg,#2fb4ff 0 30%,#bfeaff 30% 36%,#f3d48a 36%)}
 .m2 s{background:radial-gradient(circle at 20% 30%,#ff7ac3 0 4px,transparent 5px),radial-gradient(circle at 70% 22%,#ffe066 0 4px,transparent 5px),radial-gradient(circle at 48% 48%,#ff7ac3 0 3px,transparent 4px),repeating-conic-gradient(#2f9a5a 0 25%,#278650 0 50%) 0 0/22px 22px}
 .m3 s{background:radial-gradient(circle at 78% 26%,#ffe9a3 0 9px,transparent 10px),linear-gradient(170deg,#f2b257 0 55%,#cf7f2e 55%)}
 .m4 s{background:repeating-linear-gradient(0deg,transparent 0 10px,rgba(0,0,0,.28) 10px 12px),repeating-linear-gradient(90deg,#767d92 0 20px,#5d6379 20px 22px)}
+.m5 s{background:radial-gradient(circle at 76% 34%,#fff 0 9px,transparent 10px),linear-gradient(170deg,#d6f1ff 0 55%,#7fc4ee 55%)}
+.m6 s{background:linear-gradient(180deg,transparent 64%,#1c6ea8 64%),repeating-linear-gradient(90deg,#8a5a2c 0 12px,#734821 12px 14px)}
+.m7 s{background:radial-gradient(circle at 80% 24%,#ffe9a3 0 5px,transparent 6px),repeating-linear-gradient(90deg,transparent 0 10px,#f2c21a 10px 18px) 0 70%/100% 3px no-repeat,linear-gradient(180deg,#141a3a 0 52%,#2b2f3c 52%)}
 .more-t{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:48px;margin-top:var(--s4);padding:var(--s2) var(--s3);border-radius:var(--r2);background:var(--surf);border:1px solid var(--line);text-align:left}
 .more-t b{font-size:var(--f3);flex:none}.more-t i{flex:1;min-width:0;font-style:normal;font-size:var(--f1);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .more-t svg{width:18px;height:18px;flex:none;transition:transform .15s}.more-t.open svg{transform:rotate(180deg)}
@@ -209,7 +212,7 @@ input:focus{border-color:var(--acc)}input::placeholder{color:var(--dim);font-wei
 #topr{display:flex;gap:6px;flex:none}
 #b-set,#b-pause{width:44px;height:44px;border-radius:var(--r2);background:rgba(14,17,30,.8);border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
 #b-set svg,#b-pause svg{width:20px;height:20px}
-#hud.rend #feed{display:none}#feed{position:absolute;right:calc(8px + var(--sar));top:calc(60px + var(--sat));display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:70%}
+#hud.rend #feed{display:none}#feed{position:absolute;right:calc(8px + var(--sar));top:calc(100px + var(--sat));display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:70%}
 .kf{display:flex;align-items:center;gap:5px;max-width:100%;height:28px;background:rgba(10,13,24,.86);border:1px solid rgba(255,255,255,.14);border-radius:var(--pill);padding:0 10px 0 3px;font-size:12px;font-weight:600;color:#dfe5f3;white-space:nowrap;animation:kfi .22s ease-out,kfo .4s 4.3s forwards}
 .kf .av{width:22px;height:22px;border-width:2px}.kf b{font-weight:800;overflow:hidden;text-overflow:ellipsis;max-width:84px}
 @keyframes kfi{from{transform:translateX(30px);opacity:0}}@keyframes kfo{to{opacity:0}}
@@ -272,12 +275,12 @@ input:focus{border-color:var(--acc)}input::placeholder{color:var(--dim);font-wei
 .lab{position:fixed;left:0;top:0;z-index:5;pointer-events:none;white-space:nowrap;font-weight:900}
 .lab.emo{font-size:30px;filter:drop-shadow(0 2px 4px #000)}
 .lab.you{font-size:12px;background:rgba(14,17,30,.9);padding:3px 9px;border-radius:var(--pill);border:1.5px solid currentColor}
-#b-ready.on{background:#1f9a58;box-shadow:0 5px 0 #0f5a32}.slot em.rdy{position:absolute;right:8px;bottom:5px;font:700 10px/1 system-ui,sans-serif;font-style:normal;color:#ffb347}.slot em.rdy.ok{color:#5dff9a}.slot{position:relative}#ink{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;opacity:0;transition:opacity .7s}#ink.on{opacity:1;transition:opacity .08s}#banner.ks b{font-size:clamp(34px,9vw,54px);color:#ffd23d;text-shadow:0 0 18px rgba(255,120,0,.8),0 3px 0 #7a2d00}#banner.ks span{color:#fff}#flash{position:fixed;inset:0;z-index:8;pointer-events:none;background:#fff;opacity:0}#flash.on{animation:fl .28s ease-out}@keyframes fl{0%{opacity:.55}100%{opacity:0}}
+#b-ready.on{background:#1f9a58;box-shadow:0 5px 0 #0f5a32}.slot em.rdy{position:absolute;right:8px;bottom:5px;font:700 10px/1 system-ui,sans-serif;font-style:normal;color:#ffb347}.slot em.rdy.ok{color:#5dff9a}.slot:has(em.rdy) i{padding-right:64px}.slot:has(em.rdy.ok) i{padding-right:50px}.slot{position:relative}#ink{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;opacity:0;transition:opacity .7s}#ink.on{opacity:1;transition:opacity .08s}#banner.ks b{font-size:clamp(34px,9vw,54px);color:#ffd23d;text-shadow:0 0 18px rgba(255,120,0,.8),0 3px 0 #7a2d00}#banner.ks span{color:#fff}#flash{position:fixed;inset:0;z-index:8;pointer-events:none;background:#fff;opacity:0}#flash.on{animation:fl .28s ease-out}@keyframes fl{0%{opacity:.55}100%{opacity:0}}
 #vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(8,12,30,.38) 100%)}
 #netq{position:fixed;left:calc(6px + var(--sal));bottom:calc(3px + var(--sab));z-index:6;font-size:11px;opacity:.7;pointer-events:none;color:#c9d0e0}
 #toast{position:fixed;left:50%;top:calc(64px + var(--sat));transform:translate(-50%,-12px);background:rgba(14,17,30,.96);border:1px solid rgba(255,255,255,.2);padding:9px 16px;border-radius:var(--r3);font-size:var(--f2);font-weight:700;opacity:0;transition:opacity .2s,transform .2s;z-index:60;pointer-events:none;width:max-content;max-width:92%;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-body.ing #toast{top:calc(100px + var(--sat))}
+body.ing #toast{top:calc(56px + var(--sat))}
 #loaderr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--bg);z-index:99}
 /* ---------- paisagem (celular deitado) ---------- */
 @media (orientation:landscape) and (max-height:520px){#banner.rc{top:auto!important;bottom:4px!important;transform:none!important}#banner.rc .rcard{transform:scale(.72);transform-origin:50% 100%}
@@ -321,7 +324,7 @@ body.ing #toast{top:calc(100px + var(--sat))}
  #bt-ab{left:auto;right:8px;bottom:100px;width:72px;height:72px}
  #bt-emo{right:20px;bottom:184px}
  #emos{right:calc(112px + var(--sar));bottom:calc(192px + var(--sab))}
- #feed{max-width:44%}
+ #feed{max-width:44%;top:calc(60px + var(--sat))}
  #banner.rc{bottom:auto;top:calc(54px + var(--sat))}
  .rcard{width:min(520px,100%);padding:var(--s2) var(--s3);display:flex;align-items:center;gap:var(--s3)}
  .rc-h{flex:1;min-width:0}.rc-h .av{width:48px;height:48px}.rc-h b{font-size:18px}
@@ -330,7 +333,7 @@ body.ing #toast{top:calc(100px + var(--sat))}
  #ob-b{right:calc(100px + var(--sar));bottom:calc(30px + var(--sab));width:auto}#ob-a{right:calc(92px + var(--sar));bottom:calc(120px + var(--sab));width:auto}
  #ob-b,#ob-a{flex-direction:row;align-items:center}#ob-b::after,#ob-a::after{border-top-color:transparent;border-left-color:#fff;margin:0 0 0 -5px}
  .ghost{left:calc(70px + var(--sal));bottom:calc(84px + var(--sab))}
- body.ing #toast{top:calc(90px + var(--sat))}
+ body.ing #toast{top:auto;bottom:calc(8px + var(--sab))}
  #spec b{display:inline;font-size:var(--f1);margin-right:8px} #spec{bottom:auto;top:calc(56px + var(--sat));font-size:var(--f1);padding:6px 14px}
 }
 @media (max-width:380px){#ob-j b{white-space:normal;width:104px;line-height:1.2;border-radius:var(--r2)}#ob-j::after{margin-left:45px}}
@@ -465,7 +468,7 @@ body.ing #toast{top:calc(100px + var(--sat))}
   <p><b>Controles:</b> arraste o lado esquerdo da tela para andar. Botão vermelho solta a bomba; o botão colorido usa o poder do seu personagem. No computador: setas ou WASD para andar, Espaço para a bomba, E para o poder e P para pausar.</p>
   <p><b>Itens</b> aparecem ao destruir blocos:</p>
   <div id="how-list"></div>
-  <p><b>Mapas:</b> o Clássico é o campo verde tradicional; na Praia e no Deserto há areia fofa que deixa lento; no Jardim, túneis que teleportam; no Castelo, espinhos que sobem do chão. No último minuto a arena começa a fechar.</p><p><b>Modos:</b> em Times, vermelho enfrenta azul e a rodada acaba quando só um time resta. Com a Vingança ligada, quem foi eliminado anda pela borda e arremessa bombas na arena até ela começar a fechar. O ranking da sala soma as vitórias de todas as partidas.</p><p><b>Bomba na cabeça:</b> quem leva uma bomba arremessada em cima fica tonto por um instante.</p>
+  <p><b>Mapas:</b> cada mapa tem um perigo próprio, sempre avisado antes. Fábrica: esteiras que carregam você e as bombas. Praia: areia fofa que deixa lento e uma onda grande que derruba quem estiver na beira do mar. Deserto: areia fofa e a boiada que cruza a trilha. Gelo: poças que escorregam e uma bola de neve gigante. Navio pirata: balas de canhão caem nas casas marcadas com X e o balanço faz as bombas escorregarem. Cidade à noite: carro e caminhão passam pela rua. No último minuto a arena começa a fechar.</p><p><b>Modos:</b> em Times, vermelho enfrenta azul e a rodada acaba quando só um time resta. Com a Vingança ligada, quem foi eliminado anda pela borda e arremessa bombas na arena até ela começar a fechar. O ranking da sala soma as vitórias de todas as partidas.</p><p><b>Bomba na cabeça:</b> quem leva uma bomba arremessada em cima fica tonto por um instante.</p>
   <p style="font-size:12px;color:#8f99b3">Personagens 3D: KayKit, de Kay Lousberg (licença CC0).</p>
   <button id="b-howx" class="btn pri">Entendi</button>
 </div></div>

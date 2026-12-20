@@ -606,7 +606,7 @@ function buildArena() {
   for (const o of G.pus.values()) puFree(o); G.pus.clear();
   G.flames.clear(); G.blocks.fill(null); G.burning.length = 0; G.solids.length = 0; G.tiles.length = 0;
   for (const d of G.decals) d.t = 0; for (const q of G.rings) q.t = 1; for (const q of G.flashes) q.t = 0; P.n = 0;
-  for (const c of G.chars) if (c) { c.alive = false; c.dead = 0; c.g.visible = false; }
+  for (const c of G.chars) if (c) { c.alive = false; c.dead = 0; c.g.visible = false; } if (G.trophy) G.trophy.visible = false;
   if (G.hk) for (const h of G.hk) if (h) h.on = h.rope.visible = h.head.visible = false;
   const A = G.arena = new THREE.Group(); scene.add(A);
   scene.background = new THREE.Color(T.sky[1]).lerp(new THREE.Color(T.sky[0]), 0.55); scene.fog = new THREE.Fog(T.fog, 34, 90); scene.environment = C.env;
@@ -1283,7 +1283,7 @@ function camUpdate(dt) {
   if (G.zoom > 0.002 && G.zx != null) { tx = lerp(tx, G.zx, G.zoom * 0.85); tz = lerp(tz, G.zz, G.zoom * 0.85); d = lerp(d, G.camD * (G.zd || 0.55), G.zoom); if (rp) az += ((G.replayP || 0) - 0.5) * 0.7 * G.zoom; else if (wn) az += Math.sin(G.time * 0.9) * 0.25 * G.zoom; }
   G.winK = (G.winK || 0) + ((wn ? 1 : 0) - (G.winK || 0)) * Math.min(1, dt * 2.5); const el = lerp(G.elev, Math.min(G.elev, 0.74), G.winK), ly = 0.55 * G.winK;   // close da vitória: a câmera desce para mostrar o rosto do campeão
   G.shake *= Math.exp(-dt * 7); G.punch = (G.punch || 0) * Math.exp(-dt * 9); d *= 1 - 0.06 * G.punch;
-  cam.position.set(tx + Math.sin(az) * Math.cos(el) * d + rnd(G.shake), ly + Math.sin(el) * d + rnd(G.shake), tz + Math.cos(az) * Math.cos(el) * d + rnd(G.shake * 0.5)); cam.lookAt(tx, ly, tz);
+  cam.position.set(tx + Math.sin(az) * Math.cos(el) * d + rnd(G.shake), ly + Math.sin(el) * d + rnd(G.shake), tz + Math.cos(az) * Math.cos(el) * d + rnd(G.shake * 0.5)); cam.lookAt(tx, ly, tz); if (V.map === 6 && (V.ph === 'play' || G.replay)) { const p = V.el % 8, k = p > 5.6 && p < 7.2 ? Math.sin((p - 5.6) / 1.6 * Math.PI) : 0; if (k > 0) cam.rotateZ(((Math.floor(V.el / 8) & 1) ? -1 : 1) * 0.07 * k); }
   if (scene.fog) { scene.fog.near = d + 16; scene.fog.far = d + 120; }
 }
 
@@ -1405,8 +1405,8 @@ function carBuild() {
 function carDraw(t) {
   const m = V.map, on = LANE[m] != null && (V.ph === 'play' || G.replay), q = on ? carState(V.el) : null;
   if (!G.car) { if (!q || !q.w) return; G.car = carBuild(); }
-  const g = G.car, U = g.userData; g.visible = !!(q && q.on); if (!on) return; const z = wz(LANE[m]);
-  if (q.w && !q.on && Math.sin(t * 14) > 0) for (let x = 0; x < GW; x += 2) qA(wx(x), 0.06, z, 1.6, 1.0, 0.2, 0.1, 0.4, 0, 0, 0);   // aviso: a faixa pisca em vermelho
+  const g = G.car, U = g.userData; if (on && q.w && !q.on && q.eta < 0.9) { q.x = -1.5 - q.eta * (q.k ? 10 : 8); q.vis = 1; } g.visible = !!(q && (q.on || q.vis)); if (!on) return; const z = wz(LANE[m]);
+  if (q.w && !q.on && Math.sin(t * 14) > 0) for (let x = 0; x < GW; x++) { qN(wx(x), 0.05, z, 0.96, 1, 0.04, 0.03, 0.45, 0, 3, 0); if (!(x & 1)) qA(wx(x), 0.06, z, 1.6, 1.0, 0.2, 0.1, 0.4, 0, 0, 0); }   // aviso: a faixa pisca em vermelho
   if (!g.visible) return; const X = wx(q.x); U.c.visible = m === 7 && !q.k; U.k.visible = m === 7 && !!q.k; U.hd.visible = m === 3; U.bl.visible = m === 5; g.rotation.x = 0;
   if (m === 3) {   // boiada: cada boi galopa fora de compasso, cabeca balancando, poeira para todo lado
     g.position.set(X + 0.3, 0, z); U.hd.scale.setScalar(1.22); for (const b of U.oxen) { const w = t * 17 + b.ph; b.o.position.y = Math.abs(Math.sin(w)) * 0.16; b.o.rotation.z = Math.sin(w) * 0.1; b.head.rotation.z = Math.sin(w * 0.5) * 0.25; b.legs.forEach((l, i) => { l.rotation.z = Math.sin(w + (i & 1 ? 0 : 3.14) + (i > 1 ? 1.2 : 0)) * 0.8; }); if (Math.random() < 0.5) pSpawn(1, X + 0.3 + b.o.position.x - 0.3, 0.15, z + b.o.position.z + rnd(0.2), -1 + rnd(0.6), 0.5 + Math.random() * 0.6, rnd(0.6), 0.9, 0.3, 0.8, CP.dust); }
@@ -1564,7 +1564,8 @@ function syncPlayers(dt, fdt, t) {
     if (!c || c.ch !== s.ch || c.ver !== MD.ver || c.lo !== G.lo || c.tm !== (V.teams ? s.tm : -1)) { charFree(c); c = G.chars[i] = buildChar(s.ch, i); c.tm = V.teams ? s.tm : -1; lab.style.color = colOf(i); scene.add(c.g); c.g.visible = false; }
     const p = rpos(i); let ring = false, tag = false, gy = 0;
     if (s.al && !c.alive) { c.alive = true; c.dead = 0; c.g.visible = true; c.x = p.x; c.y = p.y; c.rig.rotation.set(0, 0, 0); c.rig.scale.setScalar(c.sc); c.rig.position.y = 0; if (c.mixer) { c.mixer.stopAllAction(); c.cur = null; c.one = 0; setAnim(c, 'Idle', 0); } }
-    if (!s.al && c.alive) { c.alive = false; c.dead = 2.6; c.shield.visible = false; const X = wx(c.x), Z = wz(c.y); c.dead = 2.7; c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: (Math.random() * 4) | 0, hop: 0 }; Au.play('sizzle'); for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
+    if (!s.al && c.alive && V.ph !== 'play' && V.ph !== 'rend') { c.alive = false; c.dead = 0; c.fl = null; c.g.visible = false; c.shield.visible = false; }   // voltou para a sala: ninguem morreu
+    if (!s.al && c.alive) { c.alive = false; c.dead = 2.6; c.shield.visible = false; c.rig.visible = true; const X = wx(c.x), Z = wz(c.y); c.dead = 2.7; c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: (Math.random() * 4) | 0, hop: 0 }; Au.play('sizzle'); for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
     if (c.alive) {
       const dx = p.x - c.x, dy = p.y - c.y;
       if (Math.abs(dx) + Math.abs(dy) > 1.6) { fxBurst(wx(c.x), wz(c.y), CP.tele, 10); c.x = p.x; c.y = p.y; fxBurst(wx(c.x), wz(c.y), CP.tele, 10); if (i === me) Au.play('tele', 0.6); }
@@ -1582,7 +1583,7 @@ function syncPlayers(dt, fdt, t) {
       if (c.hadShield && !s.shield) { Au.play('clang'); actOnce(c, 'Block', 0.45); } c.hadShield = !!s.shield; c.shield.visible = !!s.shield; if (s.shield) c.shield.scale.setScalar((c.mixer ? 0.72 : 0.62) + Math.sin(t * 5) * 0.02);
       c.rig.visible = !(s.inv && !dash && Math.sin(t * 40) > 0.2); ring = true; tag = !win;
     } else if (s.rev && c.dead <= 0.05) {
-      c.g.visible = true; c.rig.rotation.set(0, 0, 0); c.rig.position.y = 0; c.rig.scale.setScalar(c.sc * 0.85); tag = true; gy = 0.62;
+      c.g.visible = c.rig.visible = true; c.rig.rotation.set(0, 0, 0); c.rig.position.y = 0; c.rig.scale.setScalar(c.sc * 0.85); tag = true; gy = 0.62;
       if (Math.abs(p.x - c.x) + Math.abs(p.y - c.y) > 3 || !netRemote(i)) { c.x = p.x; c.y = p.y; } else { const k = 1 - Math.exp(-dt * 16); c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; }
       c.g.position.set(wx(c.x), 0.62, wz(c.y)); const tr = [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.d & 3]; let dr = tr - c.rot; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.rot += dr * Math.min(1, dt * 14); c.g.rotation.y = c.rot;
       if (c.mixer && c.curName === 'Death_A') { c.mixer.stopAllAction(); c.cur = null; c.one = 0; } _st.moving = p.m; _st.dash = 0; _st.win = 0; _st.stun = 0; animChar(c, _st, fdt, t);
@@ -1600,12 +1601,12 @@ function syncPlayers(dt, fdt, t) {
         if (fl.hop <= 0 && Math.random() < fdt * 1.6) fl.hop = 0.34; if (fl.hop > 0) fl.hop -= fdt;   // pulinho de quem queimou o traseiro
         c.rig.position.y = Math.abs(Math.sin(fl.t * 24)) * 0.1 + (fl.hop > 0 ? Math.sin((1 - fl.hop / 0.34) * Math.PI) * 0.7 : 0); c.rig.rotation.set(-0.3 + Math.sin(fl.t * 24) * 0.12, 0, Math.sin(fl.t * 17) * 0.28); c.rig.scale.set(c.sc * (1 + Math.sin(fl.t * 30) * 0.06), c.sc * (1 - Math.sin(fl.t * 30) * 0.08), c.sc);
         if (c.mixer) { _st.moving = true; _st.dash = 0; _st.win = 0; _st.stun = 0; _st.sp = 9; c.one = 0; animChar(c, _st, fdt, t); }
-        const ry = c.rig.position.y, bx = P0.x - Math.sin(c.g.rotation.y) * 0.22, bz = P0.z - Math.cos(c.g.rotation.y) * 0.22, nf = G.lo ? 2 : 4;
+        const ry = c.rig.position.y, bx = P0.x - Math.sin(c.g.rotation.y) * 0.22, bz = P0.z - Math.cos(c.g.rotation.y) * 0.22; fl.pa = (fl.pa || 0) + fdt * 30; const tk = Math.min(3, fl.pa | 0), nf = (G.lo ? 1 : 2) * tk; fl.pa -= fl.pa | 0;
         for (let q = 0; q < nf; q++) pSpawn(0, P0.x + rnd(0.26), ry + 0.35 + Math.random() * 1.15, P0.z + rnd(0.26), rnd(0.6), 1.8 + Math.random() * 1.8, rnd(0.6), 0.34 + Math.random() * 0.2, 0.2, 0.04, 0);   // labaredas no corpo todo
-        pSpawn(0, bx + rnd(0.1), ry + 0.55, bz + rnd(0.1), rnd(0.4), 2.2, rnd(0.4), 0.45, 0.24, 0.05, 0);                                                                             // traseiro em chamas
-        if (Math.random() < 0.8) pSpawn(1, bx, ry + 1.5, bz, rnd(0.3), 1.1, rnd(0.3), 1.3, 0.22, 0.7, 0.07);                                                                          // rastro de fumaca preta
-        if (Math.random() < 0.5) pSpawn(0, P0.x, ry + 1.2, P0.z, rnd(2.5), 2 + Math.random() * 2, rnd(2.5), 0.6, 0.05, 0.01, 1);                                                      // fagulhas
-        const fk = 0.75 + 0.25 * Math.sin(t * 37) * Math.sin(t * 23); qA(P0.x, ry + 0.75, P0.z, 1.5, 1.0, 0.55, 0.1, 0.75 * fk, t * 3, 0, 1); qA(P0.x, ry + 1.35, P0.z, 1.0, 1.0, 0.8, 0.25, 0.7 * fk, -t * 4, 0, 1); qA(P0.x, 0.05, P0.z, 3.2, 1.0, 0.5, 0.12, 0.5 * fk, 0, 0, 0);
+        if (tk) pSpawn(0, bx + rnd(0.1), ry + 0.55, bz + rnd(0.1), rnd(0.4), 2.2, rnd(0.4), 0.45, 0.24, 0.05, 0);                                                                             // traseiro em chamas
+        if (tk && Math.random() < 0.8) pSpawn(1, bx, ry + 1.5, bz, rnd(0.3), 1.1, rnd(0.3), 1.3, 0.22, 0.7, 0.07);                                                                          // rastro de fumaca preta
+        if (tk && Math.random() < 0.5) pSpawn(0, P0.x, ry + 1.2, P0.z, rnd(2.5), 2 + Math.random() * 2, rnd(2.5), 0.6, 0.05, 0.01, 1);                                                      // fagulhas
+        const fk = 0.75 + 0.25 * Math.sin(t * 37) * Math.sin(t * 23); qA(P0.x, ry + 0.75, P0.z, 1.5, 1.0, 0.55, 0.1, 0.3 * fk, t * 3, 0, 1); qA(P0.x, ry + 1.35, P0.z, 1.0, 1.0, 0.8, 0.25, 0.28 * fk, -t * 4, 0, 1); qA(P0.x, 0.05, P0.z, 3.2, 1.0, 0.5, 0.12, 0.5 * fk, 0, 0, 0);
         if (Math.random() < fdt * 5) fxScorch(P0.x, P0.z, 0.5);   // pegadas queimadas
       } else {   // cai de cara, torrado, soltando fumaca
         if (!fl.end) { fl.end = 1; for (let q = 0; q < 14; q++) pSpawn(1, P0.x + rnd(0.3), 0.3 + Math.random() * 0.7, P0.z + rnd(0.3), rnd(1.4), 0.9 + Math.random() * 1.2, rnd(1.4), 1.2, 0.3, 0.85, 0.06); fxScorch(P0.x, P0.z, 1.5); Au.play('thud'); G.shake = Math.max(G.shake, 0.18); }
@@ -1616,7 +1617,7 @@ function syncPlayers(dt, fdt, t) {
     }
     // sombra de contato, anel do jogador e seta sobre a cabeça (tudo no lote de quads: nenhum draw call por boneco)
     if (c.g.visible) {
-      const X = wx(c.x), Z = wz(c.y), k = c.c3, own = i === me && G.inGame;
+      const X = c.g.position.x, Z = c.g.position.z, k = c.c3, own = i === me && G.inGame;
       qN(X, 0.021, Z, gy ? 0.8 : 1.2, 0, 0, 0, gy ? 0.3 : (c.alive ? 0.62 : 0.3), 0, 0, 0);
       if (ring) { if (own) { const ph = (t * 0.9) % 1; qA(X, 0.03, Z, 1.9, k.r, k.g, k.b, 0.5, 0, 0, 0); qN(X, 0.027, Z, 1.2 + ph * 1.1, 1, 1, 1, 0.7 * (1 - ph), 0, 1, 0); qN(X, 0.029, Z, 1.36 + Math.sin(t * 5) * 0.08, 1, 1, 1, 1, 0, 1, 0); qN(X, 0.03, Z, 1.2 + Math.sin(t * 5) * 0.08, k.r, k.g, k.b, 1, 0, 1, 0); } else qN(X, 0.027, Z, 1.08, k.r, k.g, k.b, 0.95, 0, 1, 0); }
       if (tag) { const ty = (c.tagY || 1.5) + gy + Math.sin(t * 4 + c.ch) * 0.04; if (own) { const b = Math.abs(Math.sin(t * 3.2)) * 0.14; qN(X, ty + 0.16 + b, Z, 0.56, 1, 1, 1, 1, 0, 2, 1); qN(X, ty + 0.17 + b, Z, 0.4, k.r, k.g, k.b, 1, 0, 2, 1); } else qN(X, ty, Z, 0.27, k.r, k.g, k.b, 1, 0, 2, 1); }
