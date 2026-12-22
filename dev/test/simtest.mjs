@@ -9,12 +9,12 @@ function play(S, o, R) {
   const bad = (k, m) => { (R.bad[k] = R.bad[k] || { n: 0, ex: [] }).n++; if (R.bad[k].ex.length < 4) R.bad[k].ex.push(m + ' | ' + JSON.stringify(o) + ' rodada ' + V.rnd + ' el=' + V.el.toFixed(2)); };
   S.seed(o.seed); setup(S, o); LOG.deaths.length = 0;
   const limit = (o.time || 120);
-  let rnd = 0, born = new Map(), wb = null, still = null, meet = -1, first = -1, seen = new Map(), g = 0, dStart = 0, over = false, lastDeath = 0;
+  let rnd = 0, born = new Map(), wb = null, still = null, meet = -1, first = -1, seen = new Map(), g = 0, dStart = 0, over = false, lastDeath = 0, pos0 = [];
   const DR = R.diff[o.diff];
   for (; V.ph !== 'mend'; g++) {
     if (g > 60 * (limit + 12) * V.wn * 5) { bad('partida nao termina', V.ph); break; }
     const prePh = V.ph; S.simTick(DT);
-    if (V.rnd !== rnd) { rnd = V.rnd; born = new Map(); still = V.slots.map(() => ({ x: 0, y: 0, t: 0 })); meet = first = -1; wb = V.slots.map(s => s.w); dStart = LOG.deaths.length; over = false; LOG.boom.clear(); LOG.eaten.clear(); }
+    if (V.rnd !== rnd) { rnd = V.rnd; born = new Map(); still = V.slots.map(() => ({ x: 0, y: 0, t: 0 })); pos0 = V.slots.map(s => s.k === '-' ? -1 : S.SPAWNS.findIndex(q => q[0] === Math.round(s.x) && q[1] === Math.round(s.y))); meet = first = -1; wb = V.slots.map(s => s.w); dStart = LOG.deaths.length; over = false; LOG.boom.clear(); LOG.eaten.clear(); }
     const on = V.slots.filter(s => s.k !== '-'), al = on.filter(s => s.al);
     for (const v of [V.t, V.el, V.sh]) if (!Number.isFinite(v)) bad('NaN', 'relogio');
     for (const s of al) {
@@ -51,20 +51,20 @@ function play(S, o, R) {
       const ds = LOG.deaths.slice(dStart); if (ds.length !== on.length - al.length) bad('mortes nao batem', ds.length + ' x ' + (on.length - al.length));
       for (const d of ds) { DR.deaths++; DR.how[d.how === 'fogo' ? d.by === d.v ? 'a propria bomba' : S.teamOf(d.by) === S.teamOf(d.v) ? 'colega de time' : 'adversario' : d.how] = (DR.how[d.how === 'fogo' ? d.by === d.v ? 'a propria bomba' : S.teamOf(d.by) === S.teamOf(d.v) ? 'colega de time' : 'adversario' : d.how] | 0) + 1; if (d.how === 'fogo' && d.by === d.v) DR.self[CHARS[d.ch].name + '/' + d.bt] = (DR.self[CHARS[d.ch].name + '/' + d.bt] | 0) + 1; }
       let prev = 0, gap = 0; for (const d of ds) { gap = Math.max(gap, d.t - prev); prev = d.t; } DR.gap.push(gap); DR.tail.push(V.el > S.SHRINK_AT ? 1 : 0);
-      if (!o.tms) for (const s of on) { const h = DR.hero[s.ch]; h.n++; h.exp += 1 / on.length; h.v += (1 / on.length) * (1 - 1 / on.length); if (V.win === s.i) h.w++; const D = ds.find(d => d.v === s.i); h.life += D ? D.t / V.el : 1; h.k += ds.filter(d => d.by === s.i && d.v !== s.i).length; h.s += D && D.by === s.i ? 1 : 0; }
+      if (!o.tms) for (const s of on) { const h = DR.hero[s.ch]; h.n++; h.exp += 1 / on.length; h.v += (1 / on.length) * (1 - 1 / on.length); if (V.win === s.i) h.w++; { const Q = R.pos[pos0[s.i]], m = R.map[V.map]; if (Q && on.length === 6) { Q.n++; if (V.win === s.i) Q.w++; } m[s.ch].n += 1 / on.length; if (V.win === s.i) m[s.ch].w++; } const D = ds.find(d => d.v === s.i); h.life += D ? D.t / V.el : 1; h.k += ds.filter(d => d.by === s.i && d.v !== s.i).length; h.s += D && D.by === s.i ? 1 : 0; }
     }
   }
   if (V.mwin >= 0) { const top = Math.max(...V.slots.filter(s => s.k !== '-').map(s => s.w)); if (V.slots[V.mwin].w !== top) bad('campeao errado', V.mwin); }
   R.matches++;
 }
-const newR = n => ({ matches: 0, rounds: 0, bad: {}, diff: [0, 1, 2].map(() => ({ rounds: 0, len: [], meet: [], first: [], gap: [], tail: [], draws: 0, timeout: 0, deaths: 0, idle: 0, how: {}, self: {}, hero: Array.from({ length: n }, () => ({ n: 0, w: 0, exp: 0, v: 0, life: 0, k: 0, s: 0 })) })) });
+const newR = n => ({ pos: Array.from({ length: 6 }, () => ({ n: 0, w: 0 })), map: Object.fromEntries([0, 1, 3, 5, 6, 7].map(m => [m, Array.from({ length: n }, () => ({ n: 0, w: 0 }))])), matches: 0, rounds: 0, bad: {}, diff: [0, 1, 2].map(() => ({ rounds: 0, len: [], meet: [], first: [], gap: [], tail: [], draws: 0, timeout: 0, deaths: 0, idle: 0, how: {}, self: {}, hero: Array.from({ length: n }, () => ({ n: 0, w: 0, exp: 0, v: 0, life: 0, k: 0, s: 0 })) })) });
 const add = (a, b) => { for (const k in b) if (typeof b[k] === 'number') a[k] = (a[k] || 0) + b[k]; else if (Array.isArray(b[k]) && (typeof b[k][0] !== 'object')) a[k] = (a[k] || []).concat(b[k]); else { if (!a[k]) a[k] = Array.isArray(b[k]) ? [] : {}; add(a[k], b[k]); } return a; };
 
 if (!isMainThread) {
   const { from, to, seed, mode, abil } = workerData, S = load(seed), R = newR(S.NCH); if (process.env.BOOM_SEM) S.CHARS[+process.env.BOOM_SEM].k = 99;   // BOOM_SEM=<herói>: mede quanto vale não ter poder
   for (let m = from; m < to; m++) {
     S.seed(seed * 1e6 + m); const rnd = S.rnd, n = mode === 'eq' ? 6 : 2 + m % 5, pool = [...Array(S.NCH).keys()].sort(() => rnd() - 0.5), teams = mode !== 'eq' && m % 4 === 3;
-    const o = { seed: seed * 7919 + m, chs: pool.slice(0, n), map: (m / 3 | 0) % 6 - 1, diff: mode === 'eq' ? 1 + m % 2 : m % 3, time: mode === 'eq' ? 120 : [120, 120, 60, 180, 300][(m / 7 | 0) % 5], wins: 2, shuf: 1 };
+    const o = { seed: seed * 7919 + m, chs: pool.slice(0, n), map: process.env.BOOM_MAP ? +process.env.BOOM_MAP : [0, 1, 3, 5, 6, 7][(m / 3 | 0) % 6], diff: mode === 'eq' ? 1 + m % 2 : m % 3, time: mode === 'eq' ? 120 : [120, 120, 60, 180, 300][(m / 7 | 0) % 5], wins: 2, shuf: 1 };
     if (teams) { o.tms = o.chs.map((_, i) => i & 1); if (n > 3 && rnd() < 0.3) o.tms[1] = 0; }
     play(S, o, R);
   }
@@ -82,6 +82,8 @@ if (!isMainThread) {
     { const tw = D.hero.reduce((a, h) => a + h.w, 0), te = D.hero.reduce((a, h) => a + h.exp, 0); for (const h of D.hero) h.exp *= tw / te; }   // empates não contam contra ninguém
     D.hero.map((h, i) => ({ h, i })).sort((a, b) => b.h.w / b.h.exp - a.h.w / a.h.exp).forEach(({ h, i }) => console.log('  ' + S.CHARS[i].name.padEnd(12) + (h.w / h.exp).toFixed(2).padStart(8) + ('(' + h.n + ')').padStart(9) + ((h.w - h.exp) / Math.sqrt(h.v)).toFixed(1).padStart(8) + (h.life / h.n).toFixed(2).padStart(8) + (h.k / h.n).toFixed(2).padStart(9) + (h.s / h.n).toFixed(3).padStart(10)));
   });
-  console.log('\npoderes usados por rodada: ' + Object.entries(R.abil).map(([k, v]) => k + ' ' + (v / R.rounds).toFixed(2)).join(', '));
+  { const seat = {}; R.diff.forEach(D => D.hero.forEach((h, i) => { const k = S.CHARS[i].name; seat[k] = (seat[k] || 0) + h.n; })); console.log('\npoder por jogador e rodada: ' + S.CHARS.map(c => c.name + ' ' + ((R.abil[c.name] || 0) / Math.max(1, seat[c.name] || 0)).toFixed(2)).join(', ') + '  (com times, os usos contam e os jogadores não)'); }
+  console.log('vitórias por posição inicial (6 jogadores, 1,00 = justo): ' + R.pos.map((q, i) => S.SPAWNS[i] + ' ' + (q.w / Math.max(1, q.n) / (R.pos.reduce((a, z) => a + z.w, 0) / Math.max(1, R.pos.reduce((a, z) => a + z.n, 0)))).toFixed(2)).join(' | '));
+  console.log('vitórias/esperado por mapa:'); for (const m in R.map) { const L = R.map[m], t = L.reduce((a, q) => a + q.w, 0) / Math.max(1e-9, L.reduce((a, q) => a + q.n, 0)); console.log('  ' + S.MAPS[m].padEnd(15) + L.map((q, i) => S.CHARS[i].name.slice(0, 6) + ' ' + (q.w / Math.max(1e-9, q.n * t)).toFixed(2)).join('  ')); }
   const bads = Object.entries(R.bad); if (bads.length) { console.log('\nREGRAS QUEBRADAS'); for (const [k, v] of bads) { console.log(`- ${k}: ${v.n}`); v.ex.forEach(e => console.log('    ' + e)); } process.exitCode = 1; } else console.log('\nNenhuma regra quebrada.');
 }

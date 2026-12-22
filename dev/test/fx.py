@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg.evaluate("(()=>{const b=window.__boom,V=b.V; for(const s of V.slots){ if(s.bot){s.bot.t=999;s.bot.path=[];} } })()")
     pg.evaluate("window.__boom.V.el=26.5"); time.sleep(0.2); pg.screenshot(path=out+'/truck.png')
     pg.evaluate("window.__boom.V.el=30"); 
-    print('kill', pg.evaluate("(()=>{const b=window.__boom; b.G.tSlow=0.3; const n=[]; b.V.slots.forEach((s,i)=>{ if(i>0&&s.al&&n.length<1){ b.kill(s,0); n.push(i);} }); return n; })()"))
+    print('kill', pg.evaluate("(()=>{const b=window.__boom; b.G.tSlow=0.5; const n=[]; b.V.slots.forEach((s,i)=>{ if(i>0&&s.al&&n.length<1){ b.kill(s,0); n.push(i);} }); return n; })()"))
     [(time.sleep(0.02), pg.screenshot(path=out+'/d%d.png' % k)) for k in range(6)]; pg.evaluate('window.__boom.G.tSlow=1'); print(pg.evaluate("(()=>{const c=window.__boom.G.chars[1]; return JSON.stringify({v:c.g.visible, rv:c.rig.visible, dead:c.dead, fl:c.fl, p:c.g.position, rp:c.rig.position, sc:c.rig.scale.x, alive:c.alive, al:window.__boom.V.slots[1].al, rev:window.__boom.V.slots[1].rev})})()")); pg.screenshot(path=out+'/death1.png'); time.sleep(1.3); pg.screenshot(path=out+'/death2.png')
     pg.evaluate("(()=>{const b=window.__boom; b.V.slots.forEach((s,i)=>{ if(i>0&&s.al) b.kill(s,0); }); })()")
     until(pg, "window.__boom.V.ph==='rend'||window.__boom.V.ph==='mend'", 20); time.sleep(0.5); pg.evaluate("(()=>{const e=document.getElementById('stage')||document.body; })()"); until(pg, "!window.__boom.G.replay", 40); time.sleep(1.5); pg.screenshot(path=out+'/win.png')

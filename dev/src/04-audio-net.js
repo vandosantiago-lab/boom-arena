@@ -1,13 +1,46 @@
 // ===================== ÁUDIO =====================
+// caminho do som: cada efeito tem a sua voz (volume, lado) -> efeitos ┐
+//                                   música -> abaixa nas explosões -> ┴ limitador -> corte suave -> alto-falante
+const AU_TRIM = { boom: 0.91, boomR: 0.79, boomM: 1.06, boomA: 1.5, boomS: 0.42, boomC: 0.92, boomH: 0.93, place: 0.86, land: 0.72, kick: 0.81, ping: 0.85, mine: 1.16, pick: 1, die: 1.64, evil: 3.2, streak: 1.17, splat: 0.87, truckhorn: 1.12, trophy: 0.72, sizzle: 1.16, thud: 0.94, slam: 0.93, moo: 1.55, stampede: 2.09, rumble: 1.27, cannon: 1.04, thunder: 0.9, wave: 1.24, horn: 1.07, car: 1.17, cluck: 0.89, breath: 1.76, magic: 1.15, boing: 1.08, whoosh: 1.17, slip: 0.41, hook: 1.29, charge: 1.48, zap: 1.3, beep: 1.1, go: 0.79, win: 1.15, lose: 1.41, abil: 1.14, tele: 1.05, click: 1, emo: 0.98, crack: 1.15, spark: 0.89, clang: 0.95, shing: 1.15, alarm: 1.23, step: 0.8, freeze: 0.68, curse: 2.32, dizzy: 1.35, tick: 1.16, gulp: 0.84, spit: 1.46, shield: 0.9, shdown: 0.72, fuse: 0.53 };
+const AU_PRI = { boom: 3, sizzle: 3, die: 3, alarm: 3, win: 3, lose: 3, trophy: 3, go: 3, beep: 3, streak: 3, horn: 2, truckhorn: 2, moo: 2, cannon: 2, charge: 2, zap: 2, breath: 2, pick: 2, clang: 2, evil: 2, step: 0, cluck: 0, spark: 0, crack: 0, fuse: 0, tick: 2 };
+const AU_GATE = { crack: 70, spark: 120, kick: 120, shing: 400, land: 60, ping: 80, thud: 60, slam: 90, fuse: 220, splat: 200, cluck: 90, die: 90, sizzle: 200, clang: 80, zap: 80, whoosh: 60, dizzy: 200, curse: 200 };
 const Au = {
-  ctx: null, on: true, vib: true, master: null, noise: null, lastBoom: 0,
+  ctx: null, on: true, vib: true, master: null, noise: null, lastBoom: 0, lastBoomV: 0, sfx: null, mus: null, out: null, vs: [], pan: 0, bt: 0, it: -1, off: false, born: 0, _e: 0,
   init() {
     if (this.ctx) { if (this.ctx.state !== 'running') { try { this.ctx.resume().catch(() => { }); } catch (e) { } } return; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-    try { const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC(); try { this.ctx.resume().catch(() => { }); } catch (e) { } this.master = this.ctx.createGain(); this.master.gain.value = 0.55; this.master.connect(this.ctx.destination); const n = this.ctx.sampleRate, b = this.ctx.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.noise = b; } catch (e) { this.ctx = null; }
+    try { const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC(); try { this.ctx.resume().catch(() => { }); } catch (e) { } this.build(); } catch (e) { this.ctx = null; }
   },
-  tone(f0, f1, dur, type, vol, delay = 0) { const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02); },
-  nz(dur, f0, f1, vol, delay = 0) { const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random() * 0.4, dur + 0.05); },
+  build() {
+    const c = this.ctx; this.born = performance.now(); this.vs.length = 0;
+    this.master = c.createGain(); this.master.gain.value = 0.8; this.sfx = c.createGain(); this.mus = c.createGain(); this.sfx.connect(this.master); this.mus.connect(this.master);
+    const L = c.createDynamicsCompressor(); L.threshold.value = -9; L.knee.value = 6; L.ratio.value = 16; L.attack.value = 0.002; L.release.value = 0.16;   // limitador: várias bombas juntas não estouram o alto-falante
+    const p = c.createGain(); p.gain.value = 0.72;   // desfaz o ganho que o navegador soma sozinho no compressor
+    const w = c.createWaveShaper(); w.curve = this.curve(1); this.master.connect(L); L.connect(p); p.connect(w); w.connect(c.destination);
+    this.drv = this.curve(3.2);
+    const n = c.sampleRate, b = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.noise = b;
+  },
+  // k = 1: reto até 0,7 e arredonda até 0,97 (nunca passa de 1); k maior: saturação, que faz o grave aparecer no alto-falante pequeno do celular
+  curve(k) { const n = 1025, a = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / 512 - 1, s = Math.sign(x), m = Math.abs(x); a[i] = k === 1 ? s * (m < 0.7 ? m : 0.7 + 0.27 * Math.tanh((m - 0.7) / 0.27)) : Math.tanh(x * k) / Math.tanh(k); } return a; },
+  end(t) { if (t > this._e) this._e = t; },
+  // abre uma voz; com muitas ao mesmo tempo, apaga (sem estalo) a menos importante e mais antiga
+  voice(v, pri) {
+    const c = this.ctx, t = c.currentTime, L = this.vs, max = typeof G !== 'undefined' && G.lo ? 11 : 15;
+    for (let i = L.length - 1; i >= 0; i--) if (L[i].e < t) { try { L[i].g.disconnect(); if (L[i].p) L[i].p.disconnect(); } catch (e) { } L.splice(i, 1); }
+    if (L.length >= max) { let k = 0; for (let i = 1; i < L.length; i++) if (L[i].pri < L[k].pri) k = i; if (L[k].pri > pri) return null; const o = L[k]; try { o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, 0.012); } catch (e) { } L.splice(k, 1); setTimeout(() => { try { o.g.disconnect(); if (o.p) o.p.disconnect(); } catch (e) { } }, 90); }
+    const g = c.createGain(); g.gain.value = v; let p = null; if (this.pan && c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = this.pan; g.connect(p); p.connect(this.sfx); } else g.connect(this.sfx);
+    const q = { g, p, pri, e: t + 9 }; L.push(q); return q;
+  },
+  duck(to, hold) { if (!this.mus) return; const g = this.mus.gain, t = this.ctx.currentTime; try { g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.015); g.setTargetAtTime(1, t + hold, 0.28); } catch (e) { } },
+  tone(f0, f1, dur, type, vol, delay = 0, to) { const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.006, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(to || this.out); o.start(t); o.stop(t + dur + 0.02); this.end(t + dur + 0.03); },
+  nz(dur, f0, f1, vol, delay = 0, to, ty) { const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; f.type = ty || 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.003, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(to || this.out); s.start(t, Math.random() * 0.9); s.stop(t + dur + 0.02); this.end(t + dur + 0.03); },
+  // explosão em camadas: estalo, corpo que despenca, fogo, ronco e estilhaços. s = tamanho, p = altura, br = brilho
+  blast(s, p, br, v) {
+    const c = this.ctx, k = p * (0.93 + Math.random() * 0.14), ws = c.createWaveShaper(), f = c.createBiquadFilter(); ws.curve = this.drv; f.type = 'lowpass'; f.frequency.value = 700 + 9500 * v * v * br; ws.connect(f); f.connect(this.out);   // longe = abafado
+    this.nz(0.05, 9000, 2500, 0.5 * br, 0, ws); this.tone(210 * k, 42 * k, 0.16 + 0.12 * s, 'sine', 0.75, 0, ws); this.tone(330 * k, 70 * k, 0.12 + 0.08 * s, 'triangle', 0.32, 0, ws);
+    this.nz(0.3 + 0.3 * s, 3600 * br * k, 160, 0.55, 0.004, ws); this.nz(0.5 + 0.6 * s, 420, 70, 0.34, 0.05, ws); this.tone(62 * k, 30, 0.4 + 0.5 * s, 'sine', 0.4, 0.03, f);
+    for (let i = 0, n = 2 + (3 * s | 0); i < n; i++) this.nz(0.03 + Math.random() * 0.05, 2600 + Math.random() * 3500, 900, 0.13 * br, 0.16 + Math.random() * (0.25 + 0.4 * s), f);
+  },
   // risada "muahahaha": voz sintetizada com formantes (filtros que imitam a boca aberta em "a")
   // grito de desespero: um "AAAAAAH!" comprido e tremido que sobe, oscila e despenca no fim (cada vez numa altura diferente)
   scream(v = 1) {
@@ -16,7 +49,7 @@ const Au = {
     vib.frequency.setValueAtTime(7, t0); vib.frequency.linearRampToValueAtTime(13, t0 + D); vg.gain.value = 34 * k; vib.connect(vg); vg.connect(fr); vib.start(t0); vib.stop(t0 + D);
     sg.gain.setValueAtTime(0.0001, t0); sg.gain.linearRampToValueAtTime(1, t0 + 0.05); sg.gain.setValueAtTime(1, t0 + D * 0.8); sg.gain.exponentialRampToValueAtTime(0.0001, t0 + D);
     for (const [ff, fa, q] of [[860, 1.0, 8], [1250, 0.7, 8], [2750, 0.3, 7], [3600, 0.14, 6]]) { const bp = c.createBiquadFilter(), fg = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = ff * (0.9 + k * 0.1); bp.Q.value = q; fg.gain.value = fa * 0.3 * v; src.connect(bp); bp.connect(fg); fg.connect(sg); }
-    sg.connect(this.master); src.start(t0); src.stop(t0 + D + 0.03);
+    sg.connect(this.out); src.start(t0); src.stop(t0 + D + 0.03);
   },
   laugh(v = 1) {
     const c = this.ctx, t0 = c.currentTime + 0.02, F = [[640, 0.9, 11], [1150, 0.5, 9], [2600, 0.22, 7], [3400, 0.1, 6]];
@@ -29,22 +62,39 @@ const Au = {
       sg.gain.setValueAtTime(0.0001, t); sg.gain.linearRampToValueAtTime(amp, t + 0.035); sg.gain.setValueAtTime(amp, t + dur * 0.55); sg.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.96);
       for (const [ff, fa, q] of F) { const bp = c.createBiquadFilter(), fg = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = ff * (0.94 + Math.random() * 0.12); bp.Q.value = q; fg.gain.value = fa * 0.34 * v; src.connect(bp); bp.connect(fg); fg.connect(sg); }
       this.nz(0.05, 3200, 1200, 0.1 * amp * v, t - c.currentTime);
-      sg.connect(this.master); src.start(t); src.stop(t + dur + 0.03); t += dur * 1.06;
+      sg.connect(this.out); src.start(t); src.stop(t + dur + 0.03); t += dur * 1.06;
     }
   },
   play(name, v = 1) {
-    if (!this.on || !this.ctx || Game.mode === 'attract') return;
+    if (!this.on || !this.ctx || Game.mode === 'attract' || !(v > 0.01)) return;
+    const st = this.ctx.state; if (st !== 'running' && !this.off && (st !== 'suspended' || performance.now() - this.born > 500)) return;   // áudio parado: não empilha sons para estourarem todos juntos na volta
+    const bm = name.startsWith('boom'), n = performance.now(); if (bm && name === 'boom') name = { 5: 'boomA', 7: 'boomC', 9: 'boomH' }[this.bt] || name;
+    if (bm) { if (n - this.lastBoom < 50 && v < this.lastBoomV + 0.2) return; this.lastBoom = n; this.lastBoomV = v; }
+    else if (this.gate(name, AU_GATE[name] || 25)) return;
+    try {
+    const pri = bm ? 3 : AU_PRI[name] == null ? 1 : AU_PRI[name], q = this.voice(v * (AU_TRIM[name] || 1), pri + Math.min(0.9, v * 0.5)); if (!q) return; this._e = 0; this.out = q.g;
+    if (bm && v > 0.45) this.duck(name === 'boomA' ? 0.18 : 1 - 0.55 * v, name === 'boomA' ? 1.1 : 0.22); else if (name === 'die' || name === 'evil' || name === 'win' || name === 'trophy') this.duck(0.35, 0.8);
+    this.recipe(name, v); q.e = this._e || this.ctx.currentTime + 2.5; this.out = null;
+    } catch (e) { this.out = null; }
+  },
+  recipe(name, v0) {
+    const v = 1;   // o volume e a distância já estão na voz
     try {
       if (name.startsWith('boom')) {   // cada tipo de bomba tem a sua explosão
-        const n = performance.now(); if (n - this.lastBoom < 50) return; this.lastBoom = n;
-        if (name === 'boomR') { this.nz(0.32, 7000, 500, 0.95 * v); this.tone(340, 60, 0.22, 'square', 0.45 * v); this.tone(90, 40, 0.3, 'sine', 0.6 * v); }                                   // remota: estalo seco
-        else if (name === 'boomM') { this.tone(95, 28, 0.7, 'sine', 0.95 * v); this.nz(0.55, 700, 70, 0.7 * v); this.nz(0.7, 5200, 2600, 0.14 * v, 0.12); }                                   // mina: "fuump" abafado com chiado
-        else if (name === 'boomA') { this.nz(1.9, 1900, 40, 1.0 * v); this.tone(72, 20, 1.7, 'sine', 1.0 * v); this.tone(150, 30, 1.2, 'triangle', 0.5 * v); this.nz(1.3, 520, 60, 0.6 * v, 0.4); this.tone(1800, 300, 0.5, 'sine', 0.12 * v); }   // atômica: estrondo longo
-        else if (name === 'boomS') { this.nz(0.3, 3400, 220, 0.6 * v); this.tone(230, 70, 0.22, 'sine', 0.6 * v); }                                                                       // bombardeio: estouro curto
-        else { this.nz(0.7, 2400, 90, 0.9 * v); this.tone(120, 36, 0.5, 'sine', 0.9 * v); }
+        if (name === 'boomR') { this.blast(0.35, 1.35, 1.25, v0); this.tone(1900, 420, 0.09, 'square', 0.12); this.tone(2600, 2600, 0.05, 'square', 0.07, 0.02); }                          // remota: estalo seco e elétrico
+        else if (name === 'boomM') { this.blast(0.6, 0.72, 0.5, v0); this.nz(0.75, 5200, 2600, 0.12, 0.12); this.tone(95, 34, 0.5, 'triangle', 0.5); }                                          // mina: "fuump" abafado com terra caindo
+        else if (name === 'boomA') { this.blast(1.7, 0.62, 1.1, 1); this.nz(1.9, 2600, 60, 0.7, 0.03); this.tone(260, 60, 0.9, 'sawtooth', 0.22, 0.02); this.tone(72, 22, 1.7, 'sine', 0.6); this.tone(150, 30, 1.2, 'triangle', 0.35, 0.02); this.nz(1.6, 420, 60, 0.45, 0.45); }   // atômica: estrondo longo
+        else if (name === 'boomS') this.blast(0.15, 1.5, 0.95, v0);                                                                                                                              // bombardeio: estouro curto
+        else if (name === 'boomC') { this.blast(0.45, 1.1, 1, v0); [1200, 1600, 2100].forEach((f, i) => this.tone(f, f * 0.7, 0.09, 'triangle', 0.14, 0.12 + i * 0.05)); }                      // clone: estouro com confete
+        else if (name === 'boomH') { this.blast(0.55, 1, 1, v0); this.tone(900, 1500, 0.08, 'sawtooth', 0.2, 0.05); this.tone(1500, 500, 0.24, 'sawtooth', 0.17, 0.13); }                       // galinha: "có!" no meio do estrondo
+        else this.blast(0.7, 1, 1, v0);
       }
-      else if (name === 'place') this.tone(210, 110, 0.09, 'triangle', 0.35 * v);
-      else if (name === 'pick') { this.tone(660, 990, 0.09, 'square', 0.16 * v); this.tone(990, 1480, 0.12, 'square', 0.16 * v, 0.08); }
+      else if (name === 'place') { this.tone(240, 120, 0.09, 'triangle', 0.4); this.nz(0.04, 2600, 900, 0.14); this.nz(0.22, 7000, 5000, 0.035, 0.05); }   // toque no chão e pavio acendendo
+      else if (name === 'pick') {   // o som diz o tipo: comum, especial ou caveira
+        if (this.it === 7) { this.tone(420, 180, 0.3, 'sawtooth', 0.14); this.tone(445, 190, 0.3, 'sawtooth', 0.14, 0.01); }
+        else if (this.it > 8 && this.it !== 13) [659, 880, 1109, 1319, 1760].forEach((f, i) => { this.tone(f, f, 0.16, 'triangle', 0.2, i * 0.05); this.tone(f * 2, f * 2, 0.1, 'sine', 0.07, i * 0.05); });
+        else { this.tone(660, 990, 0.09, 'triangle', 0.3); this.tone(990, 1480, 0.13, 'triangle', 0.3, 0.07); this.tone(1980, 2960, 0.12, 'sine', 0.07, 0.07); }
+      }
       else if (name === 'die') {   // sorteia um som engraçado
         const k = (Math.random() * 3) | 0;
         if (k === 0) { this.tone(1500, 170, 0.75, 'sine', 0.32 * v); this.tone(170, 460, 0.13, 'triangle', 0.34 * v, 0.76); this.tone(460, 240, 0.16, 'triangle', 0.26 * v, 0.9); }                       // apito escorregando + "boing"
@@ -59,10 +109,10 @@ const Au = {
       else if (name === 'sizzle') { this.scream(v); this.nz(2.0, 2600, 900, 0.16 * v); for (let i = 0; i < 12; i++) this.nz(0.03, 5000, 2000, 0.2 * v, Math.random() * 1.9); }
       else if (name === 'thud') { this.nz(0.14, 420, 90, 0.5 * v); this.tone(110, 45, 0.2, 'sine', 0.5 * v); this.nz(0.5, 3000, 600, 0.1 * v, 0.1); }
       else if (name === 'moo') { for (const [d, f] of [[0, 150], [0.75, 135]]) { this.tone(f, f * 1.25, 0.25, 'sawtooth', 0.22 * v, d); this.tone(f * 1.25, f * 0.8, 0.45, 'sawtooth', 0.22 * v, d + 0.25); this.tone(f * 2.5, f * 1.6, 0.6, 'triangle', 0.1 * v, d); } }
-      else if (name === 'stampede') { for (let i = 0; i < 22; i++) { this.nz(0.07, 260, 90, 0.34 * v, i * 0.09 + Math.random() * 0.03); this.tone(80, 50, 0.07, 'sine', 0.3 * v, i * 0.09); } }
-      else if (name === 'rumble') { this.nz(2.0, 180, 70, 0.5 * v); this.tone(60, 42, 2.0, 'sine', 0.35 * v); this.nz(1.6, 900, 300, 0.1 * v, 0.2); }
+      else if (name === 'stampede') { for (let i = 0; i < 22; i++) { this.nz(0.07, 260, 90, 0.34 * v, i * 0.09 + Math.random() * 0.03); this.tone(80, 50, 0.07, 'sine', 0.3 * v, i * 0.09); this.nz(0.035, 1500, 500, 0.22, i * 0.09 + Math.random() * 0.04); } }
+      else if (name === 'rumble') { this.nz(2.0, 180, 70, 0.5 * v); this.tone(60, 42, 2.0, 'sine', 0.35 * v); this.nz(1.6, 900, 300, 0.2 * v, 0.2); for (let i = 0; i < 9; i++) this.nz(0.09, 1300 + Math.random() * 900, 300, 0.2, 0.1 + i * 0.2 + Math.random() * 0.08); }
       else if (name === 'cannon') { this.nz(0.5, 700, 80, 0.5 * v); this.tone(120, 38, 0.5, 'sine', 0.5 * v); this.tone(1900, 500, 1.5, 'sine', 0.09 * v, 0.45); }
-      else if (name === 'thunder') { this.nz(1.8, 500, 60, 0.5 * v, 0.15); this.tone(70, 35, 1.6, 'sine', 0.4 * v, 0.15); this.nz(0.12, 4000, 800, 0.3 * v); }
+      else if (name === 'thunder') { this.nz(1.8, 500, 60, 0.4 * v, 0.15); this.nz(1.1, 1600, 200, 0.24, 0.12); this.tone(70, 35, 1.6, 'sine', 0.4 * v, 0.15); this.nz(0.12, 4000, 800, 0.3 * v); }
       else if (name === 'wave') { this.nz(1.4, 400, 1800, 0.4 * v); this.nz(1.2, 1800, 300, 0.3 * v, 0.5); }
       else if (name === 'horn') { for (const d of [0, 0.28]) { this.tone(392, 392, 0.2, 'square', 0.16 * v, d); this.tone(494, 494, 0.2, 'square', 0.13 * v, d); } }
       else if (name === 'car') { this.tone(90, 200, 0.7, 'sawtooth', 0.22 * v); this.tone(200, 80, 0.9, 'sawtooth', 0.2 * v, 0.7); this.nz(1.5, 600, 300, 0.25 * v); }
@@ -78,51 +128,100 @@ const Au = {
       else if (name === 'win') [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.22, 'square', 0.2 * v, i * 0.13));
       else if (name === 'lose') [392, 330, 262].forEach((f, i) => this.tone(f, f * 0.97, 0.26, 'triangle', 0.25 * v, i * 0.17));
       else if (name === 'abil') { this.nz(0.22, 600, 4200, 0.3 * v); this.tone(300, 720, 0.16, 'triangle', 0.2 * v); }
-      else if (name === 'tele') this.tone(300, 1500, 0.25, 'sine', 0.3 * v);
-      else if (name === 'thud') this.tone(90, 40, 0.18, 'sine', 0.7 * v);
+      else if (name === 'tele') { this.tone(1400, 260, 0.13, 'sine', 0.24); this.tone(300, 1700, 0.24, 'sine', 0.26, 0.1); this.tone(450, 2550, 0.22, 'triangle', 0.09, 0.11); this.nz(0.32, 1200, 6500, 0.09); }
       else if (name === 'click') this.tone(700, 500, 0.05, 'square', 0.12 * v);
       else if (name === 'emo') this.tone(880, 1320, 0.1, 'sine', 0.2 * v);
-      else if (name === 'crack') { if (this.gate('crack', 70)) return; this.nz(0.16, 3200, 500, 0.32 * v); this.tone(180, 70, 0.1, 'square', 0.12 * v); }
-      else if (name === 'spark') { if (this.gate('spark', 120)) return; this.tone(1320, 1980, 0.08, 'sine', 0.14 * v); this.tone(1980, 2640, 0.1, 'sine', 0.1 * v, 0.06); }
+      else if (name === 'crack') {   // cada arena quebra com o seu material: madeira, barro, papelão
+        const m = V.map, r = 0.9 + Math.random() * 0.2; if (m === 3) { this.nz(0.1, 5200, 1800, 0.3); for (let i = 0; i < 5; i++) this.tone((900 + Math.random() * 1500) * r, 700, 0.05, 'triangle', 0.14, 0.02 + i * 0.035); }
+        else if (m === 7) { this.nz(0.2, 1900, 350, 0.42); this.nz(0.07, 3000, 1200, 0.2, 0.1); this.tone(150 * r, 70, 0.1, 'triangle', 0.2); }
+        else { this.nz(0.07, 4200, 1200, 0.36); this.nz(0.06, 3000, 900, 0.26, 0.05); this.nz(0.08, 2200, 600, 0.22, 0.11); this.tone(260 * r, 110, 0.09, 'square', 0.12); this.tone(420 * r, 200, 0.05, 'triangle', 0.16, 0.05); if (m === 5) this.nz(0.22, 1500, 500, 0.2, 0.04); }
+      }
+      else if (name === 'spark') { this.tone(1320, 1980, 0.08, 'sine', 0.14 * v); this.tone(1980, 2640, 0.1, 'sine', 0.1 * v, 0.06); }
       else if (name === 'clang') { this.tone(1240, 1180, 0.3, 'square', 0.13 * v); this.tone(1870, 1800, 0.25, 'square', 0.09 * v); this.nz(0.08, 6000, 2000, 0.2 * v); }
-      else if (name === 'kick') { if (this.gate('kick', 120)) return; this.tone(160, 55, 0.12, 'sine', 0.6 * v); this.nz(0.05, 2500, 800, 0.25 * v); }
+      else if (name === 'kick') { this.tone(190, 60, 0.12, 'sine', 0.5); this.tone(430, 160, 0.06, 'triangle', 0.22); this.nz(0.05, 3200, 900, 0.3); }
       else if (name === 'whoosh') { this.nz(0.32, 500, 3800, 0.3 * v); this.tone(420, 880, 0.3, 'sine', 0.1 * v); }
-      else if (name === 'shing') { if (this.gate('shing', 400)) return; this.nz(0.14, 9000, 3000, 0.16 * v); this.tone(2400, 1500, 0.12, 'sawtooth', 0.05 * v); }
+      else if (name === 'shing') { this.nz(0.14, 9000, 3000, 0.16 * v); this.tone(2400, 1500, 0.12, 'sawtooth', 0.05 * v); }
       else if (name === 'alarm') [0, 0.32, 0.64].forEach(d => { this.tone(880, 880, 0.15, 'square', 0.2 * v, d); this.tone(660, 660, 0.15, 'square', 0.2 * v, d + 0.16); });
-      else if (name === 'step') this.nz(0.035, 900, 300, 0.07 * v);
+      else if (name === 'step') { this.nz(0.04, 1300 + Math.random() * 500, 400, 0.16); this.tone(150, 90, 0.04, 'sine', 0.1); }
       else if (name === 'zap') { this.tone(2400, 300, 0.28, 'sawtooth', 0.16 * v); this.tone(1200, 150, 0.35, 'square', 0.1 * v); this.nz(0.25, 9000, 1200, 0.2 * v); }
       else if (name === 'freeze') { this.tone(1800, 600, 0.35, 'sine', 0.2 * v); this.nz(0.3, 8000, 2500, 0.18 * v); }
       else if (name === 'curse') [0, 0.1, 0.2].forEach((d, i) => this.tone(330 - i * 50, 200 - i * 30, 0.14, 'sawtooth', 0.14 * v, d));
       else if (name === 'dizzy') [0, 0.12, 0.24, 0.36].forEach((d, i) => this.tone(900 - i * 120, 1200 - i * 120, 0.1, 'sine', 0.16 * v, d));
-      else if (name === 'tick') this.tone(1500, 1500, 0.03, 'square', 0.08 * v);
+      else if (name === 'tick') { this.tone(1500, 1500, 0.04, 'square', 0.1); this.tone(750, 740, 0.05, 'triangle', 0.16); }
+      else if (name === 'land') { this.tone(190, 75, 0.11, 'sine', 0.5); this.tone(380, 150, 0.06, 'triangle', 0.18); this.nz(0.06, 1500, 400, 0.2); }
+      else if (name === 'ping') { this.tone(740, 700, 0.22, 'triangle', 0.24); this.tone(1960, 1880, 0.14, 'sine', 0.14); this.nz(0.04, 5000, 1800, 0.2); }
+      else if (name === 'mine') { this.tone(520, 260, 0.08, 'triangle', 0.26); this.tone(980, 980, 0.05, 'sine', 0.13, 0.1); this.tone(1310, 1310, 0.07, 'sine', 0.13, 0.17); }
+      else if (name === 'slam') { this.nz(0.12, 900, 120, 0.5); this.tone(140, 48, 0.2, 'sine', 0.55); this.tone(620, 590, 0.14, 'square', 0.045); }
+      else if (name === 'gulp') { this.tone(420, 130, 0.12, 'sine', 0.4); this.tone(150, 330, 0.09, 'sine', 0.36, 0.13); this.tone(300, 110, 0.12, 'triangle', 0.22, 0.22); }
+      else if (name === 'spit') { this.nz(0.08, 2600, 900, 0.3); this.tone(170, 640, 0.11, 'triangle', 0.34, 0.02); }
+      else if (name === 'shield') { this.tone(330, 660, 0.22, 'triangle', 0.24); this.tone(494, 988, 0.24, 'sine', 0.18, 0.05); this.tone(1976, 1976, 0.3, 'sine', 0.05, 0.12); }
+      else if (name === 'shdown') this.tone(660, 300, 0.2, 'triangle', 0.24);
+      else if (name === 'fuse') { this.nz(0.5, 6500, 9000, 0.12, 0, null, 'highpass'); this.nz(0.4, 3000, 5200, 0.09, 0.06, null, 'bandpass'); }
     } catch (e) { }
   },
   gate(k, ms) { const n = performance.now(), g = this._g || (this._g = {}); if (n - (g[k] || 0) < ms) return true; g[k] = n; return false; },
   buzz(ms) { if (!this.vib) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { } },
 };
+if (typeof G !== 'undefined' && G) { G.Au = Au; }
 
-// Música: trilha chiptune original, gerada na hora
+// Música: uma trilha original por arena, tocada na hora. Tudo é escrito em graus da escala:
+// t = andamento, r = nota base, s = escala, n = passos por compasso, c = acorde de cada compasso, a/b = melodia das duas partes
+// ('0'..'9','a','b' = grau, '-' segura a nota, '.' pausa), bs = baixo (r base, o oitava, f quinta), k/n2/h = bumbo, caixa e chimbal, w = timbres
+const SONGS = {
+  0: { t: 132, r: 62, s: [0, 2, 3, 5, 7, 9, 10], n: 8, c: [0, 0, 2, 3, 0, 6, 3, 0], bs: 'r.r.o.r.', k: 'x...x...', q: '..x...xx', h: 'x.x.x.x.', m: '...m...m', w: ['square', 0.075, 0.55, 'triangle', 2300],   // Fábrica: máquina batendo no tempo
+    a: '0.0.4.3. 2.0.2.4. 5.4.2.4. 3.5.4.3. 0.0.4.7. 6.4.3.2. 3.3.5.2. 0..0.4..', b: '7.7-4.5. 7.5.4.2. 9.7.5.4. 5-7.5.3. 4.2.0.2. 6.5.4.6. 3.5.7.9. 7-4.0...' },
+  1: { t: 122, r: 72, s: [0, 2, 4, 5, 7, 9, 11], n: 8, c: [0, 3, 4, 0, 5, 3, 4, 0], bs: 'r..f..r.', k: 'x..x..x.', q: '..x..x..', h: 'xxxxxxxx', m: '', w: ['sine', 0.17, 0.5, 'triangle', 6000, 1],   // Praia: marimba e chocalho
+    a: '0.24..42 5.53..35 4.64..21 2.4.2.0. 5.74..75 5.3.5.7. 6.4.64.1 0..4.7..', b: '7-.9..75 a.75.3.5 8.6.4.68 7-5.4.2. 5.5.7-9. a-9.7.5. 8.7.6.4. 7..7.0..' },
+  3: { t: 116, r: 64, s: [0, 1, 4, 5, 7, 8, 10], n: 8, c: [0, 0, 1, 0, 3, 1, 6, 0], bs: 'r..r.f..', k: 'x..x..x.', q: '..x..x.x', h: '.x.x.x.x', m: '', w: ['sawtooth', 0.085, 0.85, 'triangle', 1500, 0, 1],   // Deserto: flauta de palheta e tambor de mão
+    a: '0-12.1.0 2-34.3.2 5-4.3.21 0-.0.1.0 3-45.4.3 5.4.3.1. 6.5.4.6. 0-..4-..', b: '7-87.5.4 7-89.8.7 5.87.5.4 4-.2.1.0 3.5.7.5. 8-7.5.3. 6-5.4.3. 0-1.0-..' },
+  5: { t: 108, r: 74, s: [0, 2, 4, 5, 7, 9, 11], n: 8, c: [0, 4, 5, 3, 0, 2, 3, 4], bs: 'r...f...', k: 'x.......', q: '....x...', h: '..x...x.', m: '', w: ['sine', 0.12, 1.5, 'sine', 7000, 2], ar: 1,   // Gelo: sinos e arpejo
+    a: '4...2.4. 6...4... 7...5.4. 5.4.2... 4...7.8. 9...6... 7..5..4. 4-..1...', b: '9.7.4.7. 8.6.4.6. 7.5.2.5. 7.5.3.5. 4.7.9.b. a.9.6.4. 5.7.a.9. 8-..6...' },
+  6: { t: 138, r: 62, s: [0, 2, 3, 5, 7, 8, 10], n: 6, c: [0, 6, 0, 4, 0, 5, 4, 0], bs: 'r..f..', k: 'x.....', q: '..x.x.', h: 'x..x..', m: '', w: ['square', 0.05, 0.9, 'triangle', 1900, 0, 2], ch: '..x.x.',   // Navio: sanfona em três tempos
+    a: '4-4.32 1-3.1. 0-2.42 1--4-- 4-5.42 5-4.32 1-2.1. 0--0--', b: '7-7.64 6-8.6. 7-4.24 4--6-- 7-9.74 5-7.53 4-3.21 0--7--' },
+  7: { t: 126, r: 66, s: [0, 2, 3, 5, 7, 8, 10], n: 8, c: [0, 5, 2, 6, 0, 5, 3, 6], bs: 'rorororo', k: 'x.x.x.x.', q: '..x...x.', h: '.x.x.x.x', m: '', w: ['sawtooth', 0.07, 0.75, 'sawtooth', 2600], pad: 1,   // Cidade à noite: sintetizador e baixo pulsando
+    a: '..4-2.4. 5-..4.2. ..4-6.7. 6-..4.1. ..7-4.7. 9-7.5.4. 3-.5.7.. 6.4.1-..', b: '7.4.2.4. 7.5.2.5. 9.6.4.6. 8.6.4.6. b-9.7.9. 7-5.7.9. a-9.7.5. 6-4.6-8.' },
+};
 const Mu = {
-  on: true, playing: false, timer: 0, next: 0, step: 0, g: null,
-  LEAD: [76, 79, 84, 79, 76, 79, 84, 0, 74, 79, 83, 79, 74, 79, 83, 0, 72, 76, 81, 76, 72, 76, 81, 79, 77, 81, 84, 81, 79, 77, 76, 74, 76, 0, 76, 79, 84, 0, 79, 76, 74, 0, 74, 79, 83, 0, 79, 74, 77, 81, 84, 89, 88, 84, 81, 77, 79, 83, 86, 91, 0, 86, 83, 79],
-  BASS: [48, 43, 45, 41, 48, 43, 41, 43],
+  on: true, playing: false, timer: 0, next: 0, step: 0, g: null, map: -1,
   f: m => 440 * Math.pow(2, (m - 69) / 12),
-  start() { if (this.playing || !Au.ctx) return; if (!this.g) { this.g = Au.ctx.createGain(); this.g.gain.value = 0.55; this.g.connect(Au.master); } this.playing = true; this.next = Au.ctx.currentTime + 0.08; this.step = 0; this.timer = setInterval(() => this.tick(), 70); },
-  stop() { if (!this.playing) return; this.playing = false; clearInterval(this.timer); const g = this.g; this.g = null; if (g) { try { g.gain.setTargetAtTime(0, Au.ctx.currentTime, 0.02); } catch (e) { } setTimeout(() => g.disconnect(), 400); } },   // cala também as notas já agendadas
-  voice(type, freq, t, dur, vol) { const c = Au.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(this.g); o.start(t); o.stop(t + dur + 0.02); },
+  start() {
+    if (this.playing) { if (this.map !== V.map) this.stop(); else return; } const c = Au.ctx; if (!c || !Au.mus) return;
+    this.map = V.map; this.S = SONGS[V.map] || SONGS[0]; if (!this.S.L) { this.S.L = (this.S.a + ' ' + this.S.a + ' ' + this.S.b).replace(/ /g, ''); }
+    this.g = c.createGain(); this.g.gain.setValueAtTime(0.0001, c.currentTime); this.g.gain.linearRampToValueAtTime(0.62, c.currentTime + 0.25); this.g.connect(Au.mus);
+    this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = this.S.w[4]; this.lp.Q.value = 0.8; this.lp.connect(this.g);
+    this.playing = true; this.next = c.currentTime + 0.08; this.step = 0; this.timer = setInterval(() => this.tick(), 70);
+  },
+  stop() { if (!this.playing) return; this.playing = false; clearInterval(this.timer); const g = this.g; this.g = null; if (g) { try { g.gain.cancelScheduledValues(Au.ctx.currentTime); g.gain.setTargetAtTime(0, Au.ctx.currentTime, 0.02); } catch (e) { } setTimeout(() => g.disconnect(), 400); } },   // cala também as notas já agendadas
+  // hold: a nota segura e solta no fim; senão cai como corda ou sino
+  voice(type, freq, t, dur, vol, hold, to, det) { const c = Au.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t); if (det) o.detune.setValueAtTime(det, t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + (hold ? 0.018 : 0.005)); if (hold) { g.gain.setValueAtTime(vol, t + Math.max(0.02, dur * 0.72)); g.gain.linearRampToValueAtTime(0.0001, t + dur); } else g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(to || this.g); o.start(t); o.stop(t + dur + 0.02); return o; },
+  hit(t, dur, fr, vol, ty) { const c = Au.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = Au.noise; f.type = ty; f.frequency.value = fr; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(this.g); s.start(t, Math.random() * 0.5, dur + 0.03); },
+  deg(d) { const s = this.S.s; return s[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7); },
   tick() {
-    const c = Au.ctx; if (!c || c.state !== 'running') return;
-    const d = 60 / ((V.ph === 'play' && V.t <= SHRINK_AT) ? 184 : 148) / 2;
+    const c = Au.ctx; if (!c || c.state !== 'running' || !this.g) return;
+    const S = this.S, hot = V.ph === 'play' && V.t <= SHRINK_AT, d = 60 / (S.t * (hot ? 1.22 : 1)) / 2;   // arena fechando: tudo mais rápido
     if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
-    while (this.next < c.currentTime + 0.25) {
-      const i = this.step, t = this.next, l = this.LEAD[i], b = this.BASS[i >> 3];
-      if (l) this.voice('square', this.f(l), t, d * 0.92, 0.05);
-      this.voice('triangle', this.f(b + (i & 1 ? 12 : 0)), t, d * 0.9, 0.13);
-      if (i & 1) { const s = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain(); s.buffer = Au.noise; hp.type = 'highpass'; hp.frequency.value = 6000; g.gain.setValueAtTime(0.035, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); s.connect(hp); hp.connect(g); g.connect(this.g); s.start(t, Math.random() * 0.5, 0.06); }
-      this.next += d; this.step = (i + 1) % 64;
+    while (this.next < c.currentTime + 0.25) { this.note(S, this.step, this.next, d, hot); this.next += d; this.step = (this.step + 1) % S.L.length; }
+  },
+  note(S, i, t, d, hot) {
+    const n = S.n, bar = (i / n) | 0, j = i % n, ch = S.c[bar % 8], w = S.w, L = S.L, x = L[i];
+    if (x !== '.' && x !== '-') {
+      let len = 1; while (i + len < L.length && L[i + len] === '-') len++;
+      const f = this.f(S.r + this.deg(parseInt(x, 16))), dur = w[2] >= 0.9 || len > 1 ? d * len * Math.max(1, w[2]) : d * (0.35 + w[2]), hold = w[5] ? 0 : 1, o = this.voice(w[0], f, t, w[5] ? 0.3 * (w[5] === 2 ? 3 : 1.1) : dur, w[1], hold, this.lp);
+      if (w[5]) this.voice('sine', f * (w[5] === 2 ? 2.76 : 4), t, w[5] === 2 ? 0.4 : 0.07, w[1] * 0.3, 0, this.lp);   // batida da marimba / brilho do sino
+      if (w[6] === 1) { o.frequency.setValueAtTime(f * 0.955, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05); }
+      if (w[6] === 2 || S.pad) this.voice(w[0], f, t, dur, w[1] * 0.6, 1, this.lp, w[6] === 2 ? 14 : -11);
     }
+    const root = S.r - (S.r > 70 ? 36 : 24) + this.deg(ch), y = S.bs[j]; if (y !== '.') this.voice(w[3], this.f((y === 'f' ? root + this.deg(ch + 4) - this.deg(ch) : root + (y === 'o' ? 12 : 0)) + (root < 38 ? 12 : 0)), t, d * (y === 'r' && S.bs[j + 1] === '.' ? 1.6 : 0.85), w[3] === 'sawtooth' ? 0.06 : 0.1, 1, w[3] === 'sawtooth' ? this.lp : null);
+    if (S.ar && (i & 1)) this.voice('triangle', this.f(S.r - 12 + this.deg(ch + [0, 2, 4, 7][(i >> 1) & 3])), t, 0.32, 0.06, 0);
+    if (S.ch && S.ch[j] === 'x') for (const q of [0, 2, 4]) this.voice('triangle', this.f(S.r - 12 + this.deg(ch + q)), t, d * 0.55, 0.035, 1);
+    if (S.pad && j === 0) for (const q of [0, 2, 4]) this.voice('triangle', this.f(S.r - 12 + this.deg(ch + q)), t, d * 7.6, 0.022, 1);
+    if (S.k[j] === 'x') { const o = this.voice('sine', 150, t, 0.13, 0.13, 0); o.frequency.exponentialRampToValueAtTime(46, t + 0.1); }
+    if (S.q[j] === 'x') { this.hit(t, S.n === 6 ? 0.05 : 0.09, 1900, 0.075, 'bandpass'); }
+    if (S.h[j] === 'x' || hot) this.hit(t, 0.035, 7000, j & 1 ? 0.028 : 0.04, 'highpass');
+    if (S.m && S.m[j] === 'm') { this.voice('square', 1180, t, 0.09, 0.012, 0); this.voice('square', 1745, t, 0.07, 0.01, 0); }
   },
 };
+if (typeof G !== 'undefined' && G) G.Mu = Mu;
 
 // em segundo plano o laço do jogo para e ninguém desligaria a música: cala tudo aqui e religa na volta
 document.addEventListener('visibilitychange', () => { const c = Au.ctx; if (document.hidden) Mu.stop(); if (c) try { (document.hidden ? c.suspend() : c.resume()).catch(() => { }); } catch (e) { } });
@@ -339,7 +438,7 @@ function netHostPoll() {
     const q = Array.isArray(pr.q) ? pr.q : [];
     if (s._ack !== V.epoch) { s._ack = V.epoch; s._lastQ = 0; s._eSeq = -1; for (const e of q) if (Array.isArray(e) && e[0] > s._lastQ) s._lastQ = e[0]; }
     if (!s.al && s.rev && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= -1 && y >= -1 && x <= GW && y <= GH && (x <= -1 || x >= GW || y <= -1 || y >= GH)) { s.x = x; s.y = y; s.d = pr.p[2] & 3; s.m = pr.p[3] ? 1 : 0; } }
-    for (const e of q) if (Array.isArray(e) && e[0] > s._lastQ) { s._lastQ = e[0]; if (e[1] === 'z') simTogglePause(s.i); else if (e[1] === 'v') reqRevenge(s.i, e[2], e[3]); else if (e[1] === 'b') reqBomb(s.i, e[2], e[3]); else reqAbility(s.i, e[1] === 'p' ? 'p' : 'a', e[2], e[3], e[4] | 0); }
+    for (const e of q) if (Array.isArray(e) && e[0] > s._lastQ) { s._lastQ = e[0]; if (e[1] === 'z') simTogglePause(s.i); else if (e[1] === 'v') reqRevenge(s.i, e[2], e[3]); else if (e[1] === 'b') reqBomb(s.i, e[2], e[3], false, e.length > 4 ? e[4] | 0 : null); else reqAbility(s.i, e[1] === 'p' ? 'p' : 'a', e[2], e[3], e[4] | 0); }
     if (s.al && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= 0 && y >= 0 && x <= GW - 1 && y <= GH - 1) { s.x = x; s.y = y; } s.d = pr.p[2] & 3; s.m = pr.p[3] ? 1 : 0; s.dash = pr.p[4] ? 1 : 0; }
     if (Array.isArray(pr.e) && pr.e[0] !== s._eSeq) { if (s._eSeq !== undefined && s._eSeq !== -1) s.e = [s.e[0] + 1, clamp(pr.e[1] | 0, 0, EMOTES.length - 1)]; s._eSeq = pr.e[0]; }
   }

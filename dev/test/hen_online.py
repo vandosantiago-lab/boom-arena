@@ -19,7 +19,7 @@ with sync_playwright() as p:
     time.sleep(1.5)
     A.bring_to_front(); A.fill('#nm', 'Host'); A.click('#b-create'); time.sleep(1.5)
     code = A.evaluate('window.__boom.Net.code'); print('code', code)
-    B.bring_to_front(); B.fill('#nm', 'Guest'); B.click('.ch[data-c="11"]'); B.click('#b-join'); B.fill('#code', code.lower()); B.click('#b-go'); B.wait_for_function("window.__boom.Game.mode==='client'", timeout=60000); time.sleep(1.0)
+    B.bring_to_front(); B.fill('#nm', 'Guest'); B.evaluate('window.__boom.UI.pickChar(11)'); B.click('#b-join'); B.fill('#code', code.lower()); B.click('#b-go'); B.wait_for_function("window.__boom.Game.mode==='client'", timeout=60000); time.sleep(1.0)
     def pump(n=4, d=0.3):
         for i in range(n):
             (A if i % 2 == 0 else B).bring_to_front(); time.sleep(d)

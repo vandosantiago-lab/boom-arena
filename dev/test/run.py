@@ -23,7 +23,16 @@ def route(ctx):
             return r.fulfill(path=os.path.join(NM, 'qrcode-generator', 'qrcode.js'), content_type='text/javascript')
         return r.abort()
     ctx.route('**/*', h)
+import fcntl
+_LK = []
 def launch(p):
+    # at most 2 browsers at once on this machine: wait for a free seat, held until this process ends
+    while not _LK:
+        for k in (0, 1):
+            f = open('/tmp/ag/seat%d' % k, 'w')
+            try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); _LK.append(f); break
+            except OSError: f.close()
+        else: time.sleep(1)
     return p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--autoplay-policy=no-user-gesture-required', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights'])
 def newpage(ctx, mock=True, logs=None):
     pg = ctx.new_page()
