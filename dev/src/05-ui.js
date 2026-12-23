@@ -213,7 +213,13 @@ function onBoom(f) { const d = distToMe(f.x, f.y), bt = f.bt | 0, at = bt === 5;
 function onPickup(i, type) { if (i === myIdx()) { Au.play('pick'); if (type !== 7) toast(PU_NAMES[type] || 'Item', type > 8 ? 1500 : 900); Au.buzz(20); } }   // a maldição é anunciada em syncPlayers, com o efeito sorteado
 function onDeath(i) { const nr = i === myIdx() ? 1 : clamp(1.15 - distToMe(V.slots[i].x, V.slots[i].y) * 0.12, 0.2, 1); if (nr > 0.6) G.hs = 0.16; G.shake = Math.max(G.shake, 0.4 * nr); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } if (Fala.gI !== i || performance.now() - Fala.gT > 80) Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
 function evilSet(on) { Game.evilT = on ? performance.now() + 5000 : 0; const b = $('bt-emo'); if (b) { b.textContent = on ? '😈' : '😀'; b.classList.toggle('evil', !!on); } show('bt-ri', !!on); }
-function emote(id) { if (id >= 4) { if (!(Game.evilT > performance.now())) return; evilSet(false); } else Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
+// quem venceu fica com as duas risadas na tela até a próxima rodada (replay, dança e pódio), fora da área do aviso, e pode apertar de novo
+function provSet() {
+  const mi = myIdx(), w = V.ph === 'mend' ? V.mwin : V.win, fim = V.ph === 'rend' || V.ph === 'mend'; if (!fim) UI.pvK = false; else if (Game.evilT > performance.now()) UI.pvK = true;
+  const on = fim && mi >= 0 && Game.mode !== 'attract' && (UI.pvK || (w >= 0 && teamOf(w) === teamOf(mi))); show('prov', on); $('prov').classList.toggle('fim', V.ph === 'mend'); if (fim) evilSet(false);
+}
+function provHit(id) { const n = performance.now(); if (n < (UI.pvT || 0)) return; UI.pvT = n + 1700; const b = $('prov'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); emote(id, true); }
+function emote(id, win) { if (id >= 4) { if (!win && !(Game.evilT > performance.now())) return; evilSet(false); } else Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
 
 function togglePause() { const i = myIdx(); if (i < 0) return; if (isSim()) simTogglePause(i); else { Net.q.push([++Net.qseq, 'z', 0, 0, 0]); if (Net.q.length > 5) Net.q.shift(); } }
 
@@ -263,7 +269,7 @@ UI.init = function () {
   // toque duplo: o segundo toque cairia num botão da tela que acabou de abrir embaixo do dedo
   { let l = null; const key = e => { const b = e.target.closest && e.target.closest('button'); return b ? b.id || b.className + (b.dataset.k || '') + (b.dataset.v || b.dataset.c || '') : ''; };
     document.addEventListener('click', e => { if (!e.isTrusted || !e.detail) return; const n = performance.now(); if (n < (UI.eat || 0)) { e.stopPropagation(); e.preventDefault(); return; } const k = key(e), dup = l && n - l.t < 350 && Math.abs(e.clientX - l.x) < 30 && Math.abs(e.clientY - l.y) < 30 && l.k && k && k !== l.k; if (dup) { e.stopPropagation(); e.preventDefault(); } else l = { t: n, x: e.clientX, y: e.clientY, k }; }, true); }
-  document.addEventListener('pointerdown', e => { if (V.ph === 'rend' && !e.target.closest('button,.modal') && UI.skip()) UI.eat = performance.now() + 400; }, { capture: true, passive: true });
+  document.addEventListener('pointerdown', e => { if (V.ph === 'rend' && !e.target.closest('button,.modal,#prov') && UI.skip()) UI.eat = performance.now() + 400; }, { capture: true, passive: true });
   tap('b-again', () => { if (!isSim()) return; clearWorld(); V.ph = 'lobby'; if (Game.mode === 'solo') { lobbyBuild(); startMatch(); } });   // solo: revanche na hora, com as mesmas opções
   tap('b-exit', () => goHome());
   $('bt-bomb').innerHTML = `<img src="${G.icons[0]}" alt=""><b id="bb-n"></b>`;
@@ -303,6 +309,7 @@ UI.init = function () {
   // com o polegar no direcional o navegador não gera clique para o segundo dedo: pausa e configurações respondem ao próprio toque
   for (const id of ['b-pause', 'b-set']) $(id).addEventListener('touchend', e => { const t = e.changedTouches[0], r = $(id).getBoundingClientRect(); if (!t || !e.cancelable || t.clientX < r.left - 12 || t.clientX > r.right + 12 || t.clientY < r.top - 12 || t.clientY > r.bottom + 12) return; e.preventDefault(); $(id).click(); }, { passive: false });
   press('bt-emo', () => { if (Game.evilT > performance.now()) { emote(4); show('emos', false); return; } if (Game.evilT) evilSet(false); show('emos', $('emos').classList.contains('hide')); });
+  press('pv-ev', () => provHit(4)); press('pv-ri', () => provHit(5));
   press('bt-ri', () => { emote(5); show('emos', false); });
   $('emos').innerHTML = EMOTES.slice(0, 4).map((e, i) => `<button data-e="${i}">${e}</button>`).join('');
   $('emos').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; emote(+b.dataset.e); show('emos', false); e.preventDefault(); });
@@ -568,7 +575,7 @@ UI.onPhase = function () {
   if (Game.mode === 'attract') return;
   const ph = V.ph, inGame = ph === 'count' || ph === 'play' || ph === 'rend';
   show('home', false); show('ab-skip', false); show('lobby', ph === 'lobby'); show('hud', inGame); show('end', ph === 'mend'); show('joinbox', false); if (ph !== 'lobby') show('heroes', false); if (!inGame) { show('banner', false); show('settings', false); show('emos', false); }
-  document.body.classList.toggle('ing', inGame); $('hud').classList.toggle('rend', ph === 'rend'); if (ph !== 'mend') confetti(false);
+  provSet(); document.body.classList.toggle('ing', inGame); $('hud').classList.toggle('rend', ph === 'rend'); if (ph !== 'mend') confetti(false);
   if (G.inGame !== inGame) { G.inGame = inGame; fitCamera(); }
   if (ph === 'lobby') { UI.sig.lobby = ''; Game.ready = false; UI.rdT = 0; UI.rdOver = false; }
   if (ph === 'count') { if (V.rnd === 1) { const wp = $('ab-wipe'); wp.classList.remove('go'); void wp.offsetWidth; wp.classList.add('go'); } UI.c = -1; UI.sig.chips = ''; UI.sig.stats = ''; UI.sig.ab = ''; UI.sig.abp = -1; UI.sig.tt = -1; UI.feedReset(); UI.obStart(); UI.cdWas = 0; if (!$('settings').classList.contains('hide')) UI.holdSet(); }
