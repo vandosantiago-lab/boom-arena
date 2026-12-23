@@ -411,14 +411,14 @@ UI.renderSettings = function () {
   const grp = (t, rows) => `<div class="sgrp"><h4>${t}</h4>${rows}</div>`, ing = !!G.inGame;
   $('set-body').innerHTML = '<div class="sgrid">' + grp('Controles', row('Direcional', ['Solto', 'Fixo'], Game.joy, 'joy') + row('Sensibilidade', ['Baixa', 'Média', 'Alta'], Game.sens, 'sens') + row('Vibração', ['Não', 'Sim'], Au.vib ? 1 : 0, 'vib'))
     + grp('Vídeo', row('Gráficos', ['Leve', 'Médio', 'Máximo'], G.q, 'q') + row('Câmera', ['Auto', 'Arena', 'Perto'], Game.cam, 'cam'))
-    + grp('Som', row('Efeitos', ['Não', 'Sim'], Au.on ? 1 : 0, 'snd') + row('Música', ['Não', 'Sim'], Mu.on ? 1 : 0, 'mus')) + '</div>'
+    + grp('Som', row('Efeitos', ['Não', 'Sim'], Au.on ? 1 : 0, 'snd') + row('Música', ['Não', 'Sim'], Mu.on ? 1 : 0, 'mus') + row('Falas', ['Não', 'Sim'], Fala.on ? 1 : 0, 'fala')) + '</div>'
     + `<div class="sact"><button class="btn" id="set-full">Tela cheia</button>${ing ? '<button class="btn dng" id="set-quit">Sair da partida</button>' : ''}<button class="btn pri" id="set-close">${ing ? 'Voltar ao jogo' : 'Fechar'}</button></div>`;
   if (!UI.setBound) {
     UI.setBound = true; $('settings').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; Au.init(); Au.play('click');
       if (b.id === 'set-close' || b.id === 'set-x') return UI.closeSettings(); if (b.id === 'set-quit') return goHome(); if (b.id === 'set-full') return toggleFull();
       const k = b.dataset.k, v = +b.dataset.v; const save = (n, x) => { try { localStorage.setItem(n, x); } catch (e) { } };
-      if (k === 'q') { Game.qLock = true; setQuality(v); save('boom.q', v); } if (k === 'snd') { Au.on = !!v; save('boom.snd', v); } if (k === 'mus') { Mu.on = !!v; save('boom.mus', v); } if (k === 'cam') { Game.cam = v; save('boom.cam', v); } if (k === 'joy') { Game.joy = v; save('boom.joy2', v); } if (k === 'sens') { Game.sens = v; save('boom.sens2', v); } if (k === 'vib') { Au.vib = !!v; save('boom.vib', v); if (v) Au.buzz(40); }
+      if (k === 'q') { Game.qLock = true; setQuality(v); save('boom.q', v); } if (k === 'snd') { Au.on = !!v; save('boom.snd', v); } if (k === 'mus') { Mu.on = !!v; save('boom.mus', v); } if (k === 'fala') { Fala.on = !!v; save('boom.fala', v); } if (k === 'cam') { Game.cam = v; save('boom.cam', v); } if (k === 'joy') { Game.joy = v; save('boom.joy2', v); } if (k === 'sens') { Game.sens = v; save('boom.sens2', v); } if (k === 'vib') { Au.vib = !!v; save('boom.vib', v); if (v) Au.buzz(40); }
       UI.renderSettings();
     });
   }
@@ -520,10 +520,11 @@ function deathWhy(k, v) {   // o que eliminou o jogador, em palavras
   return (k === v ? 'Você foi pego ' + (/^(raio|clone|arrem|bombard|rico|sopro)/.test(how) ? 'pelo próprio ' : 'pela própria ') + (how || 'bomba') : V.slots[k].nm + ' eliminou você') + (k !== v && how ? ' (' + how + ')' : '');
 }
 UI.feedTick = function (dt) {
+  Fala.tick(); if (!V.pz) Fala.watch(dt);
   if (V.ph !== 'play' && V.ph !== 'rend') return;
   if (!UI.fSeen) UI.feedReset();
   const F = V.feed;
-  if (Array.isArray(F) && F.length) { const last = F[F.length - 1], lid = last ? last.id : null; if (F.length !== UI.fLen || lid !== UI.fLast) { UI.fLen = F.length; UI.fLast = lid; for (const e of F) { if (!e || UI.fSeen.has(e.id)) continue; UI.fSeen.add(e.id); const v = e.v | 0; if (v < 0 || v >= NS || UI.fDone[v]) continue; UI.fDone[v] = 1; feedPush(e.k == null ? -1 : e.k | 0, v); if (v === myIdx()) { UI.dead = deathWhy(e.k == null ? -1 : e.k | 0, v); UI.sig.spec = -1; if (V.revOn && V.t > SHRINK_AT && V.ph === 'play') toast(UI.dead + '. Vingança: ande pela borda e arremesse bombas!', 3400); }
+  if (Array.isArray(F) && F.length) { const last = F[F.length - 1], lid = last ? last.id : null; if (F.length !== UI.fLen || lid !== UI.fLast) { UI.fLen = F.length; UI.fLast = lid; for (const e of F) { if (!e || UI.fSeen.has(e.id)) continue; UI.fSeen.add(e.id); const v = e.v | 0; if (v < 0 || v >= NS || UI.fDone[v]) continue; UI.fDone[v] = 1; Fala.kill(e.id, e.k == null ? -1 : e.k | 0, v); feedPush(e.k == null ? -1 : e.k | 0, v); if (v === myIdx()) { UI.dead = deathWhy(e.k == null ? -1 : e.k | 0, v); UI.sig.spec = -1; if (V.revOn && V.t > SHRINK_AT && V.ph === 'play') toast(UI.dead + '. Vingança: ande pela borda e arremesse bombas!', 3400); }
   { const kk = e.k == null ? -1 : e.k | 0; if (kk >= 0 && kk !== v && kk < NS && V.slots[kk].k !== '-' && teamOf(kk) !== teamOf(v)) { Game.ks = Game.ks || []; const n = (Game.ks[kk] = (Game.ks[kk] || 0) + 1); G.ks = Game.ks; if (n >= 2 && V.ph === 'play' && Game.mode !== 'attract') { banner(n === 2 ? 'DUPLO ABATE!' : n === 3 ? 'ABATE TRIPLO!' : 'IMPARÁVEL!', 1600, V.slots[kk].nm, 'ks'); Au.play('streak'); if (kk === myIdx()) Au.buzz([40, 30, 60]); } } }
   if (e.k != null && (e.k | 0) === myIdx() && v !== (e.k | 0) && V.slots[v] && teamOf(v) !== teamOf(e.k | 0)) evilSet(true); } } }
   if (Game.evilT && Game.evilT < performance.now()) evilSet(false);
@@ -696,6 +697,6 @@ try {
   gfxInit(); UI.init(); startAttract(); netInit(); loadModels();
   { const el = $('ver'); if (el) el.textContent = 'versão ' + BUILD; }
   $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('boom.q', '0'); } catch (x) { } $('loaderr').classList.remove('hide'); $('loaderr').firstElementChild.innerHTML = '<h2>O vídeo do aparelho foi reiniciado</h2><p>Abra a página de novo para continuar. Os gráficos voltarão no modo leve.</p>'; });
-  window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, AB, charShot, mdInfo, kill: killSlot };
+  window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, AB, charShot, mdInfo, kill: killSlot, Fala, Au };
   requestAnimationFrame(frame);
 } catch (e) { window.__boomErr = String(e && e.stack || e); console.error(e); }
