@@ -13,7 +13,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 """
 import subprocess
 os.makedirs(os.path.join(root, 'dist', 'web'), exist_ok=True)
-body = '\n'.join(open(os.path.join(src, f), encoding='utf-8').read() for f in ['01-core.js', '02-sim.js', '03-gfx.js', '04-audio-net.js', '05-ui.js'])
+body = '\n'.join(open(os.path.join(src, f), encoding='utf-8').read() for f in ['01-core.js', '02-sim.js', '03-gfx.js', '04-audio-net.js', '06-falas.js', '05-ui.js'])
 tpl = open(os.path.join(src, 'index.html'), encoding='utf-8').read()
 import time
 BUILD = time.strftime('%m%d.%H%M')
