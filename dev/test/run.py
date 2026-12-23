@@ -12,8 +12,8 @@ def route(ctx):
             return r.fulfill(path=f) if os.path.exists(f) else r.abort()
         if u.startswith('http://localhost:8123/web'):
             return r.fulfill(path=os.path.join(ROOT, 'dist', 'web', 'index.html'), content_type='text/html')
-        if u.startswith(('http://localhost:8123/models/', 'http://localhost:8123/falas/')):
-            f = os.path.join(ROOT, 'dist', 'web', u.split(':8123/',1)[1].split('?')[0])
+        if u.startswith('http://localhost:8123/models/'):
+            f = os.path.join(ROOT, 'dist', 'web', 'models', u.split('/models/',1)[1].split('?')[0])
             return r.fulfill(path=f) if os.path.exists(f) else r.abort()
         if u.startswith('http://boom.test/'):
             return r.fulfill(path=os.path.join(ROOT, 'dist', 'index.html'), content_type='text/html')
