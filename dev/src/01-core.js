@@ -36,7 +36,7 @@ const CAR_Y = 4, CAR_T = 14, LANE = { 3: 6, 5: 6, 7: 4 }, DROP_T = 9, WAVE_T = 1
 const NMAP = MAPS.length;
 const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão', 'Casca de banana', 'Bomba saltitante na próxima!'];
 const DIFFS = ['Fácil', 'Normal', 'Difícil'];
-const EMOTES = ['👍', '😂', '😱', '💣', '😈'];   // o último (risada maléfica) só fica disponível logo depois de eliminar alguém
+const EMOTES = ['👍', '😂', '😱', '💣', '😈', '🤣'];   // o último (risada maléfica) só fica disponível logo depois de eliminar alguém
 
 function mapTiles(m) {
   const t = { conv: [], spk: [], tele: [], slow: [], convAt: new Int8Array(N).fill(-1), spkAt: new Uint8Array(N), teleTo: new Int16Array(N).fill(-1), slowAt: new Uint8Array(N), special: new Uint8Array(N), iceAt: new Uint8Array(N), ice: [] };

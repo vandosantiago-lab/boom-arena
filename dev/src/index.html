@@ -271,7 +271,7 @@ input:focus{border-color:var(--acc)}input::placeholder{color:var(--dim);font-wei
 #bt-ab.cool{filter:saturate(.5)}#bt-ab.cool #ab-l,#bt-ab.cool #ab-i{opacity:.22}
 #bt-ab.rdy{animation:rdy .5s}@keyframes rdy{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.45)}100%{box-shadow:0 0 0 18px rgba(255,255,255,0),0 5px 0 rgba(0,0,0,.45)}}
 #bt-ab.arm{animation:arm .5s infinite alternate}@keyframes arm{to{box-shadow:0 0 0 6px rgba(255,60,60,.55),0 5px 0 rgba(0,0,0,.45)}}
-#cine{position:fixed;inset:0;z-index:12;pointer-events:none}#cine i{position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform .35s ease}#cine i:first-child{top:0;transform:translateY(-100%)}#cine i:nth-child(2){bottom:0;transform:translateY(100%)}#cine b{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(11vh + 10px);font:900 15px/1 system-ui,sans-serif;letter-spacing:.14em;color:#ff4d4d;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s}#cine span{position:absolute;left:0;right:0;bottom:calc(11vh + 12px);text-align:center;font-size:var(--f2);font-weight:700;color:#fff;text-shadow:0 1px 5px #000,0 0 2px #000;opacity:0;transition:opacity .3s}body.rp #cine span{opacity:.9}body.rp #hud *{pointer-events:none!important}body.rp #cine i{transform:none}body.rp #cine b{opacity:1;animation:rpb 1s infinite}@keyframes rpb{50%{opacity:.35}}body.rp #hud{opacity:0;transition:opacity .25s}body.rp #feed{opacity:0}#bt-emo.evil{background:#5a0f6e;border-color:#ff5ad8;animation:evil .45s infinite alternate}@keyframes evil{to{transform:scale(1.18);box-shadow:0 0 0 8px rgba(255,90,216,.35)}}#bt-emo{position:absolute;right:4px;bottom:112px;width:48px;height:48px;border-radius:50%;background:rgba(14,17,30,.8);border:2px solid rgba(255,255,255,.4);font-size:22px;line-height:1}
+#cine{position:fixed;inset:0;z-index:12;pointer-events:none}#cine i{position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform .35s ease}#cine i:first-child{top:0;transform:translateY(-100%)}#cine i:nth-child(2){bottom:0;transform:translateY(100%)}#cine b{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(11vh + 10px);font:900 15px/1 system-ui,sans-serif;letter-spacing:.14em;color:#ff4d4d;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s}#cine span{position:absolute;left:0;right:0;bottom:calc(11vh + 12px);text-align:center;font-size:var(--f2);font-weight:700;color:#fff;text-shadow:0 1px 5px #000,0 0 2px #000;opacity:0;transition:opacity .3s}body.rp #cine span{opacity:.9}body.rp #hud *{pointer-events:none!important}body.rp #cine i{transform:none}body.rp #cine b{opacity:1;animation:rpb 1s infinite}@keyframes rpb{50%{opacity:.35}}body.rp #hud{opacity:0;transition:opacity .25s}body.rp #feed{opacity:0}#bt-ri{position:absolute;right:4px;bottom:174px;width:48px;height:48px;border-radius:50%;font-size:22px;line-height:1;background:#8a4a00;border:2px solid #ffc23d;animation:evil .45s .2s infinite alternate}#bt-emo.evil{background:#5a0f6e;border-color:#ff5ad8;animation:evil .45s infinite alternate}@keyframes evil{to{transform:scale(1.18);box-shadow:0 0 0 8px rgba(255,90,216,.35)}}#bt-emo{position:absolute;right:4px;bottom:112px;width:48px;height:48px;border-radius:50%;background:rgba(14,17,30,.8);border:2px solid rgba(255,255,255,.4);font-size:22px;line-height:1}
 #emos{position:absolute;right:calc(10px + var(--sar));bottom:calc(206px + var(--sab));display:flex;gap:6px;background:rgba(14,17,30,.94);border-radius:var(--pill);padding:6px 8px;border:1px solid rgba(255,255,255,.18)}#emos button{font-size:26px;width:44px;height:44px}
 #spec{position:absolute;left:50%;bottom:calc(26px + var(--sab));transform:translateX(-50%);background:rgba(14,17,30,.88);border:1px solid var(--line);border-radius:var(--pill);padding:9px 16px;font-size:var(--f2);font-weight:600;text-align:center;width:max-content;max-width:94%}#spec:has(b){border-radius:var(--r3)}#spec b{display:block;font-size:var(--f3);font-weight:800;color:#fff}
 /* dicas da primeira partida */
@@ -359,7 +359,7 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
  #btns{width:96px;height:236px;right:calc(8px + var(--sar));bottom:calc(10px + var(--sab))}
  #bt-bomb{width:88px;height:88px;right:0}
  #bt-ab{left:auto;right:8px;bottom:100px;width:72px;height:72px}
- #bt-emo{right:20px;bottom:184px}
+ #bt-emo{right:20px;bottom:184px}#bt-ri{right:20px;bottom:246px}
  #emos{right:calc(112px + var(--sar));bottom:calc(192px + var(--sab))}
  #feed{max-width:44%;top:calc(4px + var(--sat));right:calc(112px + var(--sar))}
  #banner.rc{bottom:auto;top:calc(54px + var(--sat))}
@@ -402,6 +402,7 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
     <div id="joy"><div id="joyk"></div></div>
     <div id="btns">
       <button id="bt-emo" aria-label="Emotes">😀</button>
+      <button id="bt-ri" class="hide" aria-label="Risada de provocação">🤣</button>
       <button id="bt-ab" aria-label="Habilidade"><span id="ab-i"></span><span id="ab-l">PODER</span><b id="ab-s"></b></button>
       <button id="bt-bomb" aria-label="Soltar bomba"></button>
     </div>

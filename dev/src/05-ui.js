@@ -211,9 +211,9 @@ function rankHtml() {
 function distToMe(x, y) { const i = myIdx(); if (i < 0) return 99; const p = rpos(i); return Math.abs(p.x - x) + Math.abs(p.y - y); }
 function onBoom(f) { const d = distToMe(f.x, f.y), bt = f.bt | 0, at = bt === 5; Au.play(bt === 1 ? 'boomR' : bt === 3 ? 'boomM' : at ? 'boomA' : bt === 6 ? 'boomS' : 'boom', at ? 1 : clamp(1.1 - d * 0.06, 0.35, 1)); if (at) G.shake = Math.max(G.shake, 0.9); if ((d < 5 || at) && Game.mode !== 'attract') Au.buzz(at ? [90, 40, 160] : d < 2.5 ? 70 : 35); }
 function onPickup(i, type) { if (i === myIdx()) { Au.play('pick'); if (type !== 7) toast(PU_NAMES[type] || 'Item', type > 8 ? 1500 : 900); Au.buzz(20); } }   // a maldição é anunciada em syncPlayers, com o efeito sorteado
-function onDeath(i) { const nr = i === myIdx() ? 1 : clamp(1.15 - distToMe(V.slots[i].x, V.slots[i].y) * 0.12, 0.2, 1); if (nr > 0.6) G.hs = 0.16; G.shake = Math.max(G.shake, 0.4 * nr); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
-function evilSet(on) { Game.evilT = on ? performance.now() + 5000 : 0; const b = $('bt-emo'); if (b) { b.textContent = on ? '😈' : '😀'; b.classList.toggle('evil', !!on); } }
-function emote(id) { if (id === 4) { if (!(Game.evilT > performance.now())) return; evilSet(false); } else Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
+function onDeath(i) { const nr = i === myIdx() ? 1 : clamp(1.15 - distToMe(V.slots[i].x, V.slots[i].y) * 0.12, 0.2, 1); if (nr > 0.6) G.hs = 0.16; G.shake = Math.max(G.shake, 0.4 * nr); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } if (Fala.gI !== i || performance.now() - Fala.gT > 80) Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
+function evilSet(on) { Game.evilT = on ? performance.now() + 5000 : 0; const b = $('bt-emo'); if (b) { b.textContent = on ? '😈' : '😀'; b.classList.toggle('evil', !!on); } show('bt-ri', !!on); }
+function emote(id) { if (id >= 4) { if (!(Game.evilT > performance.now())) return; evilSet(false); } else Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
 
 function togglePause() { const i = myIdx(); if (i < 0) return; if (isSim()) simTogglePause(i); else { Net.q.push([++Net.qseq, 'z', 0, 0, 0]); if (Net.q.length > 5) Net.q.shift(); } }
 
@@ -303,6 +303,7 @@ UI.init = function () {
   // com o polegar no direcional o navegador não gera clique para o segundo dedo: pausa e configurações respondem ao próprio toque
   for (const id of ['b-pause', 'b-set']) $(id).addEventListener('touchend', e => { const t = e.changedTouches[0], r = $(id).getBoundingClientRect(); if (!t || !e.cancelable || t.clientX < r.left - 12 || t.clientX > r.right + 12 || t.clientY < r.top - 12 || t.clientY > r.bottom + 12) return; e.preventDefault(); $(id).click(); }, { passive: false });
   press('bt-emo', () => { if (Game.evilT > performance.now()) { emote(4); show('emos', false); return; } if (Game.evilT) evilSet(false); show('emos', $('emos').classList.contains('hide')); });
+  press('bt-ri', () => { emote(5); show('emos', false); });
   $('emos').innerHTML = EMOTES.slice(0, 4).map((e, i) => `<button data-e="${i}">${e}</button>`).join('');
   $('emos').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; emote(+b.dataset.e); show('emos', false); e.preventDefault(); });
   addEventListener('keydown', e => {
@@ -555,7 +556,7 @@ UI.obDid = function (k) {   // cada dica some quando o jogador faz o que ela ped
 UI.skip = function () {
   if (V.ph !== 'rend' || UI.phT < 0.8) return false;
   if (Game.mode !== 'solo') { if (!Replay.on) return false; Replay.stop(); return true; }   // online: cada um pula so o proprio replay; a proxima rodada continua no tempo do anfitriao
-  if (Replay.on) { Replay.stop(); Sim.phT = Math.min(Sim.phT, 2.6); } else if (UI.phT - UI.cardT > 0.5) Sim.phT = 0; else return false;
+  if (Replay.on) { Replay.stop(); if (!Fala.ready('vitoria') || V.win < 0) Sim.phT = Math.min(Sim.phT, 2.6); } else if (UI.phT - UI.cardT > 0.5) Sim.phT = 0; else return false;
   return true;
 };
 // botão tremendo: o toque chegou, mas não dá para usar agora
@@ -575,12 +576,12 @@ UI.onPhase = function () {
   if (ph === 'rend') {
     const w = V.win >= 0 ? V.slots[V.win] : null, mi = myIdx(), mine = w && (w.i === mi || (V.teams && mi >= 0 && teamOf(mi) === teamOf(w.i))), col = w ? colOf(w.i) : '#9ba5bf';
     const title = w ? (V.teams ? TEAMNAME[w.tm] + ' venceu a rodada!' : w.i === mi ? 'Você venceu a rodada!' : w.nm + ' venceu a rodada!') : 'Empate!';
-    const showCard = () => { if (V.ph !== 'rend') return; UI.cardT = UI.phT; bannerSet(`<div class="rcard" style="--c:${col}"><div class="rc-h">${w ? avatar(w.ch, col) : ''}<div><small>Rodada ${V.rnd}${V.teams || !w ? '' : ' · ' + CHARS[w.ch].name}</small><b>${esc(title)}</b>${UI.dead && !mine ? `<i>${esc(UI.dead)}</i>` : ''}</div></div><div class="rc-s">${V.slots.filter(q => q.k !== '-').map(q => `<span class="${w && (q === w || (V.teams && teamOf(q.i) === teamOf(w.i))) ? 'w' : ''}">${avatar(q.ch, colOf(q.i))}${pips(q.w, V.wn)}</span>`).join('')}</div></div>${Game.mode === 'solo' ? '<em>Toque para continuar</em>' : ''}`, 9000, 'rc'); };   // fica até a próxima fase
+    const song = !!w && Fala.ready('vitoria'), /* 7.7 s: a música inteira junto com a dança */ showCard = () => { if (V.ph !== 'rend') return; UI.cardT = UI.phT; if (song && isSim()) Sim.phT = 7.7; bannerSet(`<div class="rcard" style="--c:${col}"><div class="rc-h">${w ? avatar(w.ch, col) : ''}<div><small>Rodada ${V.rnd}${V.teams || !w ? '' : ' · ' + CHARS[w.ch].name}</small><b>${esc(title)}</b>${UI.dead && !mine ? `<i>${esc(UI.dead)}</i>` : ''}</div></div><div class="rc-s">${V.slots.filter(q => q.k !== '-').map(q => `<span class="${w && (q === w || (V.teams && teamOf(q.i) === teamOf(w.i))) ? 'w' : ''}">${avatar(q.ch, colOf(q.i))}${pips(q.w, V.wn)}</span>`).join('')}</div></div>${Game.mode === 'solo' ? '<em>Toque para continuar</em>' : ''}`, 9000, 'rc'); };   // fica até a próxima fase
     $('cine-s').textContent = 'Toque para pular';
-    if (Replay.start()) { Replay.after = showCard; show('banner', false); } else { showCard(); if (isSim()) Sim.phT = Math.min(Sim.phT, 3.4); }   // sem replay não há por que esperar os 4 s dele
-    Au.play(mine ? 'win' : 'lose'); UI.obEnd();
+    if (Replay.start()) { Replay.after = showCard; show('banner', false); } else { showCard(); if (isSim() && !song) Sim.phT = Math.min(Sim.phT, 3.4); }   // sem replay não há por que esperar os 4 s dele
+    if (!song) Au.play(mine ? 'win' : 'lose'); UI.obEnd();
   }
-  if (ph === 'mend') { UI.renderEnd(); const mi = myIdx(); Au.play(V.mwin >= 0 && mi >= 0 && teamOf(V.mwin) === teamOf(mi) ? 'win' : 'lose'); }
+  if (ph === 'mend') { UI.renderEnd(); const mi = myIdx(); if (!Fala.songOn()) Au.play(V.mwin >= 0 && mi >= 0 && teamOf(V.mwin) === teamOf(mi) ? 'win' : 'lose'); }
 };
 function hasRemote(mi) { for (const b of V.bombs) if (b.o === mi && b.type === 1) return true; return false; }
 function chipsDirty(mi) {

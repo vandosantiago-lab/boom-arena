@@ -2137,7 +2137,7 @@ function trophyGet() {
   g.children[4].material = gold.clone(); g.children[4].material.side = THREE.DoubleSide; scene.add(g); g.visible = false; return g;
 }
 function trophyDraw(c, t, fdt, big) {
-  const g = trophyGet(); if (!g.visible) { g.visible = true; G.trT = 0; Au.play('trophy'); } G.trT += fdt; G.trOn = 2;
+  const g = trophyGet(); if (!g.visible) { g.visible = true; G.trT = 0; if (!Fala.songOn() && !(V.ph === 'rend' && Fala.sing())) Au.play('trophy'); } G.trT += fdt; G.trOn = 2;
   const k = Math.min(1, G.trT / 0.7), e = 1 - Math.pow(1 - k, 3), hd = big ? smooth(clamp(G.trT * 2 - 0.9, 0, 1)) : 0, L = LOOKS[c.ch], X = wx(c.x) + 0.95 * (1 - hd) + c.rig.position.x * hd, Z = wz(c.y) + 0.2 * (1 - hd), y = lerp(3.6 - 2.7 * e + Math.sin(t * 3) * 0.06, 0.96 * (L.sc || 1) + (L.ht || 1.8) * 0.28 + c.rig.position.y, hd), sc = (big ? lerp(1.5, 1.05, hd) : 1.15) * (1 + Math.sin(t * 6) * 0.03);   // no fim da partida o campeão segura a taça no alto; no fim da rodada ela gira ao lado
   g.position.set(X, y, Z); g.rotation.y = t * 2.4; g.scale.setScalar(sc);
   qA(X, y + 0.5 * sc, Z, 2.6 * sc, 1.0, 0.75, 0.2, 0.5 + 0.2 * Math.sin(t * 5), t * 0.7, 0, 1); qA(X, 0.06, Z, 3.4, 1.0, 0.8, 0.3, 0.35, 0, 1, 0);
@@ -2324,7 +2324,7 @@ function syncPlayers(dt, fdt, t) {
     const p = rpos(i); let ring = false, tag = false, gy = 0;
     if (s.al && !c.alive) { c.alive = true; c.dead = 0; c.g.visible = true; c.x = p.x; c.y = p.y; c.rig.rotation.set(0, 0, 0); c.rig.scale.setScalar(c.sc); c.rig.position.y = 0; if (c.mixer) { c.mixer.stopAllAction(); c.cur = null; c.one = 0; setAnim(c, 'Idle', 0); heroSoot(c, 0); c.px = c.pr = null; c.g.scale.setScalar(1); } }
     if (!s.al && c.alive && V.ph !== 'play' && V.ph !== 'rend') { c.alive = false; c.dead = 0; c.fl = null; c.g.visible = false; c.shield.visible = false; }   // voltou para a sala: ninguem morreu
-    if (!s.al && c.alive) { c.alive = false; c.dead = 2.6; c.shield.visible = false; c.rig.visible = true; const X = wx(c.x), Z = wz(c.y); c.dead = 3.15; c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: (Math.random() * 4) | 0, hop: 0 }; fxSnd('sizzle', c.x, c.y); for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
+    if (!s.al && c.alive) { c.alive = false; c.dead = 2.6; c.shield.visible = false; c.rig.visible = true; const X = wx(c.x), Z = wz(c.y); c.dead = 3.15; c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: (Math.random() * 4) | 0, hop: 0 }; Au.noScr = Fala.grito(i); fxSnd('sizzle', c.x, c.y); Au.noScr = false; for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
     if (c.alive) {
       const dx = p.x - c.x, dy = p.y - c.y;
       if (Math.abs(dx) + Math.abs(dy) > 1.6) { if (CHARS[s.ch].k === 6 && s.cd > 0.3) fxWarp(c.x, c.y, p.x, p.y); else if (t - G.arenaT > 0.5) { fxBurst(wx(c.x), wz(c.y), CP.tele, 10); fxBurst(wx(p.x), wz(p.y), CP.tele, 10); } c.x = p.x; c.y = p.y; if (i !== me && t - G.arenaT > 0.5) fxSnd('tele', c.x, c.y, 0.7); }
@@ -2384,7 +2384,7 @@ function syncPlayers(dt, fdt, t) {
       if (tag) { const ty = (c.tagY || 1.5) + gy + Math.sin(t * 4 + c.ch) * 0.04; if (own) { const b = Math.abs(Math.sin(t * 3.2)) * 0.14; qN(X, ty + 0.16 + b, Z, 0.56, 1, 1, 1, 1, 0, 2, 1); qN(X, ty + 0.17 + b, Z, 0.4, k.r, k.g, k.b, 1, 0, 2, 1); } else qN(X, ty, Z, 0.27, k.r, k.g, k.b, 1, 0, 2, 1); }
     }
     // rótulos
-    if (s.e[0] !== G.eSeen[i]) { if (s.e[0] > G.eSeen[i]) { const ei = clamp(s.e[1] | 0, 0, EMOTES.length - 1); G.emoT[i] = ei === 4 ? 3.2 : 2.4; lab.textContent = EMOTES[ei]; lab.className = 'lab emo'; if (ei === 4 && t - G.arenaT > 0.5) Au.play('evil'); } G.eSeen[i] = s.e[0]; }
+    if (s.e[0] !== G.eSeen[i]) { if (s.e[0] > G.eSeen[i]) { const ei = clamp(s.e[1] | 0, 0, EMOTES.length - 1); G.emoT[i] = ei === 4 ? 3.2 : 2.4; lab.textContent = EMOTES[ei]; lab.className = 'lab emo'; if (ei >= 4 && t - G.arenaT > 0.5 && !(ei === 5 && Fala.snd('risada', 0.35))) Au.play('evil'); } G.eSeen[i] = s.e[0]; }
     let show = false;
     if (G.emoT[i] > 0) { G.emoT[i] -= dt; show = c.g.visible; }
     else if (i === me && c.alive && G.youT > 0 && G.inGame) { if (lab.textContent !== 'VOCÊ') { lab.textContent = 'VOCÊ'; lab.className = 'lab you'; } show = true; }
