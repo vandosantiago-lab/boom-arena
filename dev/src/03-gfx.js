@@ -2137,7 +2137,7 @@ function trophyGet() {
   g.children[4].material = gold.clone(); g.children[4].material.side = THREE.DoubleSide; scene.add(g); g.visible = false; return g;
 }
 function trophyDraw(c, t, fdt, big) {
-  const g = trophyGet(); if (!g.visible) { g.visible = true; G.trT = 0; if (!Fala.songOn() && !(V.ph === 'rend' && Fala.sing())) Au.play('trophy'); } G.trT += fdt; G.trOn = 2;
+  const g = trophyGet(); if (!g.visible) { g.visible = true; G.trT = 0; if (!Fala.songOn() && !(V.ph === 'rend' && V.mwin >= 0 && Fala.sing())) Au.play('trophy'); } G.trT += fdt; G.trOn = 2;
   const k = Math.min(1, G.trT / 0.7), e = 1 - Math.pow(1 - k, 3), hd = big ? smooth(clamp(G.trT * 2 - 0.9, 0, 1)) : 0, L = LOOKS[c.ch], X = wx(c.x) + 0.95 * (1 - hd) + c.rig.position.x * hd, Z = wz(c.y) + 0.2 * (1 - hd), y = lerp(3.6 - 2.7 * e + Math.sin(t * 3) * 0.06, 0.96 * (L.sc || 1) + (L.ht || 1.8) * 0.28 + c.rig.position.y, hd), sc = (big ? lerp(1.5, 1.05, hd) : 1.15) * (1 + Math.sin(t * 6) * 0.03);   // no fim da partida o campeão segura a taça no alto; no fim da rodada ela gira ao lado
   g.position.set(X, y, Z); g.rotation.y = t * 2.4; g.scale.setScalar(sc);
   qA(X, y + 0.5 * sc, Z, 2.6 * sc, 1.0, 0.75, 0.2, 0.5 + 0.2 * Math.sin(t * 5), t * 0.7, 0, 1); qA(X, 0.06, Z, 3.4, 1.0, 0.8, 0.3, 0.35, 0, 1, 0);

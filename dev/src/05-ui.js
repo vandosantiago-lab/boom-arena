@@ -556,7 +556,7 @@ UI.obDid = function (k) {   // cada dica some quando o jogador faz o que ela ped
 UI.skip = function () {
   if (V.ph !== 'rend' || UI.phT < 0.8) return false;
   if (Game.mode !== 'solo') { if (!Replay.on) return false; Replay.stop(); return true; }   // online: cada um pula so o proprio replay; a proxima rodada continua no tempo do anfitriao
-  if (Replay.on) { Replay.stop(); if (!Fala.ready('vitoria') || V.win < 0) Sim.phT = Math.min(Sim.phT, 2.6); } else if (UI.phT - UI.cardT > 0.5) Sim.phT = 0; else return false;
+  if (Replay.on) { Replay.stop(); Sim.phT = Math.min(Sim.phT, V.mwin >= 0 ? 3.6 : 2.6); } else if (UI.phT - UI.cardT > 0.5) Sim.phT = 0; else return false;
   return true;
 };
 // botão tremendo: o toque chegou, mas não dá para usar agora
@@ -576,7 +576,7 @@ UI.onPhase = function () {
   if (ph === 'rend') {
     const w = V.win >= 0 ? V.slots[V.win] : null, mi = myIdx(), mine = w && (w.i === mi || (V.teams && mi >= 0 && teamOf(mi) === teamOf(w.i))), col = w ? colOf(w.i) : '#9ba5bf';
     const title = w ? (V.teams ? TEAMNAME[w.tm] + ' venceu a rodada!' : w.i === mi ? 'Você venceu a rodada!' : w.nm + ' venceu a rodada!') : 'Empate!';
-    const song = !!w && Fala.ready('vitoria'), /* 7.7 s: a música inteira junto com a dança */ showCard = () => { if (V.ph !== 'rend') return; UI.cardT = UI.phT; if (song && isSim()) Sim.phT = 7.7; bannerSet(`<div class="rcard" style="--c:${col}"><div class="rc-h">${w ? avatar(w.ch, col) : ''}<div><small>Rodada ${V.rnd}${V.teams || !w ? '' : ' · ' + CHARS[w.ch].name}</small><b>${esc(title)}</b>${UI.dead && !mine ? `<i>${esc(UI.dead)}</i>` : ''}</div></div><div class="rc-s">${V.slots.filter(q => q.k !== '-').map(q => `<span class="${w && (q === w || (V.teams && teamOf(q.i) === teamOf(w.i))) ? 'w' : ''}">${avatar(q.ch, colOf(q.i))}${pips(q.w, V.wn)}</span>`).join('')}</div></div>${Game.mode === 'solo' ? '<em>Toque para continuar</em>' : ''}`, 9000, 'rc'); };   // fica até a próxima fase
+    const song = !!w && V.mwin >= 0 && Fala.ready('vitoria'), /* vitória da partida: a música começa na dança e continua no pódio */ showCard = () => { if (V.ph !== 'rend') return; UI.cardT = UI.phT;  if (song && isSim()) Sim.phT = Math.max(Sim.phT, 3.6); bannerSet(`<div class="rcard" style="--c:${col}"><div class="rc-h">${w ? avatar(w.ch, col) : ''}<div><small>Rodada ${V.rnd}${V.teams || !w ? '' : ' · ' + CHARS[w.ch].name}</small><b>${esc(title)}</b>${UI.dead && !mine ? `<i>${esc(UI.dead)}</i>` : ''}</div></div><div class="rc-s">${V.slots.filter(q => q.k !== '-').map(q => `<span class="${w && (q === w || (V.teams && teamOf(q.i) === teamOf(w.i))) ? 'w' : ''}">${avatar(q.ch, colOf(q.i))}${pips(q.w, V.wn)}</span>`).join('')}</div></div>${Game.mode === 'solo' ? '<em>Toque para continuar</em>' : ''}`, 9000, 'rc'); };   // fica até a próxima fase
     $('cine-s').textContent = 'Toque para pular';
     if (Replay.start()) { Replay.after = showCard; show('banner', false); } else { showCard(); if (isSim() && !song) Sim.phT = Math.min(Sim.phT, 3.4); }   // sem replay não há por que esperar os 4 s dele
     if (!song) Au.play(mine ? 'win' : 'lose'); UI.obEnd();

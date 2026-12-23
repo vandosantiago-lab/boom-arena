@@ -4,9 +4,9 @@
 const FALAS = {
   errou: { t: 'Errou!', g: 1.7 },   // usou um poder de ataque com adversário por perto e não pegou ninguém
   especial: { t: 'Você vai morrer!', g: 1.7 },   // ao soltar um poder de ataque, de vez em quando
-  grito: { g: 1.7 },      // eliminado: às vezes, no lugar do grito de sempre
+  grito: { g: 2 },        // eliminado: na maioria das vezes, no lugar do grito de sempre
   risada: { g: 1.7 },     // botão de provocação, ao lado da risada maléfica
-  vitoria: { g: 1.5 },    // música da dança de quem venceu a rodada
+  vitoria: { g: 1.5 },    // música da dança de quem venceu a partida inteira
 };
 const FALA_MISS = { 1: 3.4, 12: 2, 13: 3.6, 15: 4.2, 18: 5, 19: 1.5, 20: 2.5 };   // poder -> segundos até dar para dizer que errou
 const Fala = {
@@ -31,7 +31,7 @@ const Fala = {
   busy: 0, seed: 0, uses: [], nE: 0, tE: -1e9, gI: -1, gT: 0, song: null,
   // sorteio igual em todos os aparelhos: sai do desenho da arena no começo da rodada
   luck(a, b) { let h = (this.seed ^ Math.imul(a + 1, 73856093) ^ Math.imul(b + 1, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; return ((h ^ (h >>> 16)) >>> 0) % 100; },
-  grito(i) { if (G.replay || Game.mode === 'attract' || this.luck(i, 50) >= 35 || performance.now() < this.busy || !this.snd('grito', 0.35)) return false; this.gI = i; this.gT = performance.now(); return true; },
+  grito(i) { if (Game.mode === 'attract' || this.luck(i, 50) >= 70 || performance.now() < this.busy || !this.snd('grito', 0.35)) return false; this.gI = i; this.gT = performance.now(); return true; },
   songOn() { return !!this.song && performance.now() < this.song.end; },
   sing() { const q = this.snd('vitoria', 0.05); if (!q) return false; q.end = performance.now() + this.buf.vitoria.duration * 1000; this.song = q; return true; },
   hush() { const q = this.song; if (!q) return; this.song = null; if (performance.now() >= q.end) return; try { const t = Au.ctx.currentTime; q.g.gain.setTargetAtTime(0, t, 0.09); q.s.stop(t + 0.5); Au.duck(1, 0.01); } catch (e) { } },
