@@ -578,7 +578,7 @@ UI.onPhase = function () {
   provSet(); document.body.classList.toggle('ing', inGame); $('hud').classList.toggle('rend', ph === 'rend'); if (ph !== 'mend') confetti(false);
   if (G.inGame !== inGame) { G.inGame = inGame; fitCamera(); }
   if (ph === 'lobby') { UI.sig.lobby = ''; Game.ready = false; UI.rdT = 0; UI.rdOver = false; }
-  if (ph === 'count') { if (V.rnd === 1) { const wp = $('ab-wipe'); wp.classList.remove('go'); void wp.offsetWidth; wp.classList.add('go'); } UI.c = -1; UI.sig.chips = ''; UI.sig.stats = ''; UI.sig.ab = ''; UI.sig.abp = -1; UI.sig.tt = -1; UI.feedReset(); UI.obStart(); UI.cdWas = 0; if (!$('settings').classList.contains('hide')) UI.holdSet(); }
+  if (ph === 'count') { if (V.rnd === 1) { const wp = $('ab-wipe'); wp.classList.remove('go'); void wp.offsetWidth; wp.classList.add('go'); clearTimeout(UI.wpT); UI.wpT = setTimeout(() => wp.classList.remove('go'), 1200); } /* o portão nunca fica fechado, nem se o aparelho desligar as animações */ UI.c = -1; UI.sig.chips = ''; UI.sig.stats = ''; UI.sig.ab = ''; UI.sig.abp = -1; UI.sig.tt = -1; UI.feedReset(); UI.obStart(); UI.cdWas = 0; if (!$('settings').classList.contains('hide')) UI.holdSet(); }
   if (ph === 'play') { banner('VAI!', 700); Au.play('go'); }
   if (ph === 'rend') {
     const w = V.win >= 0 ? V.slots[V.win] : null, mi = myIdx(), mine = w && (w.i === mi || (V.teams && mi >= 0 && teamOf(mi) === teamOf(w.i))), col = w ? colOf(w.i) : '#9ba5bf';
@@ -692,9 +692,10 @@ function frame(now) {
     const t0 = performance.now(), n = Math.ceil(real / 0.035); for (let i = 0; i < n; i++) step(real / n);
     if (V.ph === 'play' && !V.pz) Replay.rec(); else if (V.ph !== 'rend') Replay.buf.length = 0; Replay.step(real);
     G.fx = Replay.on ? 0.4 : 1; if (G.hs > 0 && !Replay.on) { G.hs -= real; G.fx = Math.min(G.fx, 0.12); }
-    const t1 = performance.now(); Replay.apply(); try { gfxSync(real); camUpdate(real); } finally { Replay.restore(); } autoQuality(real); const t2 = performance.now(); abPortraitTick(); if (!abCovered()) gfxRender(); abBootTick(real);
+    const t1 = performance.now(); Replay.apply(); try { gfxSync(real); camUpdate(real); } finally { Replay.restore(); } autoQuality(real); const t2 = performance.now(); abPortraitTick(); if (!abCovered()) gfxRender();
     const pf = G.prof; pf[0] += t1 - t0; pf[1] += t2 - t1; pf[2] += performance.now() - t2; pf[3]++;
   } catch (e) { if (!window.__boomErr) { window.__boomErr = String(e && e.stack || e); console.error(e); } }
+  try { abBootTick(real); } catch (e) { }   // fora do bloco acima: um erro no desenho não pode deixar a abertura fechada
 }
 const BUILD = '/*__BUILD__*/';
 // versão web: confere se há versão mais nova publicada (apps salvos na tela inicial guardam cópia antiga)

@@ -1031,7 +1031,7 @@ function skinXf(o, sk) {
 }
 // cores do atlas do modelo base, lidas uma vez por imagem
 const TXD = new Map();
-function texData(t) { let d = TXD.get(t.uuid); if (!d) { const im = t.image, c = cv(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); d = { w: c.width, h: c.height, d: x.getImageData(0, 0, c.width, c.height).data }; TXD.set(t.uuid, d); } return d; }
+function texData(t) { if (!t || !t.image) return { w: 1, h: 1, d: new Uint8ClampedArray([200, 200, 200, 255]) }; let d = TXD.get(t.uuid); if (!d) { const im = t.image, c = cv(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); d = { w: c.width, h: c.height, d: x.getImageData(0, 0, c.width, c.height).data }; TXD.set(t.uuid, d); } return d; }
 // olhos e sobrancelhas pintados no modelo base são ilhas soltas da malha da cabeça: marca os vértices delas para não entrarem (o rosto animado fica no lugar)
 function heroFaceParts(ge) {
   const p = ge.attributes.position, u = ge.attributes.uv, n = p.count, ids = new Map(), par = [], fd = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }, w = [], cnt = {}, eye = {}, brow = {}, out = new Uint8Array(n);
