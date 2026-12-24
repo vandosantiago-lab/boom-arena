@@ -213,12 +213,12 @@ function onBoom(f) { const d = distToMe(f.x, f.y), bt = f.bt | 0, at = bt === 5;
 function onPickup(i, type) { if (i === myIdx()) { Au.play('pick'); if (type !== 7) toast(PU_NAMES[type] || 'Item', type > 8 ? 1500 : 900); Au.buzz(20); } }   // a maldição é anunciada em syncPlayers, com o efeito sorteado
 function onDeath(i) { const nr = i === myIdx() ? 1 : clamp(1.15 - distToMe(V.slots[i].x, V.slots[i].y) * 0.12, 0.2, 1); if (nr > 0.6) G.hs = 0.16; G.shake = Math.max(G.shake, 0.4 * nr); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } if (Fala.gI !== i || performance.now() - Fala.gT > 80) Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
 function evilSet(on) { Game.evilT = on ? performance.now() + 5000 : 0; const b = $('bt-emo'); if (b) { b.textContent = on ? '😈' : '😀'; b.classList.toggle('evil', !!on); } show('bt-ri', !!on); }
-// quem venceu fica com as duas risadas na tela até a próxima rodada (replay, dança e pódio), fora da área do aviso, e pode apertar de novo
+// só quem venceu vê as duas risadas (replay, dança e pódio), fora da área do aviso; vale um toque por vitória: escolheu uma, somem as duas
 function provSet() {
-  const mi = myIdx(), w = V.ph === 'mend' ? V.mwin : V.win, fim = V.ph === 'rend' || V.ph === 'mend'; if (!fim) UI.pvK = false; else if (Game.evilT > performance.now()) UI.pvK = true;
-  const on = fim && mi >= 0 && Game.mode !== 'attract' && (UI.pvK || (w >= 0 && teamOf(w) === teamOf(mi))); show('prov', on); $('prov').classList.toggle('fim', V.ph === 'mend'); if (fim) evilSet(false);
+  const mi = myIdx(), w = V.ph === 'mend' ? V.mwin : V.win, fim = V.ph === 'rend' || V.ph === 'mend'; if (!fim) UI.pvU = false;
+  show('prov', fim && !UI.pvU && mi >= 0 && Game.mode !== 'attract' && w >= 0 && teamOf(w) === teamOf(mi)); $('prov').classList.toggle('fim', V.ph === 'mend'); if (fim) evilSet(false);
 }
-function provHit(id) { const n = performance.now(); if (n < (UI.pvT || 0)) return; UI.pvT = n + 1700; const b = $('prov'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); emote(id, true); }
+function provHit(id) { if (UI.pvU) return; UI.pvU = true; show('prov', false); emote(id, true); }
 function emote(id, win) { if (id >= 4) { if (!win && !(Game.evilT > performance.now())) return; evilSet(false); } else Au.play('emo'); const i = myIdx(); if (i < 0) return; if (isSim()) { const s = V.slots[i]; s.e = [s.e[0] + 1, id]; } else { Net.em = [Net.em[0] + 1, id]; const s = V.slots[i]; G.eSeen[i] = s.e[0]; G.emoT[i] = 2.4; UI.labs[i].textContent = EMOTES[id]; UI.labs[i].className = 'lab emo'; } }
 
 function togglePause() { const i = myIdx(); if (i < 0) return; if (isSim()) simTogglePause(i); else { Net.q.push([++Net.qseq, 'z', 0, 0, 0]); if (Net.q.length > 5) Net.q.shift(); } }

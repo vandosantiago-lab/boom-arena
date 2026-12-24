@@ -34,8 +34,9 @@ with sync_playwright() as p:
     A.evaluate("(()=>{for(const s of window.__boom.V.slots){s._invT=window.__boom.Sim.time+999;if(s.bot){s.bot.t=999;s.bot.path=[]}}})()"); gi=B.evaluate("window.__boom.Net.myI")
     A.evaluate("g=>{const b=window.__boom,V=b.V;for(let c=0;c<143;c++)if(V.grid[c]===2)V.grid[c]=0;const s=V.slots[g];s.ch=9;V.el=0.5;const o=V.slots.find(q=>q.al&&q.i!==g);o.x=s.x<6?s.x+2:s.x-2;o.y=s.y<5?s.y+2:s.y-2;b.Game.me.x=o.x;b.Game.me.y=o.y;}", gi); pump(4)
     B.bring_to_front(); print('heroi no convidado', B.evaluate("window.__boom.V.slots[window.__boom.Net.myI].ch")); time.sleep(.4); B.evaluate("(()=>{const m=window.__boom.Game.me;m.d=m.y<5?0:2})()"); B.keyboard.press('KeyE')
-    for k in range(14):
-        pump(2,0.15)
-        if k in (0,1,3,6,12):
-            for q,n in ((A,'A'),(B,'B')): print(k,n, q.evaluate("(()=>{const b=window.__boom,V=b.V,F=b.Fala;return JSON.stringify([V.ph,V.rnd,F.rn,V.slots.filter(s=>s.al).map(s=>[s.i,s.ch,+s.x.toFixed(1),+s.y.toFixed(1),+s.cd.toFixed(1),F.cdP[s.i]]),F.miss,F.seen,V.flames.length])})()"))
-    print('falas vistas  anfitriao', A.evaluate("window.__boom.Fala.seen"), ' convidado', B.evaluate("window.__boom.Fala.seen"), 'buf', B.evaluate("[Object.keys(window.__boom.Fala.buf),Object.keys(window.__boom.Fala.raw)]"), [l for l in logs if 'rror' in l and 'ERR_FAILED' not in l][:3]); b.close()
+    got={}
+    for k in range(24):
+        pump(1,0.12)
+        for q,n in ((A,'anfitriao'),(B,'convidado')):
+            if n not in got and q.evaluate("window.__boom.Fala.seen")>0: got[n]=q.evaluate("[window.__boom.Fala.slot, window.__boom.V.slots[window.__boom.Fala.slot].al]")
+    print('quem usou o poder', gi, '| balao em', got); b.close()

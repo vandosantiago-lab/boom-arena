@@ -2,7 +2,7 @@
 // Cada fala é um arquivo em static/falas/<id>.mp3. Para incluir outra: pôr o arquivo, somar uma linha em FALAS e chamar Fala.say(id, slot).
 // As vozes são gravações da família (nada de voz de computador).
 const FALAS = {
-  errou: { t: 'Errou!', g: 1.7 },   // usou um poder de ataque com adversário por perto e não pegou ninguém
+  errou: { t: 'Errou!', g: 1.7 },   // quem fala é quem escapou: o adversário mais perto de um poder de ataque que não pegou ninguém
   especial: { t: 'Você vai morrer!', g: 1.7 },   // ao soltar um poder de ataque, de vez em quando
   grito: { g: 2 },        // eliminado: na maioria das vezes, no lugar do grito de sempre
   risada: { g: 1.7 },     // botão de provocação, ao lado da risada maléfica
@@ -49,9 +49,9 @@ const Fala = {
     for (let i = 0; i < NS; i++) {
       const s = V.slots[i], w = FALA_MISS[CHARS[s.ch].k], up = s.al && s.cd > 0.3 && this.cdP[i] <= 0.05; this.cdP[i] = s.cd; if (!w || !up) continue; const u = this.uses[i] = (this.uses[i] | 0) + 1, n0 = performance.now();
       if (this.nE < 2 && n0 - this.tE > 20000 && n0 > this.busy && this.luck(i, u) < 25 && this.say('especial', i)) { this.nE++; this.tE = n0; }
-      let d = 99; for (const o of V.slots) if (o.al && teamOf(o.i) !== teamOf(i)) d = Math.min(d, Math.abs(o.x - s.x) + Math.abs(o.y - s.y)); if (d <= 5) this.miss.push({ i, t: w });   // longe de todo mundo ele só estava abrindo caminho
+      let d = 99, e = -1; for (const o of V.slots) if (o.al && teamOf(o.i) !== teamOf(i)) { const q = Math.abs(o.x - s.x) + Math.abs(o.y - s.y); if (q < d) { d = q; e = o.i; } } if (d <= 5) this.miss.push({ i, e, t: w });   // longe de todo mundo ele só estava abrindo caminho
     }
-    for (let q = this.miss.length - 1; q >= 0; q--) { const m = this.miss[q]; m.t -= dt; if (m.t > 0) continue; this.miss.splice(q, 1); const n = performance.now(); if (this.nM < 3 && n - this.tM > 14000 && this.say('errou', m.i)) { this.nM++; this.tM = n; } }   // no máximo 3 por rodada, para não enjoar
+    for (let q = this.miss.length - 1; q >= 0; q--) { const m = this.miss[q]; m.t -= dt; if (m.t > 0) continue; this.miss.splice(q, 1); const n = performance.now(); if (V.slots[m.e].al && this.nM < 3 && n - this.tM > 14000 && this.say('errou', m.e)) { this.nM++; this.tM = n; } }   // no máximo 3 por rodada, para não enjoar
   },
   // chamado uma vez por eliminação, em todos os aparelhos: quem pegou alguém não errou
   kill(id, k, v) { if (k >= 0 && k !== v) this.miss = this.miss.filter(m => m.i !== k); },

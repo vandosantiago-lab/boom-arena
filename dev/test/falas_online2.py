@@ -45,6 +45,6 @@ with sync_playwright() as p:
     B.bring_to_front(); B.evaluate("window.__boom.Fala.busy=0"); B.click('#pv-ri',force=True); pump(6,.25); print('replay/danca', A.evaluate("L.join(' ')"), '|', B.evaluate("L.join(' ')"))
     until(A,"window.__boom.V.ph==='mend'",40); pump(6,.25)
     for q in (A,B): q.evaluate("L.length=0")
-    B.bring_to_front(); B.click('#pv-ri',force=True); pump(8,.25); print('podio', A.evaluate("L.join(' ')"), '|', B.evaluate("L.join(' ')"))
+    print('podio: botoes convidado/anfitriao escondidos', [q.evaluate("document.getElementById('prov').classList.contains('hide')") for q in (B,A)], A.evaluate("L.join(' ')"), '|', B.evaluate("L.join(' ')"))
     for q,n in ((A,'anfitriao'),(B,'convidado')): print(n, q.evaluate("L.join(' ')"), q.evaluate("window.__boomErr||null"))
     b.close()
