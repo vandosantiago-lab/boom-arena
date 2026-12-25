@@ -8,7 +8,7 @@ with sync_playwright() as p:
     A.on('requestfailed', lambda r: logs.append('REQFAIL '+r.url[:120]))
     A.goto('http://localhost:8123/web'); A.wait_for_function('window.__boomReady||window.__boomErr', timeout=60000); time.sleep(1)
     print('err', A.evaluate('window.__boomErr||null'), 'room', A.evaluate('!!window.__boom.Net.room'))
-    A.click('#b-create'); time.sleep(16)
+    A.fill('#nm', 'Host'); A.click('#b-create'); time.sleep(16)
     print('code', A.evaluate('window.__boom.Net.code'), 'lastErr', A.evaluate('window.__boom.Net.lastErr||null'), 'toast', A.inner_text('#toast'))
     print('\n'.join(l for l in logs if 'GL Driver' not in l)[:1500])
     b.close()
