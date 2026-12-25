@@ -685,6 +685,13 @@ function step(dt) {
   }
   UI.tick(dt);
 }
+// tela sempre acesa durante a sala e a partida: se o celular do anfitrião bloqueia sozinho, o jogo de todos para
+const Wake = { l: null, t: 0, busy: false, tick(dt) {
+  if ((this.t -= dt) > 0) return; this.t = 2; const want = Game.mode !== 'attract' && !document.hidden;
+  if (!want) { if (this.l) { const l = this.l; this.l = null; try { l.release().catch(() => { }); } catch (e) { } } return; }
+  if ((this.l && !this.l.released) || this.busy || !navigator.wakeLock) return; this.busy = true;
+  try { navigator.wakeLock.request('screen').then(l => { this.l = l; this.busy = false; }, () => { this.busy = false; this.t = 10; }); } catch (e) { this.busy = false; this.t = 10; }
+} };
 function frame(now) {
   requestAnimationFrame(frame);
   const real = Math.min(0.14, Math.max(0.001, (now - lastT) / 1000)); lastT = now; G.time += real;
@@ -695,6 +702,7 @@ function frame(now) {
     const t1 = performance.now(); Replay.apply(); try { gfxSync(real); camUpdate(real); } finally { Replay.restore(); } autoQuality(real); const t2 = performance.now(); abPortraitTick(); if (!abCovered()) gfxRender();
     const pf = G.prof; pf[0] += t1 - t0; pf[1] += t2 - t1; pf[2] += performance.now() - t2; pf[3]++;
   } catch (e) { if (!window.__boomErr) { window.__boomErr = String(e && e.stack || e); console.error(e); } }
+  Wake.tick(real);
   try { abBootTick(real); } catch (e) { }   // fora do bloco acima: um erro no desenho não pode deixar a abertura fechada
 }
 const BUILD = '/*__BUILD__*/';
@@ -706,6 +714,6 @@ try {
   gfxInit(); UI.init(); startAttract(); netInit(); loadModels();
   { const el = $('ver'); if (el) el.textContent = 'versão ' + BUILD; }
   $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('boom.q', '0'); } catch (x) { } $('loaderr').classList.remove('hide'); $('loaderr').firstElementChild.innerHTML = '<h2>O vídeo do aparelho foi reiniciado</h2><p>Abra a página de novo para continuar. Os gráficos voltarão no modo leve.</p>'; });
-  window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, AB, charShot, mdInfo, kill: killSlot, Fala, Au };
+  window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, AB, charShot, mdInfo, kill: killSlot, Wake, Fala, Au };
   requestAnimationFrame(frame);
 } catch (e) { window.__boomErr = String(e && e.stack || e); console.error(e); }
