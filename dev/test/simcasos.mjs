@@ -141,6 +141,16 @@ T('abates: cadeia credita a dona da bomba que pegou; suicídio e colega não con
 T('pausa congela tudo, inclusive recarga', () => { arena([['Guardião', 0, 0], FAR]); S.mkBomb(1, 4, 4, 0, 2); abil(0); step(0.1); const a = [P(0).cd, V.t, V.bombs[0].fuse]; S.simTogglePause(0); ok(V.pz, 'pausou'); step(2); eq([P(0).cd, V.t, V.bombs[0].fuse], a, 'congelado'); });
 T('vingança: só até o encolhimento, 1 bomba a cada 4 s, cai dentro da arena', () => { arena([['Ás', 0, 4], FAR, ['Ás', 12, 0]], { rev: 1 }); S.killSlot(P(0), 1); step(1.6); eq([P(0).x, P(0).rev], [-1, 1], 'na borda'); ok(S.reqRevenge(0, -1, 4), 'arremessa'); eq(S.reqRevenge(0, -1, 4), false, 'recarga'); eq(V.bombs[0].x, 2, 'alvo'); V.t = 59; step(0.05); eq(P(0).rev, 0, 'acabou'); });
 T('areia: anda a 82% da velocidade', () => { arena([['Ás', 0, 4], FAR], { map: 1 }); V.tiles.slowAt.fill(1); S.In.x = 1; step(0.5); ok(Math.abs(P(0).x - 0.5 * 3.6 * 0.82) < 0.05, 'areia ' + P(0).x); });
+T('chute não mexe no clone: ele segue a 2 casas por segundo o caminho todo', () => {
+  for (const kick of [0, 1]) for (const [px, dir] of [[2, 1], [0, 3]]) { arena([['Vupt', 4, 0], ['Ás', 12, 10], FAR]); ok(abil(0, dir), 'clone'); const c = V.bombs.find(b => b.cl); ok(c, 'criou'); P(0).kick = kick; P(0).x = Math.max(0, c.x - 0.8); S.In.x = 1; let x0 = c.x, top = 0; step(1.5, () => { if (V.bombs.includes(c)) { top = Math.max(top, Math.abs(c.x - x0) / DT); x0 = c.x; } }); ok(top < 2.3, 'chute ' + kick + ' dir ' + dir + ' velocidade ' + top.toFixed(1)); }
+});
+T('o que cruza a arena: pega só na faixa, só ao passar, e detona bomba', () => {
+  for (const [m, y, el, x, dead] of [[0, 6, 12.6, 3, 1], [0, 4, 12.6, 3, 0], [1, 4, 12.5, 3, 1], [5, 4, 12.6, 3, 1], [5, 4, 26.6, 9, 1], [5, 4, 26.6, 3, 0], [6, 2, 12.6, 3, 1], [6, 8, 12.6, 9, 1], [6, 8, 12.6, 3, 0], [6, 4, 12.6, 3, 0], [0, 6, 11.5, 3, 0]]) {
+    arena([['Ás', x, y], FAR], { map: m }); P(0)._invT = 0; V.el = el - 0.05; step(0.08); eq(P(0).al, dead ? 0 : 1, `mapa ${m} fileira ${y} coluna ${x} t ${el}`);
+  }
+  arena([['Ás', 0, 0], FAR], { map: 6 }); S.mkBomb(0, 9, 8, 0, 2.5); V.el = 12.55; step(0.3); eq(V.bombs.length, 0, 'bomba na faixa explode');
+});
+T('nada mais empurra o jogador nem a bomba', () => { for (const m of [0, 1, 5, 6]) for (const y of [0, 2, 4, 6, 8]) { arena([['Ás', 4, y], FAR], { map: m }); V.el = 0; S.mkBomb(0, 8, y, 0, 60); step(9.5); eq([P(0).x, P(0).y, V.bombs[0].x, V.bombs[0].y], [4, y, 8, y], 'mapa ' + m + ' fileira ' + y); } });
 
 let bad = 0; const flt = process.argv[2] || '';
 for (const [n, f] of cases) { if (!n.toLowerCase().includes(flt.toLowerCase())) continue; try { f(); console.log('ok    ' + n); } catch (e) { bad++; console.log('FALHA ' + n + '\n      ' + (e.message || e)); } }

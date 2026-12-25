@@ -100,7 +100,7 @@ function slideBomb(b, dir, spd, dt) {
 }
 
 function tickBombs(dt) {
-  const sway = V.map === 6 && V.el % 8 > 6.2 && V.el % 8 < 6.9 ? ((Math.floor(V.el / 8) & 1) ? 1 : 3) : -1, car = LANE[V.map] != null ? carState(V.el) : null, wave = V.map === 1 && waveState(V.el).ph === 2;
+  const lane = !!LANES[V.map];
   for (const b of V.bombs.slice()) {
     if (!V.bombs.includes(b)) continue;
     if (b.fly) {
@@ -113,9 +113,7 @@ function tickBombs(dt) {
     if (b.sl >= 0) { if (!slideBomb(b, b.sl, b.slSpd, dt)) { if (b.rc > 0) { b.rc--; b.sl = (b.sl + 2) & 3; V.bounceN = (V.bounceN | 0) + 1; continue; } if (b.rc === 0) { b.rc = -1; b.fuse = Math.min(b.fuse, 0.4); } b.sl = -1; if (b.cl) b.fuse = Math.min(b.fuse, Math.max(0.12, 0.7 - (Sim.time - b.born))); } }
     if (b.cl && b.fuse > 0.12) { for (const o of V.slots) if (o.al && o.i !== b.o && Math.abs(o.x - b.x) < 0.75 && Math.abs(o.y - b.y) < 0.75) { b.fuse = 0.12; break; } }
     if (b.sl < 0 && !b.hen) { const cd = V.tiles.convAt[idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1))]; if (cd >= 0) slideBomb(b, cd, 1.5, dt); }
-    if (sway >= 0 && !b.fly && b.sl < 0 && !b.hen && !b.cl) slideBomb(b, sway, 1.5, dt);
-    if (car && car.on && !b.fly && Math.round(b.y) === LANE[V.map] && b.x - car.x < car.fr && car.x - b.x < car.bk && b.fuse > 0.08) b.fuse = 0.08;
-    if (wave && !b.fly && b.sl < 0 && !b.hen && !b.cl && b.y < 2) slideBomb(b, 0, 2.2, dt);   // a onda empurra as bombas da beira para dentro
+    if (lane && !b.fly && b.fuse > 0.08 && laneHit(b.x, Math.round(b.y), V.el)) b.fuse = 0.08;
     b.fuse -= dt;
     if (b.fuse > 0.08 && Sim.flameGrid[idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1))]) b.fuse = 0.08;
     if (b.fuse <= 0) explode(b);
@@ -170,7 +168,8 @@ function reqRevenge(i, x, y) {
   const b = mkBomb(i, L[0], L[1], 0, FUSE); b.range = 2; b.pierce = 0; b.rvb = 1; b.fly = { fx: x, fy: y, p: 0 }; s._revT = Sim.time + 4; return true;
 }
 
-function kickBomb(b, dir) { if (!b || b.fly) return false; b.sl = dir; b.slSpd = 8; return true; }
+function kickBomb(b, dir) { if (!b || b.fly || b.cl || b.hen) return false;   // clone e galinha nao levam chute: com o item de chute o clone ia de 2 para 8 casas por segundo
+  b.sl = dir; b.slSpd = 8; return true; }
 
 function findLanding(cx, cy, dir) {   // devolve [x, y, casas]; passando da borda, continua pelo lado oposto (como no clássico)
   const ok = k => { const x = ((cx + DX[dir] * k) % GW + GW) % GW, y = ((cy + DY[dir] * k) % GH + GH) % GH; return V.grid[idx(x, y)] === EMPTY && !bombAtCell(x, y) ? [x, y, k] : null; };
@@ -347,7 +346,6 @@ function simTick(dt) {
   if (V.ph !== 'play') return;
   V.t = Math.max(0, V.t - dt); V.el += dt;
   for (const s of V.slots) { s.cd = Math.max(0, s._cdT - Sim.time); s.inv = Sim.time < s._invT ? 1 : 0; s.stun = Sim.time < s._stunT ? 1 : 0; if (s.al && s.k === 'b') { if (s.stun) s.m = 0; else botUpdate(s, dt); } }
-  if (V.map === 6) { const q = dropState(V.el); if (q.ph === 2 && Sim.dropCyc !== q.cyc + V.rnd * 1000) { Sim.dropCyc = q.cyc + V.rnd * 1000; for (const c of q.cells) { if (V.grid[c] === BLOCK) burnBlock(c); for (const b of V.bombs) if (!b.fly && idx(clamp(Math.round(b.x), 0, GW - 1), clamp(Math.round(b.y), 0, GH - 1)) === c) b.fuse = Math.min(b.fuse, 0.06); } } }   // a bala de canhao quebra o caixote e detona a bomba em que cair
   tickBombs(dt);
   for (let i = V.flames.length - 1; i >= 0; i--) { V.flames[i].ttl -= dt; if (V.flames[i].ttl <= 0) V.flames.splice(i, 1); }
   Sim.flameGrid.fill(0); tickBeams(); for (const f of V.flames) if (!f.ice || f.ice === 2) for (const c of f.cells) { const q = idx(c[0], c[1]); Sim.flameGrid[q] = f.bt === 8 && (!Sim.flameGrid[q] || (Sim.flameGrid[q] === 2 && Sim.flameOwn[q] === f.o)) ? 2 : 1; Sim.flameOwn[q] = f.o == null ? -1 : f.o; }   // 2 = so sopro de um mesmo dono
@@ -381,8 +379,7 @@ function simTick(dt) {
       if (p.type === 13) { if (teamOf(p.o) !== teamOf(s.i) && !(p.fresh > 0) && Sim.time >= s._invT) { V.pus.splice(k, 1); slipSlot(s); } continue; }
       applyPU(s, p.type); V.pus.splice(k, 1); }
     if (V.grid[c] === SOLID) { killSlot(s); continue; }
-    const hitCar = (LANE[V.map] != null && cy === LANE[V.map] && (() => { const q = carState(V.el); return q.on && s.x - q.x < q.fr && q.x - s.x < q.bk; })()) || (V.map === 6 && (() => { const q = dropState(V.el); return q.ph === 2 && q.cells.includes(c); })());
-    if (V.map === 1 && cy <= 1 && Sim.time >= s._invT && (() => { const q = waveState(V.el); return q.ph === 2 && cy < Math.sin(Math.min(1, q.k * 1.15) * Math.PI) * 2.3 - 0.4; })()) { s._stunT = Math.max(s._stunT, Sim.time + 0.3); s.m = 0; }   // caldo: fica tonto enquanto a onda passa
+    const hitCar = laneHit(s.x, cy, V.el);
     const lethal = (Sim.flameGrid[c] && !(Sim.flameGrid[c] === 2 && Sim.flameOwn[c] === s.i)) || hitCar || (V.tiles.spkAt[c] && spikeState(cx, cy, V.el) === 2);
     if (lethal && Sim.time >= s._invT) { if (s.shield) { s.shield = 0; s.tsh = 0; s._invT = Sim.time + 1.6; } else killSlot(s, Sim.flameGrid[c] ? Sim.flameOwn[c] : -1); }
   }
@@ -410,9 +407,7 @@ function botRico(b, x, y, me, L) {   // ricochete: onde e quando ela vai parar, 
 }
 function dangerMap(extra, me) {
   const D = new Float32Array(N).fill(Infinity), BG = Sim.BG; BG.fill(0);
-  if (V.map === 6) { const q = dropState(V.el); if (q.ph) for (const c of q.cells) D[c] = q.eta; }
-  if (V.map === 1) { const q = waveState(V.el); if (q.ph) for (let x = 0; x < GW; x++) for (let y = 0; y < 2; y++) D[idx(x, y)] = q.ph === 2 ? 0 : q.eta; }
-  if (LANE[V.map] != null) { const q = carState(V.el); if (q.w) for (let x = 0; x < GW; x++) if (!q.on || x > q.x - q.bk - 0.2) D[idx(x, LANE[V.map])] = q.on ? Math.max(0, (x - q.x - q.fr) / (q.k ? 10 : 8)) : q.eta + (x + 1.5 - q.fr) / (q.k ? 10 : 8); }   // a rua fica perigosa quando o carro vem vindo
+  if (LANES[V.map]) LANES[V.map].forEach((l, i) => { const q = carState(V.el, i); if (q.w) for (let x = 0; x < GW; x++) { const a = laneX(q, x); if (!q.on || a > q.x - q.bk - 0.2) D[idx(x, l.y)] = q.on ? Math.max(0, (a - q.x - q.fr) / q.v) : q.eta + (a + 1.5 - q.fr) / q.v; } });   // a faixa fica perigosa quando algo vem vindo
   const L = [];
   for (const b of V.bombs) {
     const x = clamp(Math.round(b.x), 0, GW - 1), y = clamp(Math.round(b.y), 0, GH - 1);

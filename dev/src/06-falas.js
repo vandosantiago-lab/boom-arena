@@ -5,7 +5,7 @@ const FALAS = {
   errou: { t: 'Errou!', g: 1.7 },   // quem fala é quem escapou: o adversário mais perto de um poder de ataque que não pegou ninguém
   especial: { t: 'Você vai morrer!', g: 1.7 },   // ao soltar um poder de ataque, de vez em quando
   grito: { g: 2 },        // eliminado: na maioria das vezes, no lugar do grito de sempre
-  gritao: { g: 2 },       // grito exagerado, raro: atropelado, bomba atômica, esmagado pela arena ou bala de canhão
+  gritao: { g: 2 },       // grito exagerado, raro: atropelado, bomba atômica ou esmagado pela arena
   ferrei: { t: 'Me ferrei, amigos e amigas!', g: 2 },   // morreu na própria bomba, ficou encurralado antes de explodir ou (às vezes) foi o primeiro a morrer
   risada: { g: 1.7 },     // botão de provocação, ao lado da risada maléfica
   vitoria: { g: 1.5 },    // música da dança de quem venceu a partida inteira
@@ -39,7 +39,7 @@ const Fala = {
   cause(i) {
     const s = V.slots[i]; let k = -1; for (const e of V.feed || []) if (e && (e.v | 0) === i) k = e.k == null ? -1 : e.k | 0;
     const x = clamp(Math.round(s.x), 0, GW - 1), y = clamp(Math.round(s.y), 0, GH - 1), c = idx(x, y);
-    if (k < 0) return V.grid[c] === SOLID || !inb(Math.round(s.x), Math.round(s.y)) || V.map === 6 || (LANE[V.map] != null && y === LANE[V.map]) ? 'gritao' : '';
+    if (k < 0) return V.grid[c] === SOLID || !inb(Math.round(s.x), Math.round(s.y)) || isLane(y) ? 'gritao' : '';
     for (const f of V.flames) if ((f.bt | 0) === 5 && f.cells.some(a => a[0] === x && a[1] === y)) return 'gritao';
     if (k === i) return 'ferrei';
     let dead = 0; for (const o of V.slots) if (o.k !== '-' && !o.al) dead++; return dead === 1 && this.luck(i, 60) < 35 ? 'ferrei' : '';

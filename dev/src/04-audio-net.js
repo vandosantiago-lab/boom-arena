@@ -111,6 +111,14 @@ const Au = {
       else if (name === 'moo') { for (const [d, f] of [[0, 150], [0.75, 135]]) { this.tone(f, f * 1.25, 0.25, 'sawtooth', 0.22 * v, d); this.tone(f * 1.25, f * 0.8, 0.45, 'sawtooth', 0.22 * v, d + 0.25); this.tone(f * 2.5, f * 1.6, 0.6, 'triangle', 0.1 * v, d); } }
       else if (name === 'stampede') { for (let i = 0; i < 22; i++) { this.nz(0.07, 260, 90, 0.34 * v, i * 0.09 + Math.random() * 0.03); this.tone(80, 50, 0.07, 'sine', 0.3 * v, i * 0.09); this.nz(0.035, 1500, 500, 0.22, i * 0.09 + Math.random() * 0.04); } }
       else if (name === 'rumble') { this.nz(2.0, 180, 70, 0.5 * v); this.tone(60, 42, 2.0, 'sine', 0.35 * v); this.nz(1.6, 900, 300, 0.2 * v, 0.2); for (let i = 0; i < 9; i++) this.nz(0.09, 1300 + Math.random() * 900, 300, 0.2, 0.1 + i * 0.2 + Math.random() * 0.08); }
+      else if (name === 'beeps') { for (let i = 0; i < 4; i++) this.tone(1180, 1180, 0.16, 'square', 0.11 * v, i * 0.32); }
+      else if (name === 'forklift') { this.tone(70, 120, 1.0, 'sawtooth', 0.2 * v); this.tone(120, 80, 0.9, 'sawtooth', 0.18 * v, 1.0); this.tone(420, 560, 1.7, 'triangle', 0.06 * v); this.nz(1.8, 420, 260, 0.2 * v); for (let i = 0; i < 5; i++) this.nz(0.04, 2400, 900, 0.14, i * 0.33); }
+      else if (name === 'buggyhorn') { [523, 659, 784, 659, 784].forEach((f, i) => { this.tone(f, f, i === 4 ? 0.34 : 0.13, 'square', 0.1 * v, i * 0.15); this.tone(f * 0.5, f * 0.5, 0.12, 'square', 0.07 * v, i * 0.15); }); }
+      else if (name === 'whistle') { for (const d of [0, 0.3]) { for (let i = 0; i < 9; i++) this.tone(i & 1 ? 2350 : 2150, i & 1 ? 2150 : 2350, 0.028, 'sine', 0.16 * v, d + i * 0.024); this.nz(0.22, 5200, 4200, 0.07 * v, d); } }
+      else if (name === 'ballroll') { for (let i = 0; i < 4; i++) { this.tone(150, 62, 0.16, 'sine', 0.42 * v, i * 0.5); this.nz(0.06, 900, 300, 0.2 * v, i * 0.5); } this.nz(1.8, 260, 160, 0.2 * v); }
+      else if (name === 'crowd') { this.nz(0.5, 700, 1300, 0.22 * v); this.nz(1.7, 1300, 800, 0.3 * v, 0.3); for (let i = 0; i < 7; i++) this.tone(260 + i * 38, 330 + i * 40, 1.1, 'triangle', 0.028 * v, 0.1 + Math.random() * 0.25); }
+      else if (name === 'dingdong') { for (const [f, d] of [[784, 0], [659, 0.32], [523, 0.64]]) { this.tone(f, f, 0.6, 'sine', 0.2 * v, d); this.tone(f * 2, f * 2, 0.3, 'sine', 0.06 * v, d); } }
+      else if (name === 'cart') { for (let i = 0; i < 26; i++) { this.nz(0.03, 3600 + Math.random() * 2600, 1500, 0.15 * v, i * 0.07 + Math.random() * 0.02); if (i % 3 === 0) this.tone(1500 + Math.random() * 1400, 1300, 0.05, 'triangle', 0.07 * v, i * 0.07); } this.nz(1.7, 500, 320, 0.16 * v); }
       else if (name === 'cannon') { this.nz(0.5, 700, 80, 0.5 * v); this.tone(120, 38, 0.5, 'sine', 0.5 * v); this.tone(1900, 500, 1.5, 'sine', 0.09 * v, 0.45); }
       else if (name === 'thunder') { this.nz(1.8, 500, 60, 0.4 * v, 0.15); this.nz(1.1, 1600, 200, 0.24, 0.12); this.tone(70, 35, 1.6, 'sine', 0.4 * v, 0.15); this.nz(0.12, 4000, 800, 0.3 * v); }
       else if (name === 'wave') { this.nz(1.4, 400, 1800, 0.4 * v); this.nz(1.2, 1800, 300, 0.3 * v, 0.5); }
@@ -134,7 +142,7 @@ const Au = {
       else if (name === 'crack') {   // cada arena quebra com o seu material: madeira, barro, papelão
         const m = V.map, r = 0.9 + Math.random() * 0.2; if (m === 3) { this.nz(0.1, 5200, 1800, 0.3); for (let i = 0; i < 5; i++) this.tone((900 + Math.random() * 1500) * r, 700, 0.05, 'triangle', 0.14, 0.02 + i * 0.035); }
         else if (m === 7) { this.nz(0.2, 1900, 350, 0.42); this.nz(0.07, 3000, 1200, 0.2, 0.1); this.tone(150 * r, 70, 0.1, 'triangle', 0.2); }
-        else { this.nz(0.07, 4200, 1200, 0.36); this.nz(0.06, 3000, 900, 0.26, 0.05); this.nz(0.08, 2200, 600, 0.22, 0.11); this.tone(260 * r, 110, 0.09, 'square', 0.12); this.tone(420 * r, 200, 0.05, 'triangle', 0.16, 0.05); if (m === 5) this.nz(0.22, 1500, 500, 0.2, 0.04); }
+        else { this.nz(0.07, 4200, 1200, 0.36); this.nz(0.06, 3000, 900, 0.26, 0.05); this.nz(0.08, 2200, 600, 0.22, 0.11); this.tone(260 * r, 110, 0.09, 'square', 0.12); this.tone(420 * r, 200, 0.05, 'triangle', 0.16, 0.05); }
       }
       else if (name === 'spark') { this.tone(1320, 1980, 0.08, 'sine', 0.14 * v); this.tone(1980, 2640, 0.1, 'sine', 0.1 * v, 0.06); }
       else if (name === 'clang') { this.tone(1240, 1180, 0.3, 'square', 0.13 * v); this.tone(1870, 1800, 0.25, 'square', 0.09 * v); this.nz(0.08, 6000, 2000, 0.2 * v); }
@@ -174,10 +182,10 @@ const SONGS = {
     a: '0.24..42 5.53..35 4.64..21 2.4.2.0. 5.74..75 5.3.5.7. 6.4.64.1 0..4.7..', b: '7-.9..75 a.75.3.5 8.6.4.68 7-5.4.2. 5.5.7-9. a-9.7.5. 8.7.6.4. 7..7.0..' },
   3: { t: 116, r: 64, s: [0, 1, 4, 5, 7, 8, 10], n: 8, c: [0, 0, 1, 0, 3, 1, 6, 0], bs: 'r..r.f..', k: 'x..x..x.', q: '..x..x.x', h: '.x.x.x.x', m: '', w: ['sawtooth', 0.085, 0.85, 'triangle', 1500, 0, 1],   // Deserto: flauta de palheta e tambor de mão
     a: '0-12.1.0 2-34.3.2 5-4.3.21 0-.0.1.0 3-45.4.3 5.4.3.1. 6.5.4.6. 0-..4-..', b: '7-87.5.4 7-89.8.7 5.87.5.4 4-.2.1.0 3.5.7.5. 8-7.5.3. 6-5.4.3. 0-1.0-..' },
-  5: { t: 108, r: 74, s: [0, 2, 4, 5, 7, 9, 11], n: 8, c: [0, 4, 5, 3, 0, 2, 3, 4], bs: 'r...f...', k: 'x.......', q: '....x...', h: '..x...x.', m: '', w: ['sine', 0.12, 1.5, 'sine', 7000, 2], ar: 1,   // Gelo: sinos e arpejo
-    a: '4...2.4. 6...4... 7...5.4. 5.4.2... 4...7.8. 9...6... 7..5..4. 4-..1...', b: '9.7.4.7. 8.6.4.6. 7.5.2.5. 7.5.3.5. 4.7.9.b. a.9.6.4. 5.7.a.9. 8-..6...' },
-  6: { t: 138, r: 62, s: [0, 2, 3, 5, 7, 8, 10], n: 6, c: [0, 6, 0, 4, 0, 5, 4, 0], bs: 'r..f..', k: 'x.....', q: '..x.x.', h: 'x..x..', m: '', w: ['square', 0.05, 0.9, 'triangle', 1900, 0, 2], ch: '..x.x.',   // Navio: sanfona em três tempos
-    a: '4-4.32 1-3.1. 0-2.42 1--4-- 4-5.42 5-4.32 1-2.1. 0--0--', b: '7-7.64 6-8.6. 7-4.24 4--6-- 7-9.74 5-7.53 4-3.21 0--7--' },
+  5: { t: 130, r: 67, s: [0, 2, 4, 5, 7, 9, 11], n: 8, c: [0, 0, 3, 4, 0, 5, 3, 4], bs: 'r..rf.r.', k: 'x..xx..x', q: '..x..x.x', h: 'xxxxxxxx', m: '', w: ['square', 0.06, 0.5, 'triangle', 2600, 0, 1],   // Estadio: charanga da torcida
+    a: '4.4.5.4. 2-.0.2.. 3.3.4.5. 4-.2.1.. 4.4.5.7. 9-.7.5.. 3.5.4.3. 4-..1...', b: '7.7.9.7. 5-.4.2.. 8.8.a.8. 6-.4.6.. 7.9.b.9. 7-.5.4.. 3.4.5.6. 8-7-4...' },
+  6: { t: 116, r: 70, s: [0, 2, 4, 5, 7, 9, 11], n: 8, c: [0, 5, 1, 4, 0, 5, 3, 4], bs: 'r..f.r..', k: 'x..x..x.', q: '....x..x', h: 'x.xxx.xx', m: '', w: ['sine', 0.15, 0.7, 'sine', 6000, 1],   // Supermercado: musiquinha de loja
+    a: '4.6.7-.6 .4.2.0.. 1.3.5-.3 .4.6.4.. 7-.6.4.2 .5.4.2.. 3.5.4.3. 1-..4...', b: '9-.7.6.7 .9.7.5.. 8-.6.5.6 .8.6.4.. 7.9.b-.9 .7.5.4.. 3.5.7.5. 6-4.1...' },
   7: { t: 126, r: 66, s: [0, 2, 3, 5, 7, 8, 10], n: 8, c: [0, 5, 2, 6, 0, 5, 3, 6], bs: 'rorororo', k: 'x.x.x.x.', q: '..x...x.', h: '.x.x.x.x', m: '', w: ['sawtooth', 0.07, 0.75, 'sawtooth', 2600], pad: 1,   // Cidade à noite: sintetizador e baixo pulsando
     a: '..4-2.4. 5-..4.2. ..4-6.7. 6-..4.1. ..7-4.7. 9-7.5.4. 3-.5.7.. 6.4.1-..', b: '7.4.2.4. 7.5.2.5. 9.6.4.6. 8.6.4.6. b-9.7.9. 7-5.7.9. a-9.7.5. 6-4.6-8.' },
 };
