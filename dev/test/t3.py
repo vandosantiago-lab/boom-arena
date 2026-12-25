@@ -12,11 +12,12 @@ with sync_playwright() as p:
     time.sleep(1.5)
     A.bring_to_front(); A.fill('#nm', 'Vando'); A.click('#b-create'); time.sleep(1.5)
     code = A.evaluate('window.__boom.Net.code'); print('code', code)
-    B.bring_to_front(); B.fill('#nm', 'Miguel'); B.click('.ch[data-c="3"]'); B.click('#b-join'); B.fill('#code', 'ZZZZ'); B.click('#b-go'); B.wait_for_selector('#b-go:enabled', timeout=60000); time.sleep(0.3)
+    B.bring_to_front(); B.fill('#nm', 'Miguel'); B.evaluate('window.__boom.UI.pickChar(3)'); B.click('#b-join'); B.fill('#code', 'ZZZZ'); B.click('#b-go'); B.wait_for_selector('#b-go:enabled', timeout=60000); time.sleep(0.3)
     print('wrong code toast:', B.inner_text('#toast'), '| mode', B.evaluate('window.__boom.Game.mode'))
     B.fill('#code', code.lower()); B.click('#b-go'); B.wait_for_function("window.__boom.Game.mode==='client'", timeout=60000); time.sleep(1.5)
     print('B lobby', B.evaluate(ST)); B.screenshot(path=out + '/mp-B-lobby.png')
     A.bring_to_front(); time.sleep(1.5); print('A lobby', A.evaluate(ST)); A.screenshot(path=out + '/mp-A-lobby.png')
+    B.bring_to_front(); B.click('#b-ready'); time.sleep(1.5); A.bring_to_front(); A.wait_for_selector('#b-start:enabled', timeout=40000)
     A.evaluate("window.__boom.Game.opt.map=0"); A.click('#b-start'); time.sleep(1); A.evaluate("window.__boom.Sim.phT=0.01"); time.sleep(1)
     # mantém as duas páginas ativas alternando o foco
     def pump(n=4, d=0.5):
