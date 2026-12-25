@@ -144,10 +144,51 @@ function localUpdate(dt) {
   }
 }
 
+// ---------- direcional: [raio, distância para começar, folga em graus para trocar de direção] do mais firme ao mais rápido ----------
+const SENS = [[62, 17, 17], [50, 13, 14], [40, 10, 11], [31, 8, 8], [23, 6, 5]];
+function stickDir(st, dx, dy, m, Q, D) {   // st.ax: 0 parado, 1 horizontal, 2 vertical
+  if (m <= (st.ax ? D * 0.6 : D)) { st.x = st.y = 0; st.ax = 0; return; }   // para soltar é preciso voltar mais perto do centro: o dedo tremendo não anda e para
+  let ux = dx / Math.min(m, Q[0]), uy = dy / Math.min(m, Q[0]); const ax = Math.abs(ux), ay = Math.abs(uy), g = Math.tan((45 + Q[2]) * Math.PI / 180);
+  st.ax = st.ax === 1 ? (ay > ax * g ? 2 : 1) : st.ax === 2 ? (ax > ay * g ? 1 : 2) : ax >= ay ? 1 : 2;   // só troca quando o dedo passa claramente para o outro lado
+  if (st.ax === 1 && ay > ax * 0.8) uy *= ax * 0.8 / ay; else if (st.ax === 2 && ax > ay * 0.8) ux *= ay * 0.8 / ax;
+  st.x = ux; st.y = uy;
+}
+// área de teste nas configurações: a bolinha anda como o herói anda
+const JT = { id: null, ox: 0, oy: 0, x: 0, y: 0, ax: 0, px: 50, py: 50, last: 0,
+  move(e) { const Q = SENS[Game.sens] || SENS[1], dx = e.clientX - this.ox, dy = e.clientY - this.oy, m = Math.hypot(dx, dy); stickDir(this, dx, dy, m, Q, Q[1]); if (m > Q[0]) { this.ox += dx * (1 - Q[0] / m); this.oy += dy * (1 - Q[0] / m); } },
+  loop(n) { if (JT.id == null) return; const el = $('joytest'); if (!el) { JT.id = null; return; } const dt = Math.min(0.05, (n - JT.last) / 1000); JT.last = n; const w = el.clientWidth - 26, h = el.clientHeight - 26; if (JT.ax === 1) JT.px = clamp(JT.px + Math.sign(JT.x) * 150 * dt, 0, w); if (JT.ax === 2) JT.py = clamp(JT.py + Math.sign(JT.y) * 150 * dt, 0, h); el.firstChild.style.transform = `translate(${JT.px}px,${JT.py}px)`; requestAnimationFrame(JT.loop); },
+  init(box) { box.addEventListener('pointerdown', e => { const el = e.target.closest('#joytest'); if (!el) return; e.preventDefault(); el.classList.add('on'); this.id = e.pointerId; this.ox = e.clientX; this.oy = e.clientY; this.ax = this.x = this.y = 0; this.last = performance.now(); try { el.setPointerCapture(e.pointerId); } catch (x) { } requestAnimationFrame(this.loop); }); box.addEventListener('pointermove', e => { if (e.pointerId === this.id) this.move(e); }); for (const t of ['pointerup', 'pointercancel']) box.addEventListener(t, e => { if (e.pointerId === this.id) this.id = null; }); box.addEventListener('touchmove', e => { if (e.target.closest('#joytest')) e.preventDefault(); }, { passive: false }); },
+};
+
+// ---------- última sala: quem caiu, fechou o jogo ou teve a página reiniciada pelo celular volta para o mesmo lugar ----------
+const Last = {
+  t: 0, save() { if (!Net.code || (Game.mode !== 'host' && Game.mode !== 'client')) return; const o = JSON.stringify({ c: Net.code, h: Game.mode === 'host' ? 1 : 0, t: Date.now(), o: Game.mode === 'host' ? Game.opt : 0, k: Game.mode === 'host' ? Game.rank : 0 }); try { localStorage.setItem('boom.room', o); sessionStorage.setItem('boom.tab', o); } catch (e) { } },
+  tick(dt) { if ((this.t -= dt) > 0) return; this.t = 4; this.save(); },
+  read(tab) { try { const o = JSON.parse((tab ? sessionStorage : localStorage).getItem(tab ? 'boom.tab' : 'boom.room') || 'null'); if (o && /^\d{3}$/.test(o.c) && Date.now() - o.t < (o.h ? 10 : 30) * 60000) return o; } catch (e) { } return null; },
+  drop(all) { try { sessionStorage.removeItem('boom.tab'); if (all) localStorage.removeItem('boom.room'); } catch (e) { } },
+  async back(o) {
+    if (!o || Game.mode !== 'attract') return; if (!o.h) return joinRoom(o.c, 1);
+    busy(true); toast('Reabrindo a sala ' + o.c + '…', 9000); let ch = null; for (let k = 0; k < 12 && !(ch = await openChan(o.c, true)) && Net.lastErr === 'unavailable-id'; k++) await sleep(1500);   // o servidor de salas leva um instante para soltar o número
+    busy(false); if (!ch) { this.drop(1); UI.backBtn(); return toast('Não deu para reabrir a sala ' + o.c + '. Crie uma nova.', 4000); }
+    if (o.o) for (const k in Game.opt) if (typeof o.o[k] === 'number') Game.opt[k] = o.o[k]; if (o.k && typeof o.k === 'object') Game.rank = o.k; hostOn(ch, o.c); toast('Sala ' + o.c + ' reaberta. Quem estava nela volta sozinho.', 4500);
+  },
+};
+UI.backBtn = function () { const b = $('b-back'); if (!b) return; const o = Game.mode === 'attract' ? Last.read() : null; b.classList.toggle('hide', !o); if (o) { const t = $('b-back-t') || b; t.textContent = (o.h ? 'Reabrir a sala ' : 'Voltar para a sala ') + o.c; } };
+UI.recon = function (k) { const p = $('rc-t'); if (!p || UI.rcK === k) return; UI.rcK = k; p.textContent = k === 2 ? 'O jogo do anfitrião foi fechado. Se ele abrir de novo e reabrir a sala, você volta sozinho.' : 'Estamos ligando você de volta na sala. Se demorar, peça para o anfitrião deixar o jogo aberto na tela: se o celular dele bloqueia, a partida para para todos.'; };
+// pedidos de volta, para o anfitrião: na partida, na pausa e na sala
+UI.reqs = function () {
+  const L = Game.mode === 'host' && V.ph !== 'lobby' ? (Net.req || []) : [], ask = L.filter(q => q.slot >= 0), sig = JSON.stringify([ask, V.pz ? 1 : 0]);
+  for (const q of L) if (q.slot < 0 && !(UI.reqSeen = UI.reqSeen || {})[q.pid]) { UI.reqSeen[q.pid] = 1; if (!Net.deny[q.pid]) toast(q.nm + ' entrou na sala e joga na próxima partida.', 3400); }
+  if (sig === UI.reqSig) return; const more = ask.length > (UI.reqN || 0); UI.reqSig = sig; UI.reqN = ask.length; if (more) { Au.play('pick'); Au.buzz(30); }
+  const h = ask.map(q => { const was = V.slots[q.slot].nm; return `<div class="reqcard">${avatar(q.ch, colOf(q.slot), 'sm')}<div><b>${esc(q.nm)} quer voltar</b><small>${was.toLowerCase() === q.nm.toLowerCase() ? 'Continua do lugar onde caiu' : 'No lugar de ' + esc(was)}</small></div><button class="btn rq-n" data-p="${esc(q.pid)}" data-y="0">Recusar</button><button class="btn pri rq-y" data-p="${esc(q.pid)}" data-y="1">Aceitar</button></div>`; }).join('');
+  const pz = $('pz-req'), hr = $('hreq'); if (pz) pz.innerHTML = V.pz ? h : ''; if (hr) hr.innerHTML = V.pz ? '' : h;
+};
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.reqcard button'); if (!b) return; e.preventDefault(); e.stopPropagation(); Au.play('click'); netAccept(b.dataset.p, b.dataset.y === '1'); }, true);
+
 // ---------- fluxo ----------
 function clearWorld() { for (const s of V.slots) { s.al = 0; s.w = 0; } V.bombs.length = 0; V.flames.length = 0; V.pus.length = 0; V.win = -1; V.mwin = -1; }
 function startAttract() { Game.mode = 'attract'; for (const s of V.slots) { s.k = s.i < 4 ? 'b' : '-'; s.peer = null; s.ch = s.i; s.nm = CHARS[s.i].name; } simSetupMatch(Game.abMap == null ? (Game.abMap = abHomeMap()) : Game.abMap, 1); }
-function goHome(msg) { netLeave(); startAttract(); G.inGame = false; Ink.clear(); evilSet(false); UI.setPz = false; show('emos', false); fitCamera(); show('home', true); show('lobby', false); show('hud', false); show('end', false); show('banner', false); show('settings', false); show('heroes', false); show('joinbox', false); show('pause', false); UI.pzWas = false; UI.obOn = false; show('ob', false); $('hud').classList.remove('obon'); document.body.classList.remove('ing'); confetti(false); if (msg) toast(msg); }
+function goHome(msg) { Last.save(); Last.drop(Game.mode === 'host'); netLeave(); startAttract(); UI.backBtn(); UI.reqSeen = {}; UI.reqSig = ''; UI.reqN = 0; { const q = $('hreq'); if (q) q.innerHTML = ''; } G.inGame = false; Ink.clear(); evilSet(false); UI.setPz = false; show('emos', false); fitCamera(); show('home', true); show('lobby', false); show('hud', false); show('end', false); show('banner', false); show('settings', false); show('heroes', false); show('joinbox', false); show('pause', false); UI.pzWas = false; UI.obOn = false; show('ob', false); $('hud').classList.remove('obon'); document.body.classList.remove('ing'); confetti(false); if (msg) toast(msg); }
 function goSolo() { Game.mode = 'solo'; if (Game.opt.bots < 1) Game.opt.bots = 2; clearWorld(); V.ph = 'lobby'; }
 async function createRoom() {
   if (!Net.room) return toast('Multiplayer indisponível nesta visualização.');
@@ -156,24 +197,28 @@ async function createRoom() {
   for (let k = 0; k < 10; k++) { code = String((Math.random() * 1000) | 0).padStart(3, '0'); ch = await openChan(code, true); if (ch || Net.lastErr !== 'unavailable-id') break; }   // código já em uso por outra sala: sorteia outro
   busy(false);
   if (!ch) return toast('Não foi possível criar a sala agora. Confira a internet e tente de novo.');
-  Net.chan = ch; Net.code = code; Net.jt = Date.now(); Net.n = 0; Net.sendT = 0;
-  ch.presence({ v: 1, host: 1, nm: Game.name, ch: Game.ch, jt: Net.jt, pid: Net.gid });
-  Game.mode = 'host'; clearWorld(); V.ph = 'lobby';
+  hostOn(ch, code);
 }
-async function joinRoom(code) {
+function hostOn(ch, code) {
+  Net.chan = ch; Net.code = code; Net.jt = Date.now(); Net.n = 0; Net.sendT = 0; Net.req = []; Net.deny = {};
+  ch.presence({ v: 1, host: 1, nm: Game.name, ch: Game.ch, jt: Net.jt, pid: Net.gid });
+  Game.mode = 'host'; clearWorld(); V.ph = 'lobby'; Last.save();
+}
+async function joinRoom(code, again) {
   code = String(code || '').replace(/[^0-9]/g, '');
   if (code.length !== 3) return toast('Digite o número de 3 dígitos da sala.');
   if (!Net.room) return toast('Multiplayer indisponível nesta visualização.');
   busy(true);
-  const ch = await openChan(code, false);
-  if (!ch) { busy(false); return toast(Net.lastErr === 'peer-unavailable' ? 'Sala não encontrada. Confira o código.' : 'Não foi possível conectar agora. Confira a internet e tente de novo.'); }
+  if (again) toast('Voltando para a sala ' + code + '…', 9000);
+  let ch = null; for (let k = 0, n = again ? 8 : 3; k < n && !(ch = await openChan(code, false)) && Net.lastErr === 'peer-unavailable'; k++) if (k < n - 1) await sleep(1200);   // o celular do anfitrião pode estar voltando neste instante: insiste antes de dizer que a sala não existe
+  if (!ch) { busy(false); UI.backBtn(); return toast(Net.lastErr === 'peer-unavailable' ? (again ? 'A sala ' + code + ' não está aberta agora. O anfitrião precisa estar com o jogo aberto na tela.' : 'Sala não encontrada. Confira o código e veja se o anfitrião está com o jogo aberto.') : Net.lastErr === 'timeout' ? 'A sala não respondeu. Peça para o anfitrião deixar o jogo aberto na tela e tente de novo.' : 'Não foi possível conectar agora. Confira a internet e tente de novo.', 5000); }
   Net.jt = Date.now(); Net.ackEp = -1; Net.em = [0, 0]; Net.q = [];
   ch.presence({ v: 1, nm: Game.name, ch: Game.ch, jt: Net.jt, r: -1, pid: Net.gid });
   let ok = false;
-  for (let i = 0; i < 22 && !ok; i++) { await sleep(200); for (const p of ch.peers()) if (!(p.isMe && p.sameTab) && p.presence && p.presence.host && p.presence.g) ok = true; }
+  for (let i = 0; i < 40 && !ok; i++) { await sleep(200); for (const p of ch.peers()) if (!(p.isMe && p.sameTab) && p.presence && p.presence.host && p.presence.g) ok = true; }
   busy(false);
-  if (!ok) { ch.leave(); return toast('Sala não encontrada. Confira o código.'); }
-  Net.chan = ch; Net.code = code; Net.lastN = -1; Net.lostT = 0; Net.myI = -1; V.epoch = -1; clearWorld(); V.ph = 'lobby'; Game.mode = 'client';
+  if (!ok) { ch.leave(); return toast('A sala não respondeu. Peça para o anfitrião deixar o jogo aberto na tela e tente de novo.', 5000); }
+  Net.chan = ch; Net.code = code; Net.lastN = -1; Net.lostT = 0; Net.myI = -1; V.epoch = -1; clearWorld(); V.ph = 'lobby'; Game.mode = 'client'; Last.save(); show('joinbox', false); toast('Você está na sala ' + code + '.');
 }
 function startMatch() {
   if (V.slots.filter(s => s.k !== '-').length < 2) return toast('É preciso pelo menos 2 participantes.');
@@ -245,7 +290,7 @@ function avatar(ch, col, cls = '') { const src = G.portraits[ch]; return `<span 
 
 UI.init = function () {
   const L = $('labels'); for (let i = 0; i < NS; i++) { const d = document.createElement('div'); d.className = 'lab'; d.style.display = 'none'; d.style.color = colOf(i); L.appendChild(d); UI.labs.push(d); }
-  try { Game.name = cleanName(localStorage.getItem('boom.nm') || 'Jogador'); Game.ch = clamp(parseInt(localStorage.getItem('boom.ch')) || 0, 0, NCH - 1); Au.on = localStorage.getItem('boom.snd') !== '0'; Au.vib = localStorage.getItem('boom.vib') !== '0'; Mu.on = localStorage.getItem('boom.mus') !== '0'; Game.cam = clamp(parseInt(localStorage.getItem('boom.cam')) || 0, 0, 2); Game.joy = clamp(parseInt(localStorage.getItem('boom.joy2')) || 0, 0, 1); { const sv = parseInt(localStorage.getItem('boom.sens2')); Game.sens = clamp(isNaN(sv) ? 1 : sv, 0, 2); } } catch (e) { }
+  try { Game.name = cleanName(localStorage.getItem('boom.nm') || 'Jogador'); Game.ch = clamp(parseInt(localStorage.getItem('boom.ch')) || 0, 0, NCH - 1); Au.on = localStorage.getItem('boom.snd') !== '0'; Au.vib = localStorage.getItem('boom.vib') !== '0'; Mu.on = localStorage.getItem('boom.mus') !== '0'; Game.cam = clamp(parseInt(localStorage.getItem('boom.cam')) || 0, 0, 2); Game.joy = clamp(parseInt(localStorage.getItem('boom.joy2')) || 0, 0, 1); { const sv = parseInt(localStorage.getItem('boom.sens3')), old = parseInt(localStorage.getItem('boom.sens2')); Game.sens = clamp(isNaN(sv) ? (isNaN(old) ? 1 : old) : sv, 0, 4); Game.qLock = localStorage.getItem('boom.q') !== null; }   /* quem escolheu a qualidade fica com ela */ } catch (e) { }
   $('nm').value = Game.name === 'Jogador' ? '' : Game.name;
   $('nm').addEventListener('input', () => { Game.name = cleanName($('nm').value); try { localStorage.setItem('boom.nm', Game.name); } catch (e) { } });
   UI.renderChars();
@@ -260,7 +305,7 @@ UI.init = function () {
   tap('b-how', () => show('how', true)); tap('b-howx', () => show('how', false)); tap('b-howx2', () => show('how', false));
   tap('b-start', () => startMatch());
   tap('b-ready', () => { Game.ready = !Game.ready; UI.sig.lobby = ''; });
-  tap('b-leave', () => goHome());
+  tap('b-leave', () => goHome()); tap('b-back', () => Last.back(Last.read())); tap('rc-try', () => { if (Net.chan && Net.chan.retry) Net.chan.retry(); toast('Tentando de novo…'); }); tap('rc-out', () => goHome());
   tap('b-pause', () => togglePause()); tap('b-resume', () => togglePause());
   tap('b-set', () => UI.openSettings()); tap('b-opts', () => { if (isSim()) { clearWorld(); V.ph = 'lobby'; } }); tap('b-hset', () => UI.openSettings()); tap('b-lset', () => UI.openSettings()); tap('pz-set', () => UI.openSettings()); tap('pz-quit', () => goHome());
   tap('b-hero', () => UI.openHeroes()); tap('b-hback', () => UI.openHeroes(false)); tap('b-hok', () => UI.openHeroes(false)); tap('hs-prev', () => UI.pickChar(Game.ch - 1)); tap('hs-next', () => UI.pickChar(Game.ch + 1));
@@ -277,11 +322,16 @@ UI.init = function () {
   $('how-maps').innerHTML = MAPLIST.map(m => `<s class="m${m}"></s><span><b>${MAPS[m]}</b>${ABHZ[m]}</span>`).join('');
   // controles
   const jz = $('joyzone'), joy = $('joy'), knob = $('joyk');
-  const hasTouch = 'ontouchstart' in window, RS = [28, 21, 16], DS = [6, 5, 4];
-  // direção sai do ângulo do dedo em relação ao centro; responde a partir de poucos pixels
-  const jset = (x, y) => { const R = RS[Game.sens], DEAD = In.fix ? DS[Game.sens] + 3 : DS[Game.sens]; let dx = x - In.ox, dy = y - In.oy; const m = Math.hypot(dx, dy); if (m > R) { if (!In.fix) { In.ox += dx * (1 - R / m); In.oy += dy * (1 - R / m); joy.style.left = In.ox + 'px'; joy.style.top = In.oy + 'px'; } dx *= R / m; dy *= R / m; } const k = 40 / R; knob.style.transform = `translate(calc(-50% + ${dx * k}px),calc(-50% + ${dy * k}px))`; if (m > DEAD) { In.x = dx / Math.min(m, R); In.y = dy / Math.min(m, R); } else In.x = In.y = 0; };
+  const hasTouch = 'ontouchstart' in window;
+  // direção sai do ângulo do dedo em relação ao centro. SENS: raio do direcional, quanto o dedo precisa andar para começar, e a folga (graus) para trocar de direção
+  const jset = (x, y) => {
+    const Q = SENS[Game.sens] || SENS[1], R = Q[0], D = Q[1] + (In.fix ? 2 : 0); let dx = x - In.ox, dy = y - In.oy; const m = Math.hypot(dx, dy);
+    if (m > R) { if (!In.fix) { In.ox += dx * (1 - R / m); In.oy += dy * (1 - R / m); joy.style.left = In.ox + 'px'; joy.style.top = In.oy + 'px'; } dx *= R / m; dy *= R / m; }
+    const k = 40 / R; knob.style.transform = `translate(calc(-50% + ${dx * k}px),calc(-50% + ${dy * k}px))`;
+    stickDir(In, dx, dy, m, Q, D);
+  };
   // tocar em cima do direcional parado usa o centro dele (responde na hora, como um controle físico); tocar longe cria o direcional sob o dedo
-  const jstart = (id, x, y) => { Au.init(); let cx = x, cy = y, fix = false; if (!In.jon) { const r = joy.getBoundingClientRect(), bx = r.left + r.width / 2, by = r.top + r.height / 2; fix = Game.joy === 1; if (fix) { cx = bx; cy = by; } } In.jid = id; In.jon = true; In.fix = fix; In.ox = cx; In.oy = cy; In.x = In.y = 0; joy.style.left = cx + 'px'; joy.style.top = cy + 'px'; joy.classList.add('on'); knob.style.transform = 'translate(-50%,-50%)'; if (fix) jset(x, y); };
+  const jstart = (id, x, y) => { Au.init(); let cx = x, cy = y, fix = false; if (!In.jon) { const r = joy.getBoundingClientRect(), bx = r.left + r.width / 2, by = r.top + r.height / 2; fix = Game.joy === 1; if (fix) { cx = bx; cy = by; } } In.jid = id; In.jon = true; In.fix = fix; In.ax = 0; In.ox = cx; In.oy = cy; In.x = In.y = 0; joy.style.left = cx + 'px'; joy.style.top = cy + 'px'; joy.classList.add('on'); knob.style.transform = 'translate(-50%,-50%)'; if (fix) jset(x, y); };
   const jend = () => { In.jon = false; In.fix = false; In.jid = null; In.x = In.y = 0; joy.classList.remove('on'); joy.style.left = ''; joy.style.top = ''; knob.style.transform = ''; };
   // toque (iPhone e Android): eventos de toque diretos, os mais confiáveis
   const held = e => In.jon && [...e.touches].some(t => t.identifier === In.jid);
@@ -329,9 +379,9 @@ UI.init = function () {
   addEventListener('pagehide', jend); addEventListener('orientationchange', jend);
   document.addEventListener('contextmenu', e => e.preventDefault());
   for (const t of ['touchend', 'click']) document.addEventListener(t, () => Au.init(), { passive: true });
-  const hashJoin = () => { const m = /^#sala-([0-9]{3})$/i.exec(location.hash || ''); if (m && Game.mode === 'attract') { $('code').value = m[1]; show('joinbox', true); } }; hashJoin(); addEventListener('hashchange', hashJoin);
+  const hashJoin = () => { const m = /^#sala-([0-9]{3})$/i.exec(location.hash || ''); if (m && Game.mode === 'attract' && !Last.read(1)) { $('code').value = m[1]; show('joinbox', true); } }; hashJoin(); addEventListener('hashchange', hashJoin);
 };
-UI.netReady = function () { const ok = !!Net.room; $('b-create').disabled = !ok; $('b-join').disabled = !ok; $('netmsg').textContent = ok ? 'Online pronto. Até 6 jogadores por sala.' : 'Multiplayer indisponível nesta visualização. O modo solo funciona normalmente.'; };
+UI.netReady = function () { const ok = !!Net.room; UI.backBtn(); if (ok && HOSTED) { const o = Last.read(1); if (o && Game.mode === 'attract') setTimeout(() => Last.back(o), 300); } $('b-create').disabled = !ok; $('b-join').disabled = !ok; $('netmsg').textContent = ok ? 'Online pronto. Até 6 jogadores por sala.' : 'Multiplayer indisponível nesta visualização. O modo solo funciona normalmente.'; };
 // ---------- ícones e pequenos componentes ----------
 const AB_ICONS = {
   0: '<circle cx="10" cy="15" r="6"/><path d="M13.6 10.4l2.2-2.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M17 3.2a5.4 5.4 0 0 1 3.8 3.8M16.4 6.4a2.2 2.2 0 0 1 1.3 1.3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
@@ -417,16 +467,16 @@ UI.abDemo = function () {
 UI.renderSettings = function () {
   const row = (label, opts, cur, key) => `<div class="srow"><span>${label}</span><div class="chips">${opts.map((o, i) => `<button class="chip${i === cur ? ' sel' : ''}" data-k="${key}" data-v="${i}">${o}</button>`).join('')}</div></div>`;
   const grp = (t, rows) => `<div class="sgrp"><h4>${t}</h4>${rows}</div>`, ing = !!G.inGame;
-  $('set-body').innerHTML = '<div class="sgrid">' + grp('Controles', row('Direcional', ['Solto', 'Fixo'], Game.joy, 'joy') + row('Sensibilidade', ['Baixa', 'Média', 'Alta'], Game.sens, 'sens') + row('Vibração', ['Não', 'Sim'], Au.vib ? 1 : 0, 'vib'))
+  $('set-body').innerHTML = '<div class="sgrid">' + grp('Controles', row('Direcional', ['Solto', 'Fixo'], Game.joy, 'joy') + row('Sensibilidade', ['1', '2', '3', '4', '5'], Game.sens, 'sens') + '<p class="shint">1 é o mais firme, 5 o mais rápido. Experimente aqui:</p><div id="joytest"><i></i><b>Arraste o dedo</b></div>' + row('Vibração', ['Não', 'Sim'], Au.vib ? 1 : 0, 'vib'))
     + grp('Vídeo', row('Gráficos', ['Leve', 'Médio', 'Máximo'], G.q, 'q') + row('Câmera', ['Auto', 'Arena', 'Perto'], Game.cam, 'cam'))
     + grp('Som', row('Efeitos', ['Não', 'Sim'], Au.on ? 1 : 0, 'snd') + row('Música', ['Não', 'Sim'], Mu.on ? 1 : 0, 'mus') + row('Falas', ['Não', 'Sim'], Fala.on ? 1 : 0, 'fala')) + '</div>'
     + `<div class="sact"><button class="btn" id="set-full">Tela cheia</button>${ing ? '<button class="btn dng" id="set-quit">Sair da partida</button>' : ''}<button class="btn pri" id="set-close">${ing ? 'Voltar ao jogo' : 'Fechar'}</button></div>`;
   if (!UI.setBound) {
-    UI.setBound = true; $('settings').addEventListener('click', e => {
+    UI.setBound = true; JT.init($('settings')); $('settings').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; Au.init(); Au.play('click');
       if (b.id === 'set-close' || b.id === 'set-x') return UI.closeSettings(); if (b.id === 'set-quit') return goHome(); if (b.id === 'set-full') return toggleFull();
       const k = b.dataset.k, v = +b.dataset.v; const save = (n, x) => { try { localStorage.setItem(n, x); } catch (e) { } };
-      if (k === 'q') { Game.qLock = true; setQuality(v); save('boom.q', v); } if (k === 'snd') { Au.on = !!v; save('boom.snd', v); } if (k === 'mus') { Mu.on = !!v; save('boom.mus', v); } if (k === 'fala') { Fala.on = !!v; save('boom.fala', v); } if (k === 'cam') { Game.cam = v; save('boom.cam', v); } if (k === 'joy') { Game.joy = v; save('boom.joy2', v); } if (k === 'sens') { Game.sens = v; save('boom.sens2', v); } if (k === 'vib') { Au.vib = !!v; save('boom.vib', v); if (v) Au.buzz(40); }
+      if (k === 'q') { Game.qLock = true; setQuality(v); save('boom.q', v); } if (k === 'snd') { Au.on = !!v; save('boom.snd', v); } if (k === 'mus') { Mu.on = !!v; save('boom.mus', v); } if (k === 'fala') { Fala.on = !!v; save('boom.fala', v); } if (k === 'cam') { Game.cam = v; save('boom.cam', v); } if (k === 'joy') { Game.joy = v; save('boom.joy2', v); } if (k === 'sens') { Game.sens = v; save('boom.sens3', v); } if (k === 'vib') { Au.vib = !!v; save('boom.vib', v); if (v) Au.buzz(40); }
       UI.renderSettings();
     });
   }
@@ -593,14 +643,17 @@ function hasRemote(mi) { for (const b of V.bombs) if (b.o === mi && b.type === 1
 function chipsDirty(mi) {
   const c = UI.cc || (UI.cc = []); let d = UI.sig.chips === '';
   const h = V.wn * 4 + (V.teams ? 2 : 0) + MD.ver * 64 + (mi + 1) * 4096; if (c[0] !== h) { c[0] = h; d = true; }
-  for (let i = 0; i < NS; i++) { const q = V.slots[i], o = 1 + i * 6, al = q.al ? 1 : 0; if (c[o] !== q.k || c[o + 1] !== q.ch || c[o + 2] !== q.w || c[o + 3] !== al || c[o + 4] !== q.nm || c[o + 5] !== q.tm) { c[o] = q.k; c[o + 1] = q.ch; c[o + 2] = q.w; c[o + 3] = al; c[o + 4] = q.nm; c[o + 5] = q.tm; d = true; } }
+  for (let i = 0; i < NS; i++) { const q = V.slots[i], o = 1 + i * 6, al = (q.al ? 1 : 0) + (q.away ? 2 : 0); if (c[o] !== q.k || c[o + 1] !== q.ch || c[o + 2] !== q.w || c[o + 3] !== al || c[o + 4] !== q.nm || c[o + 5] !== q.tm) { c[o] = q.k; c[o + 1] = q.ch; c[o + 2] = q.w; c[o + 3] = al; c[o + 4] = q.nm; c[o + 5] = q.tm; d = true; } }
   if (d) UI.sig.chips = '1'; return d;
 }
+// avisa todo mundo quando alguém cai e quando volta
+UI.gone = function () { const W = UI.goneW || (UI.goneW = []), n = performance.now(); for (let i = 0; i < NS; i++) { const s = V.slots[i], a = s.k === 'h' && s.away && (V.ph === 'play' || V.ph === 'count') ? 1 : 0, w = W[i] || (W[i] = { t: 0, on: 0, nm: '' }); if (a) { if (!w.t) w.t = n; if (!w.on && n - w.t > 2500) { w.on = 1; w.nm = s.nm; if (i !== myIdx()) toast(s.nm + ' saiu do jogo ou caiu. O lugar fica guardado.', 3200); } } else { if (w.on && s.k === 'h' && s.nm === w.nm && V.ph !== 'lobby') toast(s.nm + ' voltou!'); w.t = 0; w.on = 0; } } };
 UI.tick = function (dt) {
   UI.phT += dt;
   if (V.ph !== UI.ph || V.epoch !== UI.ep || Game.mode !== UI.mode) { UI.ph = V.ph; UI.ep = V.epoch; UI.mode = Game.mode; UI.phT = 0; UI.onPhase(); }
   if (Game.mode !== 'attract' && (V.ph === 'count' || V.ph === 'play') && Mu.on && !document.hidden && !V.pz) Mu.start(); else Mu.stop();
   if (Game.mode === 'attract') return;
+  UI.reqs(); UI.gone();
   if (V.ph === 'lobby') { UI.lbT = (UI.lbT || 0) - dt; if (UI.sig.lobby === '' || UI.lbT <= 0) { UI.lbT = 0.16; UI.renderLobby(); } return; }
   if (V.ph === 'count' && V.c !== UI.c) { UI.c = V.c; banner(String(V.c), 1150, 'Rodada ' + V.rnd + ' · ' + MAPS[V.map], 'cnt'); Au.play('beep'); }
   { const pz = !!(V.pz && G.inGame && !UI.setPz); if (pz !== UI.pzWas) { UI.pzWas = pz; show('pause', pz); if (!pz) UI.c = -1; if (pz) { const w = V.slots[V.pzBy | 0]; $('pz-who').textContent = w && w.k === 'h' ? (V.pzBy === myIdx() ? 'Você pausou a partida.' : w.nm + ' pausou a partida.') : ''; } } }
@@ -611,13 +664,13 @@ UI.tick = function (dt) {
   const tt = Math.ceil(V.t), hot = V.t <= SHRINK_AT ? 1 : 0, hk = hot * 1000 + V.rnd;
   if (tt !== S.tt) { S.tt = tt; $('tm').textContent = Math.floor(tt / 60) + ':' + String(tt % 60).padStart(2, '0'); }
   if (hk !== S.hk) { S.hk = hk; $('clock').classList.toggle('hot', !!hot); $('rd').textContent = hot ? 'Morte súbita' : 'Rodada ' + V.rnd; }
-  if (chipsDirty(mi)) { const many = V.slots.filter(q => q.k !== '-').length > 4; $('chips').classList.toggle('many', many); $('chips').innerHTML = V.slots.map((q, i) => q.k === '-' ? '' : `<div class="pchip${q.al ? '' : ' dead'}${i === mi ? ' me' : ''}">${avatar(q.ch, colOf(i), 'sm')}<span>${pips(q.w, V.wn)}</span></div>`).join(''); }
+  if (chipsDirty(mi)) { const many = V.slots.filter(q => q.k !== '-').length > 4; $('chips').classList.toggle('many', many); $('chips').innerHTML = V.slots.map((q, i) => q.k === '-' ? '' : `<div class="pchip${q.al ? '' : ' dead'}${i === mi ? ' me' : ''}${q.away && q.k === 'h' ? ' off' : ''}">${avatar(q.ch, colOf(i), 'sm')}<span>${pips(q.w, V.wn)}</span></div>`).join(''); }
   UI.feedTick(dt);   // antes do aviso de eliminado, que mostra a causa
-  const spec = !s || (!s.al && !s.rev), rv = !!(s && !s.al && s.rev), sk = (spec ? 1 : 0) + (rv ? 2 : 0) + (s ? 4 : 0) + (V.ph === 'play' ? 8 : 0);
+  const spec = !s || (!s.al && !s.rev), rv = !!(s && !s.al && s.rev), wt = !s && Game.mode === 'client' && (Net.wt || []).includes(Net.gid), sk = (wt ? 16 : 0) + (spec ? 1 : 0) + (rv ? 2 : 0) + (s ? 4 : 0) + (V.ph === 'play' ? 8 : 0);
   if (spec !== UI.specWas) { UI.specWas = spec; fitCamera(); }
   if (sk !== S.spec) {
     S.spec = sk; $('bt-ab').style.visibility = rv ? 'hidden' : ''; show('controls', !spec); show('stats', !spec); show('spec', spec && V.ph === 'play');
-    if (spec) $('spec').innerHTML = s ? `<b>${esc(UI.dead || 'Você foi eliminado')}</b>Assistindo ao resto da rodada` : 'Assistindo. Você entra na próxima partida';
+    if (spec) $('spec').innerHTML = wt ? '<b>Pedido enviado</b>Aguarde: o anfitrião vai liberar a sua volta' : s ? `<b>${esc(UI.dead || 'Você foi eliminado')}</b>Assistindo ao resto da rodada` : 'Assistindo. Você entra na próxima partida';
   }
   if (spec && In.jon) UI.jend();
   if (s) {
@@ -641,10 +694,11 @@ UI.tick = function (dt) {
   if (UI.obOn && V.ph === 'play') { UI.obT += dt; if (UI.obT > 14) UI.obEnd(); }
 };
 
-function autoQuality(dt) {
+function autoQuality(dt) {   // aparelho sofrendo: anota durante a rodada e só troca a qualidade entre uma rodada e outra (no meio, as cores da arena inteira mudavam na cara do jogador)
+  if (Game.qDown && V.ph === 'count') { Game.qDown = 0; if (!Game.qLock && G.q > 0) { setQuality(G.q - 1); toast('Gráficos ajustados para manter o jogo fluido.'); } }
   if (Game.qLock || G.q === 0 || V.ph !== 'play' || document.hidden || Game.mode === 'attract' || V.el < 2) { Game.fpsT = 0; Game.fpsN = 0; return; }
   Game.fpsT += dt; Game.fpsN++;
-  if (Game.fpsT >= 3) { const fps = Game.fpsN / Game.fpsT; Game.fpsT = 0; Game.fpsN = 0; if (fps < 27) { setQuality(G.q - 1); if (Game.mode !== 'attract') toast('Gráficos ajustados para manter o jogo fluido.'); } }
+  if (Game.fpsT >= 4) { const fps = Game.fpsN / Game.fpsT; Game.fpsT = 0; Game.fpsN = 0; Game.qSlow = fps < 27 ? (Game.qSlow | 0) + 1 : 0; if (Game.qSlow >= 2) Game.qDown = 1; }
 }
 
 // ---------- abertura, carregamento e palco das telas ----------
@@ -701,7 +755,7 @@ function frame(now) {
     const t1 = performance.now(); Replay.apply(); try { gfxSync(real); camUpdate(real); } finally { Replay.restore(); } autoQuality(real); const t2 = performance.now(); abPortraitTick(); if (!abCovered()) gfxRender();
     const pf = G.prof; pf[0] += t1 - t0; pf[1] += t2 - t1; pf[2] += performance.now() - t2; pf[3]++;
   } catch (e) { if (!window.__boomErr) { window.__boomErr = String(e && e.stack || e); console.error(e); } }
-  Wake.tick(real);
+  Wake.tick(real); Last.tick(real);
   try { abBootTick(real); } catch (e) { }   // fora do bloco acima: um erro no desenho não pode deixar a abertura fechada
 }
 const BUILD = '/*__BUILD__*/';

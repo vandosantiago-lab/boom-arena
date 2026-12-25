@@ -388,6 +388,15 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
 @media (max-height:719px) and (orientation:portrait){#home #chars{display:none}.logo svg{width:min(62vw,31vh)}#b-solo{min-height:60px}#hs-demo{max-height:84px}#chdesc{font-size:var(--f2);min-height:54px}.hs-info{padding:var(--s2) var(--s3)}#ab-pod{height:31vh}}
 @media (max-height:600px) and (orientation:portrait){#hs-demo{max-height:54px}.hs-stage{min-height:86px}.hs-info h3{font-size:19px}#chdesc{font-size:12.5px;min-height:49px}.hs-stage .ibtn{height:48px}.pillt{height:26px}}
 @media (prefers-reduced-motion:reduce){#banner.pop>b,#bt-ab.arm,#clock.hot #tm,.obh,.ghost,#confetti i,.waitp::before,.screen>*,.modal,.modal .sheet,.logo g,.h-top,.h-hero,.h-play,.h-foot,#b-solo::before,.abspk,#end-top small,#end-top h2,.erow,.hl,#ab-wipe,#ab-wipe .bd{animation:none!important}#ab-wipe{display:none}.bd,.bem{transition:opacity .15s!important}.open .bd{transform:none;opacity:0}}
+#hreq{position:absolute;left:50%;top:calc(96px + var(--sat));transform:translateX(-50%);width:min(340px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;z-index:6;pointer-events:none}
+.reqcard{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:rgba(17,20,46,.94);border:2px solid #ffb52e;text-align:left;pointer-events:auto;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.reqcard>div{flex:1;min-width:0}.reqcard b{display:block;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.reqcard small{display:block;font-size:12px;opacity:.8}
+.reqcard .btn{min-height:44px;height:44px;padding:0 12px;font-size:13px;width:auto;margin:0;flex:none}
+#pz-req{display:flex;flex-direction:column;gap:8px}#pz-req:not(:empty){margin-bottom:10px}
+.pchip.off{opacity:.45;filter:grayscale(1)}
+.shint{margin:6px 0 6px;font-size:13px;opacity:.8}
+#joytest{position:relative;height:120px;border-radius:14px;background:rgba(0,0,0,.28);border:2px dashed rgba(255,255,255,.22);touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+#joytest i{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:#ffb52e;transform:translate(50px,50px)}#joytest b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;opacity:.55;pointer-events:none}#joytest.on b{opacity:0}
 </style>
 </head>
 <body class="ab-wait">
@@ -406,6 +415,7 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
   <div id="stats"></div>
   <div id="controls">
     <div id="joyzone"></div>
+    <div id="hreq"></div>
     <div id="joy"><div id="joyk"></div></div>
     <div id="btns">
       <button id="bt-emo" aria-label="Emotes">😀</button>
@@ -425,8 +435,8 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
 <div id="prov" class="hide"><button id="pv-ri" aria-label="Risada de provocação">🤣</button><button id="pv-ev" aria-label="Risada maléfica">😈</button></div>
 <div id="vig"></div>
 <div id="netq"></div>
-<div id="recon" class="hide"><div class="sheet panel"><h3>Reconectando…</h3><p>O celular do anfitrião parou de responder: tela bloqueada, outro app aberto ou internet fraca. Peça para ele voltar ao jogo. A partida continua de onde parou.</p></div></div>
-<div id="pause" class="hide"><div class="sheet panel"><h3>Jogo pausado</h3><p id="pz-who"></p><button id="b-resume" class="btn pri">Continuar</button><button id="pz-set" class="btn">Configurações</button><button id="pz-quit" class="btn dng">Sair da partida</button></div></div>
+<div id="recon" class="hide"><div class="sheet panel"><h3>Reconectando…</h3><p id="rc-t"></p><button id="rc-try" class="btn pri">Tentar agora</button><button id="rc-out" class="btn">Sair da sala</button></div></div>
+<div id="pause" class="hide"><div class="sheet panel"><h3>Jogo pausado</h3><p id="pz-who"></p><div id="pz-req"></div><button id="b-resume" class="btn pri">Continuar</button><button id="pz-set" class="btn">Configurações</button><button id="pz-quit" class="btn dng">Sair da partida</button></div></div>
 
 <div id="ab-skip" class="hide">Toque para pular</div>
 <div id="ab-wipe"><div class="bd bd1"></div><div class="bd bd2"></div></div>
@@ -446,6 +456,7 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
       <div id="chars" class="strip"></div>
     </div>
     <div class="h-play">
+      <button id="b-back" class="btn hide"><span id="b-back-t">Voltar para a sala</span></button>
       <button id="b-solo" class="btn pri"><b>JOGAR</b><small>Partida solo contra bots</small></button>
       <div class="row"><button id="b-create" class="btn onl" disabled><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6.500 6.500-6.500s6.500 2.500 6.500 6.500M19 7v6M16 10h6"/></svg>Criar sala</button><button id="b-join" class="btn onl" disabled><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h6v16h-6M4 12h10M10 8l4 4-4 4"/></svg>Entrar com código</button></div>
       <div id="netmsg" class="hint">Conectando ao multiplayer…</div>
