@@ -378,7 +378,7 @@ function snap() {
   let gr = ''; for (let i = 0; i < N; i++) gr += GCH[V.grid[i]];
   const R = Math.round; Net.n++;
   if (gr !== Net.grLast) { Net.grLast = gr; Net.grV = (Net.grV | 0) + 1; Net.grHot = 4; }
-  const sig = JSON.stringify([V.ph, V.epoch, V.rnd, V.map, V.win, V.mwin, V.diff, V.wn, V.teams, V.revOn, Game.opt.wins, Game.opt.rev, Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, Game.opt.shuf, Game.opt.mode, Game.opt.fase, Game.opt.fdif, V.mode, V.soft, V.res, V.adv, V.ar, V.lv, V.med, (Net.req || []).map(q => q.pid), V.slots.map(s => [s.k, s.peer, s.nm, s.ch, s.w, s.tm, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.glove, s.curse, s.punch, s.ice, s.rev, s.kl, s.sw, s.ink, s.rd])]);
+  const sig = JSON.stringify([V.ph, V.epoch, V.rnd, V.map, V.win, V.mwin, V.diff, V.wn, V.teams, V.revOn, Game.opt.wins, Game.opt.rev, Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, Game.opt.shuf, Game.opt.mode, Game.opt.fase, Game.opt.fdif, V.mode, V.soft, V.res, V.adv, V.ar, V.lv, V.med, (Net.req || []).map(q => q.pid), V.slots.map(s => [s.k, s.peer, s.nm, s.ch, s.w, s.tm, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.glove, s.curse, s.punch, s.ice, s.bnc, s.rev, s.kl, s.sw, s.ink, s.rd])]);
   if (sig !== Net.sig) Net.keyHot = 3; const key = Net.keyHot > 0 || Net.n - (Net.keyN | 0) >= 8 || HOSTED === false; if (Net.keyHot > 0) Net.keyHot--;
   const bfp = {
     fd: V.feed.slice(-4).map(f => [f.id, f.k, f.v]),
@@ -395,7 +395,7 @@ function snap() {
   Net.sig = sig; Net.keyN = Net.n; Net.grHot = 0;
   return {
     n: Net.n, wt: (Net.req || []).filter(q => q.slot >= 0).map(q => q.pid), gv: Net.grV | 0, ph: V.ph, rnd: V.rnd, ep: V.epoch, map: V.map, t: R(V.t * 10), el: R(V.el * 10), c: V.c | 0, win: V.win, mw: V.mwin, sh: V.sh, ld: V.ld ? [R(V.ld[0] * 10) / 10, R(V.ld[1] * 10) / 10] : 0, df: V.diff, o: [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, V.ph === 'lobby' ? Game.opt.wins : V.wn, Game.opt.shuf, V.teams ? 1 : 0, (V.ph === 'lobby' ? Game.opt.rev : V.revOn) ? 1 : 0, V.ph === 'lobby' ? Game.opt.mode | 0 : V.mode, V.soft, Game.opt.fase | 0, Game.opt.fdif | 0], bv: V.ph === 'lobby' ? BUILD : undefined, rk: (V.ph === 'lobby' || V.ph === 'mend') ? rankList() : 0, pz: V.pz ? 1 : 0, pb: V.pzBy | 0, gr,
-    s: V.slots.map(s => [s.k, s.peer || 0, s.nm, s.ch, s.w, s.al, R(s.x * 100), R(s.y * 100), s.d, s.m, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.inv, R(s.cd * 10), s.e[0], s.e[1], s.dash ? 1 : 0, s.glove, s.stun, s.away ? 1 : 0, s.curse, s.punch, s.ice, s.rev, s.tm, s.pq | 0, R(s.px * 100), R(s.py * 100), s.kl | 0, s.sw ? 1 : 0, s.ink ? 1 : 0, s.rd ? 1 : 0, s.st[0] | 0, s.st[1] | 0, s.st[2] | 0]),
+    s: V.slots.map(s => [s.k, s.peer || 0, s.nm, s.ch, s.w, s.al, R(s.x * 100), R(s.y * 100), s.d, s.m, s.maxB, s.range, s.spd, s.shield, s.kick, s.pierce, s.inv, R(s.cd * 10), s.e[0], s.e[1], s.dash ? 1 : 0, s.glove, s.stun, s.away ? 1 : 0, s.curse, s.punch, (s.ice | 0) + (s.bnc ? 8 : 0), s.rev, s.tm, s.pq | 0, R(s.px * 100), R(s.py * 100), s.kl | 0, s.sw ? 1 : 0, s.ink ? 1 : 0, s.rd ? 1 : 0, s.st[0] | 0, s.st[1] | 0, s.st[2] | 0]),
     b: bfp.b, f: bfp.f, fd: bfp.fd, p: bfp.p, sf: bfp.sf, x: bfp.x, md: V.mode, lv: V.lv | 0, rs: V.res | 0, me: V.med || 0, mz: V.ph === 'play' || V.mode >= 2 ? V.slots.map(s => s.k === '-' ? 0 : Object.values(s.md).map(R)) : 0,
   };
 }
@@ -404,12 +404,12 @@ function modeSnap() {   // o que só existe nos modos: a batata, os bichos, o ro
   return { p: p ? [p.h, R(p.t * 10), R(p.n * 10)] : 0, m: V.mons.map(m => [m.id, m.t, R(m.x * 100), R(m.y * 100), m.d, m.st, m.big, m.hp, m.mh, m.sm ? 1 : 0]), b: b ? [b.hp, b.mh, b.rg, b.st, R(b.t * 100), b.tx, b.ty, R((b.d || 0) * 100), b.hit | 0] : 0, d: V.mode >= 2 ? V.slots.map(s => R((s.dn || 0) * 100)) : 0, a: V.mode === 3 && V.adv ? advSnap() : 0 };
 }
 function advSnap() {   // missão em equipe: fase, porta, pontos, combo, estrelas e, no fim, o resultado
-  const R = Math.round, A = V.adv, D = V.door; return [[A.w, A.p, A.h, A.n, A.lv], V.sc | 0, V.wv | 0, V.cb | 0, D ? [D.x, D.y, D.on | 0, D.open | 0, D.hint | 0, D.sp | 0, D.by | 0] : 0, (V.pops || []).slice(-5).map(q => [q.id, R(q.x * 10), R(q.y * 10), q.v, q.c]), V.slots.map(s => R(Math.max(0, (s.star || 0) - Sim.time) * 10)), V.slots.map(s => s._rt ? 1 : 0), (V.ph === 'rend' || V.ph === 'mend') && V.ar ? V.ar : 0];
+  const R = Math.round, A = V.adv, D = V.door; return [[A.w, A.p, A.h, A.n, A.lv], V.sc | 0, V.wv | 0, V.cb | 0, D ? [D.x, D.y, D.on | 0, D.open | 0, D.hint | 0, D.sp | 0, D.by | 0] : 0, (V.pops || []).slice(-5).map(q => [q.id, R(q.x * 10), R(q.y * 10), q.v, q.c]), V.slots.map(s => R(Math.max(0, (s.star || 0) - Sim.time) * 10)), V.slots.map(s => (s._rt ? 1 : 0) + (s.ent ? 2 : 0) + (s.lv | 0) * 4), (V.ph === 'rend' || V.ph === 'mend') && V.ar ? V.ar : 0];
 }
 function advApply(a) {
   const A = a[0] || [], D = a[4], n = v => v | 0; V.adv = { w: clamp(n(A[0]), 0, NW - 1), p: clamp(n(A[1]), 0, NP - 1), h: A[2] ? 1 : 0, n: n(A[3]), lv: n(A[4]) }; V.nl = V.adv.p === 0 || V.adv.p === 3 ? 1 : 0; V.sc = n(a[1]); V.wv = n(a[2]); V.cb = n(a[3]);
   if (Array.isArray(D) && inb(n(D[0]), n(D[1]))) { const o = V.door || {}; V.door = Object.assign(o, { x: n(D[0]), y: n(D[1]), c: idx(n(D[0]), n(D[1])), on: n(D[2]), open: n(D[3]), hint: n(D[4]), sp: n(D[5]), by: n(D[6]) }); } else V.door = null;
-  V.pops = Array.isArray(a[5]) ? a[5].filter(Array.isArray).map(q => ({ id: n(q[0]), x: num(q[1]) / 10, y: num(q[2]) / 10, v: n(q[3]), c: n(q[4]) })) : []; for (let i = 0; i < NS; i++) { V.slots[i].stL = Array.isArray(a[6]) ? num(a[6][i]) / 10 : 0; V.slots[i]._rt = Array.isArray(a[7]) ? n(a[7][i]) : 0; }
+  V.pops = Array.isArray(a[5]) ? a[5].filter(Array.isArray).map(q => ({ id: n(q[0]), x: num(q[1]) / 10, y: num(q[2]) / 10, v: n(q[3]), c: n(q[4]) })) : []; for (let i = 0; i < NS; i++) { V.slots[i].stL = Array.isArray(a[6]) ? num(a[6][i]) / 10 : 0; const f = Array.isArray(a[7]) ? n(a[7][i]) : 0; V.slots[i]._rt = f & 1; V.slots[i].ent = f >> 1 & 1; V.slots[i].lv = f >> 2; } { const me = myIdx(); if (me >= 0) V.lv = V.slots[me].lv; }
   const q = a[8]; V.ar = q && typeof q === 'object' ? { tot: num(q.tot), r: num(q.r), st: clamp(n(q.st), 0, 3), rk: /^[SABC]$/.test(q.rk) ? q.rk : '', L: Array.isArray(q.L) ? q.L.filter(Array.isArray).slice(0, 6).map(v => [String(v[0]).slice(0, 24), num(v[1])]) : [] } : null;
 }
 function modeApply(x) {
@@ -418,7 +418,7 @@ function modeApply(x) {
   V.mons = Array.isArray(x.m) ? x.m.filter(Array.isArray).map(m => ({ id: m[0], t: clamp(m[1] | 0, 0, MON.length - 1), x: num(m[2]) / 100, y: num(m[3]) / 100, d: m[4] & 3, st: m[5] | 0, big: m[6] | 0, hp: m[7] | 0, mh: m[8] | 0, sm: m[9] | 0 })) : [];
   V.boss = Array.isArray(b) ? { x: 6, y: 5, hp: b[0] | 0, mh: Math.max(1, b[1] | 0), rg: clamp(b[2] | 0, 0, 2), st: b[3] | 0, t: num(b[4]) / 100, tx: b[5] | 0, ty: b[6] | 0, d: num(b[7]) / 100, hit: b[8] | 0 } : null;
   for (let i = 0; i < NS; i++) { V.slots[i].dn = Array.isArray(x.d) ? num(x.d[i]) / 100 : 0; V.slots[i].hot = V.pot && V.pot.h === i ? 1 : 0; }
-  if (Array.isArray(x.a)) advApply(x.a); else if (V.mode !== 3) { V.adv = null; V.door = null; V.wv = 0; }
+  if (Array.isArray(x.a)) advApply(x.a); else if (V.mode !== 3) { for (const s of V.slots) s.ent = 0; V.adv = null; V.door = null; V.wv = 0; }
 }
 function elSync(e) { const d = e - V.el; if (Game.mode !== 'client' || V.ph !== 'play' || Math.abs(d) > 0.25) V.el = e; else V.el += d * 0.08; }   // convidado: o relogio da rodada anda sozinho entre os pacotes (os perigos do mapa saem dele); o pacote so corrige o desvio
 function applySnap(g) {
@@ -435,7 +435,7 @@ function applySnap(g) {
   for (let i = 0; i < NS; i++) {
     const a = g.s && g.s[i], s = V.slots[i]; if (!Array.isArray(a)) { s.k = '-'; continue; }
     s.k = a[0] === 'h' || a[0] === 'b' ? a[0] : '-'; s.peer = a[1] || null; s.nm = cleanName(a[2]); s.ch = clamp(a[3] | 0, 0, NCH - 1); s.w = a[4] | 0; s.al = a[5] ? 1 : 0; s.x = a[6] / 100; s.y = a[7] / 100; s.d = a[8] & 3; s.m = a[9] ? 1 : 0;
-    s.maxB = a[10] | 0; s.range = a[11] | 0; s.spd = a[12] | 0; s.shield = a[13] | 0; s.kick = a[14] | 0; s.pierce = a[15] | 0; s.inv = a[16] | 0; s.cd = a[17] / 10; s.e = [a[18] | 0, a[19] | 0]; s.glove = a[21] | 0; s.stun = a[22] | 0; s.away = a[23] | 0; s.curse = a[24] | 0; s.punch = a[25] | 0; s.ice = a[26] | 0; s.rev = a[27] | 0; s.dash = a[20] | 0; s.tm = a.length > 28 ? a[28] & 1 : i & 1; s.pq = a[29] | 0; s.px = (a[30] | 0) / 100; s.py = (a[31] | 0) / 100; s.kl = a[32] | 0; s.sw = a[33] | 0; s.ink = a[34] | 0; s.rd = a[35] | 0; s.st = [a[36] | 0, a[37] | 0, a[38] | 0];
+    s.maxB = a[10] | 0; s.range = a[11] | 0; s.spd = a[12] | 0; s.shield = a[13] | 0; s.kick = a[14] | 0; s.pierce = a[15] | 0; s.inv = a[16] | 0; s.cd = a[17] / 10; s.e = [a[18] | 0, a[19] | 0]; s.glove = a[21] | 0; s.stun = a[22] | 0; s.away = a[23] | 0; s.curse = a[24] | 0; s.punch = a[25] | 0; s.ice = a[26] & 7; s.bnc = a[26] & 8 ? 1 : 0; s.rev = a[27] | 0; s.dash = a[20] | 0; s.tm = a.length > 28 ? a[28] & 1 : i & 1; s.pq = a[29] | 0; s.px = (a[30] | 0) / 100; s.py = (a[31] | 0) / 100; s.kl = a[32] | 0; s.sw = a[33] | 0; s.ink = a[34] | 0; s.rd = a[35] | 0; s.st = [a[36] | 0, a[37] | 0, a[38] | 0];
   }
     Net.wt = Array.isArray(g.wt) ? g.wt : []; Net.keyOk = [g.ep | 0, String(g.ph)];
   }
@@ -504,7 +504,7 @@ function netHostPoll() {
   for (const s of V.slots) {
     if (s.i === Game.li || s.k !== 'h') continue;
     const pp = peers.find(q => pidOf(q) === s.peer), pr = pp && pp.presence;
-    if (!pp || pp.stale || !pr) { s.away = 1; s.m = 0; s.dash = 0; continue; }   // jogador em segundo plano: o boneco espera parado, sem virar bot
+    if (!pp || pp.stale || !pr) { s.away = 1; s.m = 0; s.dash = 0; if (V.pz && V.pzBy === s.i) V.pz = false; continue; }   // jogador em segundo plano: o boneco espera parado, sem virar bot
     s.away = 0;
     if (pr.r !== V.epoch) { s._ack = -1; continue; }
     const q = Array.isArray(pr.q) ? pr.q : [];

@@ -18,7 +18,7 @@ const FAR = ['Detonador', 12, 10];
 
 // ---------- poderes ----------
 T('Detonador: remota é extra, detona no 2º toque, recarrega 4 s e explode sozinha em 7 s', () => {
-  arena([['Detonador', 0, 0], FAR]); ok(S.reqBomb(0, 0, 0), 'bomba normal'); step(0.1); P(0).x = 2; ok(abil(0), 'remota'); eq(V.bombs.map(b => b.type), [0, 1], 'bombas'); P(0).x = 6; P(0).y = 2; ok(abil(0), 'detona'); step(0.05); ok(P(0).cd > 3.8, 'recarga'); ok(!V.bombs.some(b => b.type === 1), 'explodiu');
+  arena([['Detonador', 0, 0], FAR]); ok(S.reqBomb(0, 0, 0), 'bomba normal'); step(0.1); P(0).x = 2; ok(abil(0), 'remota'); eq(V.bombs.map(b => b.type), [0, 1], 'bombas'); P(0).x = 6; P(0).y = 2; ok(!abil(0), 'toque duplo não detona'); step(0.7); ok(abil(0), 'detona'); step(0.05); ok(P(0).cd > 3.8, 'recarga'); ok(!V.bombs.some(b => b.type === 1), 'explodiu');
   step(4.1); ok(abil(0), '2ª remota'); P(0).x = 0; P(0).y = 10; step(6.9); eq(V.bombs.length, 1, 'ainda lá'); step(0.2); eq(V.bombs.length, 0, 'explodiu sozinha');
 });
 T('Cometa: cai a 3 casas, dá a volta na borda e passa por cima de bloco', () => {

@@ -1974,7 +1974,7 @@ function abStageSync(dt, t) {
     const e = Math.min(1, a / 0.42), sq = e < 1 ? 1 + Math.sin(e * 9.5) * 0.24 * (1 - e) : 1, hop = AB.end && q[6] ? Math.abs(Math.sin(t * 5.2)) * 0.2 : 0;
     c.g.position.set(q[1], q[2] + (e < 1 ? Math.sin(e * Math.PI) * 0.45 : 0) + hop, q[3]); c.g.scale.set(Math.min(1, e * 2.2) / Math.sqrt(sq), Math.min(1, e * 2.2) * sq, Math.min(1, e * 2.2) / Math.sqrt(sq));
     c.g.rotation.y = q[4] + (i ? 0 : AB.ry) + (AB.still ? 0.15 : Math.sin(t * (AB.end && q[6] ? 2.4 : 0.55) + i) * (AB.end && q[6] ? 0.5 : 0.24));
-    _st.moving = false; _st.dash = 0; _st.win = AB.end && !!q[6]; _st.stun = 0; animChar(c, _st, AB.still ? 0 : dt, t);
+    _st.xx = 0; _st.burn = 0; _st.moving = false; _st.dash = 0; _st.win = AB.end && !!q[6]; _st.stun = 0; animChar(c, _st, AB.still ? 0 : dt, t);
     qN(q[1], q[2] + 0.02, q[3], 1.1 - hop, 0, 0, 0, 0.6, 0, 0, 0);
   }
   if (Vit.run) { const c = G.chars[0]; if (G.chars[5]) G.chars[5].g.visible = false; if (c && c.g.visible) { if (Vit.ph === 0) c.g.rotation.y += AB.ry + Math.sin(t * 0.55) * 0.2; const k = _c1.set(CHARS[Game.ch].ac); qA(c.g.position.x, 0.03, c.g.position.z, 2.4, k.r, k.g, k.b, 0.5, 0, 1, 0); qA(c.g.position.x, 0.025, c.g.position.z, 4.6, k.r, k.g, k.b, 0.3, 0, 0, 0); } }
@@ -2008,7 +2008,7 @@ function ttlDraw(dt, d) {
   AB.tl = AB.still ? 1 : Math.min(1, (AB.tl || 0) + dt * (hs ? 4 : 2.4)); const u = 1 - Math.pow(1 - AB.tl, 3), r = el.getBoundingClientRect(), h = av ? Math.min(r.height * 0.72, r.width * 0.56 / m.asp) : Math.min(r.height, r.width / m.asp), D = d + (av ? 1.5 : hs ? 1.5 + Vit.z * 1.2 : 1.35), up = 2 * Math.tan(cam.fov * Math.PI / 360) * D / G.h;
   cam.updateMatrixWorld(); _v.set((r.left + r.width * (av ? 0.27 : 0.5)) / G.w * 2 - 1, 1 - (r.top + r.height / 2) / G.h * 2, 0.5).unproject(cam).sub(cam.position); const fw = cam.getWorldDirection(m.fw || (m.fw = new THREE.Vector3())); _v.multiplyScalar(D / _v.dot(fw)); m.position.copy(cam.position).add(_v); m.quaternion.copy(cam.quaternion); const k = h * up * (1 + (av ? 1.6 : 0.18) * (1 - u)); m.scale.set(k * m.asp, k, 1); m.material.opacity = u; m.visible = true;
   if (!AB.veu) { const c = cv(4, 256), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(11,12,16,.86)'); g.addColorStop(0.2, 'rgba(11,12,16,.6)'); g.addColorStop(0.42, 'rgba(11,12,16,.12)'); g.addColorStop(0.55, 'rgba(11,12,16,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); AB.veu = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ctex(c), transparent: true, toneMapped: false, fog: false, depthWrite: false })); AB.veu.material.map.wrapS = AB.veu.material.map.wrapT = THREE.ClampToEdgeWrapping; AB.veu.renderOrder = -3; m.add(AB.veu); }
-  { const D2 = 1.04, W2 = G.w * up * D2 * 1.12, H2 = G.h * up * D2 * 1.06, cx = (G.w / 2 - r.left - r.width / 2) * up * D2, cy = -(G.h / 2 - r.top - r.height / 2) * up * D2; AB.veu.scale.set(W2 / m.scale.x, H2 / m.scale.y, 1); AB.veu.position.set(cx / m.scale.x, cy / m.scale.y, -D * (D2 - 1)); }   // escurece só o fundo, atrás das letras
+  { const D2 = 1.04, W2 = G.w * up * D2 * 1.12, H2 = G.h * up * D2 * 1.06, cx = (G.w / 2 - r.left - r.width * (av ? 0.27 : 0.5)) * up * D2, cy = -(G.h / 2 - r.top - r.height / 2) * up * D2; AB.veu.scale.set(W2 / m.scale.x, H2 / m.scale.y, 1); AB.veu.position.set(cx / m.scale.x, cy / m.scale.y, -D * (D2 - 1)); }   // escurece só o fundo, atrás das letras
 }
 function abStageCam(dt) {
   if (AB.ttl && AB.id !== 'ab-hero' && AB.id !== 'hs-pic' && AB.id !== 'ab-adv') AB.ttl.visible = false;
@@ -2465,6 +2465,7 @@ function syncPlayers(dt, fdt, t) {
     const p = rpos(i); let ring = false, tag = false, gy = 0;
     if (s.al && !c.alive) { c.alive = true; c.dead = 0; c.g.visible = true; c.x = p.x; c.y = p.y; c.rig.rotation.set(0, 0, 0); c.rig.scale.setScalar(c.sc); c.rig.position.y = 0; if (c.mixer) { c.mixer.stopAllAction(); c.cur = null; c.one = 0; setAnim(c, 'Idle', 0); heroSoot(c, 0); c.px = c.pr = null; c.g.scale.setScalar(1); } }
     if (!s.al && c.alive && V.ph !== 'play' && V.ph !== 'rend') { c.alive = false; c.dead = 0; c.fl = null; c.g.visible = false; c.shield.visible = false; }   // voltou para a sala: ninguem morreu
+    if (!s.al && s.ent && c.alive) { c.alive = false; c.dead = 0; c.fl = null; c.g.visible = false; c.shield.visible = false; const X = wx(c.x), Z = wz(c.y); fxRing(X, Z, 2.4, 5, 1, 0.8, 0.3); fxLight(X, Z, 0xffc84a, 90); fxSnd('door', c.x, c.y, 1); for (let k = fxN(22); k > 0; k--) pSpawn(0, X + rnd(0.3), 0.2 + Math.random(), Z + rnd(0.3), rnd(1.4), 1.6 + Math.random() * 2, rnd(1.4), 0.7, 0.12, 0.02, CP.stun); }   // entrou na porta: some no clarão
     if (!s.al && c.alive) { c.alive = false; c.dead = 2.6; c.shield.visible = false; c.rig.visible = true; const X = wx(c.x), Z = wz(c.y); c.dead = V.mode >= 2 ? 1.1 : 3.15; c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: (Math.random() * 4) | 0, hop: 0 }; Au.noScr = Fala.grito(i); fxSnd('sizzle', c.x, c.y); Au.noScr = false; for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
     if (c.alive) {
       const dx = p.x - c.x, dy = p.y - c.y;
@@ -2482,7 +2483,7 @@ function syncPlayers(dt, fdt, t) {
       if (dash && fxRate(fdt, 42)) pSpawn(0, wx(c.x) + rnd(0.15), 0.25, wz(c.y) + rnd(0.15), 0, 0.4, 0, 0.3, 0.16, 0.02, CP.dash);
       if (c.hadShield && !s.shield) { if (s.inv) { fxSnd('clang', c.x, c.y); fxShieldBreak(c); c.shB = 4; actOnce(c, 'Block', 0.45); } else fxSnd('shdown', c.x, c.y, 0.7); } if (!c.hadShield && s.shield) { c.shT = t; if (t - G.arenaT > 0.5 && !G.replay) { fxSnd('shield', c.x, c.y, 0.9); fxShieldUp(c); } } c.hadShield = !!s.shield; c.shield.visible = !!s.shield && !(s.tsh && s._shT - Sim.time < 0.7 && Math.sin(t * 30) > 0.3); if (s.shield) { const u = Math.min(1, (t - (c.shT || 0)) * 4.5); c.shield.scale.setScalar((c.mixer ? 0.72 : 0.62) * (1 + (1 - u) * 0.5 * Math.cos(u * 8)) + Math.sin(t * 5) * 0.02); qA(wx(c.x), 0.05, wz(c.y), 1.5, 0.35, 0.8, 1, 0.5, t, 1, 0); }
       heroFx(c, s, i, me, p, t, fdt);
-      c.rig.visible = !(s.inv && !dash && Math.sin(t * 40) > 0.2); ring = true; tag = !win;
+      c.rig.visible = true; if (s.inv && !dash && V.ph === 'play' && !((s.star || 0) > Sim.time) && !(s.stL > 0)) { const a = 0.55 + 0.45 * Math.sin(t * 9), X = wx(c.x), Z = wz(c.y); qA(X, 0.62, Z, 1.9, 0.55, 0.85, 1, 0.42 * a, 0, 0, 1); qA(X, 0.05, Z, 1.5 + 0.12 * Math.sin(t * 9), 0.55, 0.85, 1, 0.85, 0, 1, 0); } ring = true; tag = !win;
     } else if (s.rev && c.dead <= 0.05) {
       heroSoot(c, 0);
       c.g.visible = c.rig.visible = true; c.rig.rotation.set(0, 0, 0); c.rig.position.y = 0; c.rig.scale.setScalar(c.sc * 0.85); tag = true; gy = 0.62;

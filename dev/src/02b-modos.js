@@ -26,7 +26,7 @@ const ADV = [
   { m: 7, ph: [{ l: [6, 6, 1, 0, 10], w: [6, 8] }, { l: [6, 6, 2, 3, 10], w: [6, 4, 8] }, { l: [6, 6, 6, 4, 3, 5], w: [10, 8, 6] }, { robo: 1, l: [] }], it: 14 },
 ];
 const NW = ADV.length, NP = 4;
-const advHd = () => V.mode === 3 && Sim.adv ? Sim.adv.h | 0 : 0, advN = () => V.mode === 3 && Sim.adv ? Math.max(1, Sim.adv.n | 0) : 1, advSp = () => V.mode === 3 && Sim.adv ? 1.12 + Sim.adv.w * 0.055 + advHd() * 0.2 + (advN() - 1) * 0.045 : 1, advWit = () => V.mode === 3 && Sim.adv ? Math.min(0.9, 0.2 + Sim.adv.w * 0.09 + advHd() * 0.35 + (advN() - 1) * 0.06) : 0;   // dificuldade: passo dos bichos e quantos deles são espertos
+const advHd = () => V.mode === 3 && Sim.adv ? Sim.adv.h | 0 : 0, advN = () => V.mode === 3 && Sim.adv ? Math.max(1, Sim.adv.n | 0) : 1, advSp = () => V.mode === 3 && Sim.adv ? 1.12 + Sim.adv.w * 0.055 + advHd() * 0.2 + (advN() - 1) * 0.06 : 1, advWit = () => V.mode === 3 && Sim.adv ? Math.min(0.9, 0.2 + Sim.adv.w * 0.09 + advHd() * 0.35 + (advN() - 1) * 0.09) : 0;   // dificuldade: passo dos bichos e quantos deles são espertos
 const advTime = (w, p) => p === 3 ? 270 : w === 0 && p === 0 ? 250 : 225;
 const advPar = (w, p) => ADV[w].ph[p].robo ? 170 : p === 3 ? 135 : 105 + w * 7;
 function mkMon(t, x, y, big) { return { id: Sim.nextId++, t, x, y, d: (Math.random() * 4) | 0, hp: big ? BIG_HP[t] : 1, mh: big ? BIG_HP[t] : 1, big: big ? 1 : 0, st: 0, tm: 0, gx: x, gy: y, inv: Sim.time + 0.4, eat: 0 }; }
@@ -136,10 +136,10 @@ function monDrop(m) {
 function monRise(t, x, y, sp) { const m = mkMon(t, x, y, 0); m.st = 7; m.tm = 1.05; if (sp) m.sp = 1; V.mons.push(m); return m; }
 function waveTick() {
   const W = Sim.wv, H = V.slots.filter(s => s.al), n0 = advN(); V.wv = W ? W.length : 0; if (!W || !W.length || V.ph !== 'play' || Sim.time < (Sim.wvT || 0)) return;
-  if (V.mons.filter(m => !m.big).length > 1 + n0) return;
+  if (V.mons.filter(m => !m.big).length > 1 + Math.round(n0 * 1.4)) return;
   const C = []; for (let c = 0; c < N; c++) { const x = c % GW, y = (c / GW) | 0; if (V.grid[c] !== EMPTY || Sim.flameGrid[c] || bombAtCell(x, y) || (V.door && V.door.on && V.door.c === c) || (!V.nl && isLane(y)) || H.some(h => Math.abs(x - h.x) + Math.abs(y - h.y) < (n0 > 2 ? 4 : 5))) continue; let o = 0; for (let d = 0; d < 4; d++) if (monFree({ t: 0 }, x + DX[d], y + DY[d])) o++; if (o) C.push([x, y]); }
   if (!C.length) { Sim.wvT = Sim.time + 1; return; }
-  for (let n = 0; n < 2 + n0 && W.length && C.length; n++) { const q = C.splice((Math.random() * C.length) | 0, 1)[0]; monRise(W.shift(), q[0], q[1]); }
+  for (let n = 0; n < 2 + Math.round(n0 * 1.4) && W.length && C.length; n++) { const q = C.splice((Math.random() * C.length) | 0, 1)[0]; monRise(W.shift(), q[0], q[1]); }
   Sim.wvT = Sim.time + 4; V.wv = W.length;
 }
 // fogo na porta acorda mais bichos: até três vezes por fase
@@ -155,8 +155,8 @@ function scTick() {
 // conta final: o que fez na arena + tempo que sobrou + não ter caído. A nota compara com o que a fase vale
 function advScore() {
   const S = Sim.sc || scNew(), A = Sim.adv, F = ADV[A.w].ph[A.p], win = V.res === 1, par = advPar(A.w, A.p), tb = win ? Math.max(0, Math.round((par * 1.5 - V.el) * 12 / 10) * 10) : 0, nd = win && !A.died ? 1000 : 0, rb = win && F.robo ? 3000 : 0;
-  const base = (A.tl || []).reduce((a, t) => a + MON[t].pt * (t === 5 ? 1.5 : 1), 0) + (F.b != null ? MON[F.b].pt * 8 : 0) + (F.robo ? 250 * V.boss.mh + 3000 : 0), full = base * (F.robo ? 1 : 1.75) * (1 + (advN() - 1) * 0.25) + 900 + 1000 + par * 0.45 * 12;
-  const tot = Math.round((S.p + tb + nd + rb) / 10) * 10, r = tot / full, rk = !win ? '' : r >= 1.15 && (!A.died || (advN() > 1 && r >= 1.5)) ? "S" : r >= 0.92 ? "A" : r >= 0.72 ? 'B' : 'C';
+  const base = (A.tl || []).reduce((a, t) => a + MON[t].pt * (t === 5 ? 1.5 : 1), 0) + (F.b != null ? MON[F.b].pt * 8 : 0) + (F.robo ? 250 * V.boss.mh + 3000 : 0), full = base * (F.robo ? 1 : 1.75) * (F.robo ? 1 : 1 + (advN() - 1) * 0.25) + 900 + 1000 + par * 0.45 * 12;
+  const tot = Math.round((S.p + tb + nd + rb) / 10) * 10, r = tot / full, rk = !win ? '' : r >= 1.15 && (!A.died || (advN() > 1 && r >= 1.5)) ? "S" : r >= 0.92 ? "A" : r >= 0.72 || !A.died ? 'B' : 'C';
   return { tot, rk, r, st: !win ? 0 : rk === 'S' || rk === 'A' ? 3 : rk === 'B' ? 2 : 1, full, L: [['Bichos', S.kb + rb], ['Combo x' + Math.min(8, S.mx), S.cb], ['Caixas e itens', S.bx + S.it], ['Tempo', tb], ['Sem cair', nd]].filter(q => q[1] > 0) };
 }
 
@@ -181,7 +181,7 @@ function advFill(F) {
     for (const [dx, dy] of big ? [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]] : [[1, 0], [-1, 0]]) if (inb(x + dx, y + dy) && g[idx(x + dx, y + dy)] === BLOCK && far(idx(x + dx, y + dy)) > 3) g[idx(x + dx, y + dy)] = EMPTY;   // sempre tem para onde andar
     V.mons.push(mkMon(t, x, y, big));
   };
-  const hd = advHd(), all = F.l.concat(F.w || []), any = () => all[(Math.random() * all.length) | 0], L = F.l.slice(), W = (F.w || []).slice(); if (all.length) { for (let k = 0; k < (hd ? 2 : A.w > 1 ? 1 : 0) + Math.min(4, n0 - 1); k++) L.push(any()); for (let k = 0; k < (hd ? 4 : A.w > 0 ? 1 : 0) + (n0 - 1) * 3; k++) W.push(any()); }
+  const hd = advHd(), all = F.l.concat(F.w || []), any = () => all[(Math.random() * all.length) | 0], L = F.l.slice(), W = (F.w || []).slice(); if (all.length) { for (let k = 0; k < (hd ? 2 : A.w > 1 ? 1 : 0) + Math.min(4, n0 - 1); k++) L.push(any()); for (let k = 0; k < (hd ? 4 : A.w > 0 ? 1 : 0) + (n0 - 1) * 4; k++) W.push(any()); }
   if (F.b != null) put(F.b, 1); for (const t of L) put(t, 0); for (const m of V.mons) if (m.big) m.hp = m.mh = m.hp + (m.t === 2 ? 0 : 1) + hd + Math.round((n0 - 1) * 1.5); Sim.wv = W; A.tl = L.concat(W); Sim.wvT = 0; V.wv = Sim.wv.length;
   Sim.loot = new Map(); if (F.robo) return;
   let B = []; const upd = () => { B = []; for (let c = 0; c < N; c++) if (g[c] === BLOCK) B.push(c); }; upd();
@@ -195,17 +195,17 @@ function advLoot(c) { if (V.door && V.door.c === c) return -1; if (Sim.loot && S
 const PW0 = { maxB: 1, range: 2, spd: 0, kick: 0, pierce: 0, glove: 0, punch: 0 };
 function pwOf(s) { const q = {}; for (const k in PW0) q[k] = s[k] | 0; return q; }
 function advSetup(w, p, pw, lv, h, pws) {   // aventura: o jogador é sempre a vaga 1
-  Sim.adv = { w, p, h: h ? 1 : 0, nl: p === 0 || p === 3 ? 1 : 0, pw: Object.assign({}, PW0, pw || {}), lv: 0, n: V.slots.filter(s => s.k !== '-').length, pws: pws || null, died: 0 }; { const A = Sim.adv; A.lv = clamp(lv | 0 || 3, 1, h ? 2 : 3) + ((A.n - 1) >> 1); V.adv = { w, p, h: A.h, n: A.n, lv: A.lv }; V.ar = null; }
+  Sim.adv = { w, p, h: h ? 1 : 0, nl: p === 0 || p === 3 ? 1 : 0, pw: Object.assign({}, PW0, pw || {}), lv: 0, n: V.slots.filter(s => s.k !== '-').length, pws: pws || null, died: 0 }; { const A = Sim.adv; A.lv = clamp(lv | 0 || 3, 1, h ? 2 : 3); V.adv = { w, p, h: A.h, n: A.n, lv: A.lv }; V.ar = null; }
   simSetupMatch(ADV[w].m, 0, 600, 1, false, false, false, 3, 0); V.advW = w; V.advP = p;
 }
 function mkBoss(n) { Sim.lvl = V.mode === 3 ? 1 + advHd() : n ? (V.soft ? 0 : V.diff ? 2 : 1) : 1; const h = Math.round((n ? 6 + 3 * n : 8) * [0.7, 1, 1.3][Sim.lvl]); Sim.drops = []; Sim.bq = []; return { x: 6, y: 5, hp: h, mh: h, rg: 0, st: 0, t: -3.5, tx: 6, ty: 5, hit: 0 }; }
 function modeStart() {
-  const on = V.slots.filter(s => s.k !== '-'); Sim.over = 0; Sim.respT = 0; Sim.sc = V.mode === 3 ? scNew() : null; V.pops = []; V.sc = 0; V.cb = 0; if (V.mode !== 3) { Sim.wv = null; V.wv = 0; } for (const s of V.slots) { s.star = 0; s._rt = 0; }
+  const on = V.slots.filter(s => s.k !== '-'); Sim.over = 0; Sim.respT = 0; Sim.sc = V.mode === 3 ? scNew() : null; V.pops = []; V.sc = 0; V.cb = 0; if (V.mode !== 3) { Sim.wv = null; V.wv = 0; } for (const s of V.slots) { s.star = 0; s._rt = 0; s._dw = 0; s.ent = 0; s.lv = V.mode === 3 ? Sim.adv.lv : 0; }
   if (V.mode === 1) { V.t = 999; V.pot = { h: -1, t: POT_T, n: 2, from: -1, imm: 0, lock: 0, last: -1 }; for (const s of on) s.spd = 2; }
   if (V.mode === 2) { V.t = 360; V.boss = mkBoss(on.length); V.lv = on.length === 1 ? 3 : 0; for (const s of on) { s.maxB = 2; s.range = 3; s.spd = 1; } }
   if (V.mode === 3) { const A = Sim.adv; V.t = advTime(A.w, A.p) * (A.h ? 0.9 : 1); V.lv = A.lv; for (const s of on) { Object.assign(s, A.pws && A.pws[s.i] || A.pw); if (A.n > 1) s._invT = Sim.time + 5; } if (ADV[A.w].ph[A.p].robo) { V.boss = mkBoss(A.n > 1 ? A.n : 0); for (const s of on) { s.maxB = Math.max(2, s.maxB); s.range = Math.max(3, s.range); } } }
 }
-function modeTick(dt) { if (V.mode === 1) potTick(dt); else { if (V.boss) bossTick(dt); monTick(dt); reviveTick(dt); if (V.mode === 3) { waveTick(); scTick(); } } }
+function modeTick(dt) { if (V.mode === 1) potTick(dt); else { if (V.boss) bossTick(dt); monTick(dt); reviveTick(dt); if (V.mode === 3) { for (const s of V.slots) if (s.away && s.k !== '-') s._invT = Math.max(s._invT, Sim.time + 0.5); waveTick(); scTick(); } } }
 
 // ---------- batata quente ----------
 function potTick(dt) {
@@ -293,23 +293,30 @@ function reviveTick(dt) {
   if (!Sim.respT) { Sim.respT = Sim.time + 1.9; V.lv--; Sim.adv.died = 1; if (V.mode === 3) { const L = ['kick', 'pierce', 'glove', 'punch'].filter(k => s[k]); s.maxB = Math.max(V.boss ? 2 : 1, s.maxB - 1); s.range = Math.max(V.boss ? 3 : 2, s.range - 1); s.spd = Math.max(0, s.spd - 1); if (L.length) s[L[(Math.random() * L.length) | 0]] = 0; } }   // perde parte dos poderes, nunca todos
   if (V.lv > 0 && Sim.time >= Sim.respT) {
     let best = [0, 0], bv = -1; for (const q of [[0, 0], [12, 0], [0, 10], [12, 10]]) { if (V.grid[idx(q[0], q[1])] !== EMPTY || Sim.flameGrid[idx(q[0], q[1])]) continue; let v = 99; for (const m of V.mons) v = Math.min(v, Math.abs(m.x - q[0]) + Math.abs(m.y - q[1])); if (q[0] + q[1] === 0) v += 1.5; let o = 0; for (let d = 0; d < 4; d++) if (!solidCell(q[0] + DX[d], q[1] + DY[d])) o++; if (!o) v -= 20; if (v > bv) { bv = v; best = q; } }
-    standUp(s, best[0], best[1], 3); Sim.respT = 0; if (V.mode === 3 && V.t < 45) V.t = 45;
+    openPocket(best[0], best[1]); standUp(s, best[0], best[1], 3); Sim.respT = 0; if (V.mode === 3 && V.t < 45) V.t = 45;
   }
 }
-// missão em equipe: as vidas são de todos. Quem cai gasta uma e volta; sem vidas, um amigo levanta encostando por 3 segundos
+// missão em equipe: cada um tem as suas vidas. Quem cai gasta uma e volta; sem vidas, assiste até a próxima fase
+function openPocket(x, y) { for (let d = 0; d < 4; d++) for (let k = 1; k <= 2; k++) { const a = x + DX[d] * k, b = y + DY[d] * k; if (!inb(a, b)) break; const c = idx(a, b); if (V.grid[c] === PILLAR || V.grid[c] === SOLID) break; if (V.grid[c] === BLOCK && !(V.door && V.door.c === c)) { if (Sim.loot && Sim.loot.has(c)) break; V.grid[c] = EMPTY; } } }   // volta sempre com espaço para fugir da própria bomba
 function losePw(s) { const L = ['kick', 'pierce', 'glove', 'punch'].filter(k => s[k]); s.maxB = Math.max(V.boss ? 2 : 1, s.maxB - 1); s.range = Math.max(V.boss ? 3 : 2, s.range - 1); s.spd = Math.max(0, s.spd - 1); if (L.length) s[L[(Math.random() * L.length) | 0]] = 0; }
-function reviveTeam(dt) {
+function reviveTeam() {
   for (const s of V.slots) {
-    if (s.k === '-') continue; if (s.al) { s.dn = 0; s._rt = 0; s._dw = 0; continue; }
-    if (!s._dw) { s._dw = 1; Sim.adv.died = 1; losePw(s); if (V.lv > 0) { V.lv--; if (V.lv > 0) s._rt = Sim.time + 2.2; } }
-    if (s._rt) {
-      if (Sim.time < s._rt) continue; let best = null, bv = -99; for (const q of SPAWNS) { if (V.grid[idx(q[0], q[1])] !== EMPTY || Sim.flameGrid[idx(q[0], q[1])] || bombAtCell(q[0], q[1])) continue; let v = 9; for (const m of V.mons) v = Math.min(v, Math.abs(m.x - q[0]) + Math.abs(m.y - q[1])); let o = 0; for (let d = 0; d < 4; d++) if (!solidCell(q[0] + DX[d], q[1] + DY[d])) o++; if (!o) v -= 20; if (v > bv) { bv = v; best = q; } }
-      if (best) { standUp(s, best[0], best[1], 3); s._rt = 0; } continue;
-    }
-    const x = clamp(Math.round(s.x), 0, GW - 1), y = clamp(Math.round(s.y), 0, GH - 1); let h = null; for (const o of V.slots) if (o.al && Math.abs(o.x - s.x) + Math.abs(o.y - s.y) < 1.25) h = o;
-    if (!(s.dn > 0)) s.dn = 0.01; s.dn = h ? s.dn + dt / REVIVE_T : Math.max(0.01, s.dn - dt / 9);
-    if (s.dn >= 1) { h.md.rev++; let q = [x, y]; if (V.grid[idx(x, y)] !== EMPTY || bombAtCell(x, y)) q = [clamp(Math.round(h.x), 0, GW - 1), clamp(Math.round(h.y), 0, GH - 1)]; standUp(s, q[0], q[1], 2.5); }
+    if (s.k === '-' || s.ent) continue; if (s.al) { s._rt = 0; s._dw = 0; continue; }
+    if (!s._dw) { s._dw = 1; Sim.adv.died = 1; losePw(s); s.lv = Math.max(0, s.lv - 1); if (s.lv > 0) s._rt = Sim.time + 2.2; }
+    if (!s._rt || Sim.time < s._rt) continue;
+    let best = null, bv = -99; for (const q of SPAWNS) { if (V.grid[idx(q[0], q[1])] !== EMPTY || Sim.flameGrid[idx(q[0], q[1])] || bombAtCell(q[0], q[1])) continue; let v = 9; for (const m of V.mons) v = Math.min(v, Math.abs(m.x - q[0]) + Math.abs(m.y - q[1])); let o = 0; for (let d = 0; d < 4; d++) if (!solidCell(q[0] + DX[d], q[1] + DY[d])) o++; if (!o) v -= 20; if (v > bv) { bv = v; best = q; } }
+    if (best) { openPocket(best[0], best[1]); standUp(s, best[0], best[1], 3); s._rt = 0; if (V.t < 45) V.t = 45; }
   }
+  const me = myIdx(); V.lv = me >= 0 ? V.slots[me].lv : Math.max(...V.slots.map(s => s.lv | 0));
+}
+// em equipe a fase só termina quando todos os que ainda estão no jogo entram na porta
+function teamEnd(dt, on) {
+  const D = V.door, here = on.filter(s => !s.away), act = here.length ? here : on;
+  if (D && D.on && D.open) for (const s of on) if (s.al && Math.abs(s.x - D.x) + Math.abs(s.y - D.y) < 0.4) { s.ent = 1; s.al = 0; s.m = 0; s.star = 0; D.by = s.i; }
+  if (V.t <= 0) { for (const s of on) if (s.al) { s.shield = 0; s._invT = 0; killSlot(s, -1); } V.t = 90; Sim.lastMon = 99; }
+  const left = act.filter(s => !s.ent && (s.al || s.lv > (s._dw ? 0 : 1))), inn = on.some(s => s.ent);
+  if (inn && !left.length) return coopEnd(1);
+  if (!inn && !left.length) { Sim.endT += dt; if (Sim.endT > 1.2) coopEnd(2); } else Sim.endT = 0;
 }
 function modeEnd(dt) {
   const on = V.slots.filter(s => s.k !== '-'), al = on.filter(s => s.al);
@@ -318,9 +325,10 @@ function modeEnd(dt) {
   if (V.door) {
     const D = V.door; doorFire(); if (!V.mons.length && !(Sim.wv && Sim.wv.length) && !D.open) { D.open = 1; D.at = Sim.time; }
     if (D.open && !D.on && Sim.time - D.at > 9) D.hint = 1;   // não achou a porta: a caixa certa começa a brilhar
-    if (D.on && D.open) { const h = al.find(s => Math.abs(s.x - D.x) + Math.abs(s.y - D.y) < 0.35); if (h) { D.by = h.i; return coopEnd(1); } }
+    if (D.on && D.open && advN() < 2) { const h = al.find(s => Math.abs(s.x - D.x) + Math.abs(s.y - D.y) < 0.35); if (h) { D.by = h.i; return coopEnd(1); } }
   }
-  if (V.t <= 0) { if (V.mode === 2) return coopEnd(2); if (advN() > 1) { V.lv--; if (V.lv <= 0) return coopEnd(2); Sim.adv.died = 1; V.t = 90; return; } if (al.length) { al[0].shield = 0; al[0]._invT = 0; killSlot(al[0], -1); V.t = advTime(Sim.adv.w, Sim.adv.p); Sim.lastMon = 99; } }
+  if (V.mode === 3 && advN() > 1) return teamEnd(dt, on);
+  if (V.t <= 0) { if (V.mode === 2) return coopEnd(2); if (al.length) { al[0].shield = 0; al[0]._invT = 0; killSlot(al[0], -1); V.t = advTime(Sim.adv.w, Sim.adv.p); Sim.lastMon = 99; } }
   if (V.mode === 2 && !V.lv && on.length > 1 ? !al.length : !al.length && V.lv <= 0) { Sim.endT += dt; if (Sim.endT > 1.2) coopEnd(2); } else Sim.endT = 0;
 }
 function coopEnd(res) { if (Sim.over) return; Sim.over = 1; V.res = res; V.win = -1; V.mwin = -2; V.ph = 'rend'; Sim.phT = V.mode === 3 ? (res === 1 ? 0.95 : 1.9) : res === 1 ? 4.5 : 3.5; V.flames = V.flames.filter(f => f.ice !== 3); if (V.mode === 3) { V.ar = advScore(); Sim.adv.nx = V.slots.map(s => s.k === '-' ? null : pwOf(s)); } if (V.mode === 2) V.med = medals(); }

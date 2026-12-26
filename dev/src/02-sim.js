@@ -136,7 +136,7 @@ function henStart(cx, cy, dir, me) {   // casa de onde ela sai: a da frente ou a
 }
 function henMove(b, dt) {   // galinha: anda casa a casa pelo caminho mais curto ate o adversario mais proximo
   const bx = Math.round(b.x), by = Math.round(b.y);
-  for (const o of foesOf(b.o)) if (Math.abs(o.x - b.x) < 0.7 && Math.abs(o.y - b.y) < 0.7) { b.fuse = Math.min(b.fuse, 0.1); return; }
+  b.ag = (b.ag || 0) + dt; if (b.ag > 0.8) for (const o of foesOf(b.o)) if (Math.abs(o.x - b.x) < 0.7 && Math.abs(o.y - b.y) < 0.7) { b.fuse = Math.min(b.fuse, 0.1); return; }
   if (b.hx == null || (b.x === b.hx && b.y === b.hy)) {   // chegou na casa: decide o proximo passo (antes usava uma folga de 0,05 e, a 60 quadros por segundo, ela nunca saia do lugar)
     b.x = bx; b.y = by; const Q = [idx(bx, by)], P = new Int16Array(N).fill(-1); P[Q[0]] = Q[0]; let goal = -1;
     for (let h = 0; h < Q.length && goal < 0; h++) { const c = Q[h], x = c % GW, y = (c / GW) | 0; for (let d = 0; d < 4; d++) { const nx = x + DX[d], ny = y + DY[d]; if (!inb(nx, ny)) continue; const n = idx(nx, ny); if (P[n] >= 0 || V.grid[n] !== EMPTY || bombAtCell(nx, ny, b)) continue; P[n] = c; if (foeAt(nx, ny, b.o)) { goal = n; break; } Q.push(n); } }
@@ -214,6 +214,7 @@ function fireBurst(q) {
   for (const c of cells) { V.flames.push({ id: Sim.nextId++, x: c[0], y: c[1], cells: [c], ttl: 0.5, o: q.o, bt: 8 }); Sim.flameGrid[idx(c[0], c[1])] = 2; Sim.flameOwn[idx(c[0], c[1])] = q.o; } Sim.by = -1; if (V.boss) bossBlast(cells, q.o);
 }
 function tickBeams() { for (let j = Sim.beams.length - 1; j >= 0; j--) { const q = Sim.beams[j]; if (Sim.time < q.t) continue; Sim.beams.splice(j, 1); const s = V.slots[q.o]; if (!s || !s.al) continue; if (q.fire) { fireBurst(q); continue; } Sim.by = q.o; const cells = beamCells(q.cx, q.cy, q.dir, true); Sim.by = -1; if (!cells.length) continue; if (V.boss) bossBlast(cells, q.o); V.flames.push({ id: Sim.nextId++, x: cells[0][0], y: cells[0][1], cells, ttl: 0.4, ice: 2, o: q.o }); for (const c of cells) { Sim.flameGrid[idx(c[0], c[1])] = 1; Sim.flameOwn[idx(c[0], c[1])] = q.o; } } }
+function runway(cx, cy, d) { for (let k = 1; k <= 2; k++) { const x = cx + DX[d] * k, y = cy + DY[d] * k; if (solidCell(x, y) || bombAtCell(x, y)) return false; if (k < 2 && playerAtCell(x, y)) return false; } return true; }   // bomba que corre reto precisa de 2 casas livres: menos que isso ela estoura em cima do dono
 function reqAbility(i, type, cx, cy, dir) {
   const s = V.slots[i]; if (V.ph !== 'play' || !s || !s.al || s.stun || V.mode === 1) return false;
   cx |= 0; cy |= 0; dir = dir & 3; if (!inb(cx, cy) || Math.abs(cx - s.x) > 1.6 || Math.abs(cy - s.y) > 1.6) return false;
@@ -221,7 +222,7 @@ function reqAbility(i, type, cx, cy, dir) {
   if (type === 'p') { if (!(s.kick || ch === 3)) return false; return kickBomb(bombAtCell(cx + DX[dir], cy + DY[dir]), dir); }
   if (ch === 0) {
     const rb = V.bombs.find(b => b.o === i && b.type === 1);
-    if (rb) { if (rb.fly) return false; rb.fuse = 0; s._cdT = Sim.time + CHARS[0].cd; return true; }
+    if (rb) { if (rb.fly || rb.fuse > 6.4) return false; rb.fuse = 0; s._cdT = Sim.time + CHARS[0].cd; return true; }
     if (Sim.time < s._cdT || V.grid[idx(cx, cy)] !== EMPTY || bombAtCell(cx, cy)) return false;
     mkBomb(i, cx, cy, 1, 7); return true;
   }
@@ -275,7 +276,7 @@ function reqAbility(i, type, cx, cy, dir) {
     s._cdT = Sim.time + cd; return true;
   }
   if (ch === 18) {   // ricochete: bomba disparada em linha reta que quica 2 vezes nas paredes
-    const ax = cx + DX[dir], ay = cy + DY[dir]; if (solidCell(ax, ay) || bombAtCell(ax, ay) || playerAtCell(ax, ay) || V.bombs.some(b => b.o === i && b.rc != null)) return false;
+    const ax = cx + DX[dir], ay = cy + DY[dir]; if (!runway(cx, cy, dir) || V.bombs.some(b => b.o === i && b.rc != null)) return false;
     const b = mkBomb(i, ax, ay, 6, 4.5); b.range = Math.max(2, Math.min(4, s.range)); b.sl = dir; b.slSpd = 7; b.rc = 2; s._cdT = Sim.time + cd; return true;
   }
   if (ch === 19) {   // sopro de fogo: cone curto (2 casas a frente + as duas diagonais)
@@ -292,7 +293,7 @@ function reqAbility(i, type, cx, cy, dir) {
     if (!n) return false; s._cdT = Sim.time + cd; return true;
   }
   if (ch === 15) {   // clone-bomba: corre reto e explode ao bater
-    const ax = cx + DX[dir], ay = cy + DY[dir]; if (solidCell(ax, ay) || bombAtCell(ax, ay) || playerAtCell(ax, ay) || V.bombs.some(b => b.o === i && b.type === 7)) return false;
+    const ax = cx + DX[dir], ay = cy + DY[dir]; if (!runway(cx, cy, dir) || V.bombs.some(b => b.o === i && b.type === 7)) return false;
     const b = mkBomb(i, ax, ay, 7, 3.6); b.born = Sim.time; b.range = Math.max(2, s.range); b.sl = dir; b.slSpd = 2.0; b.cl = 1; s._cdT = Sim.time + cd; return true;
   }
   if (ch === 13) {   // bombardeio: três bombas extras caem 2, 3 e 4 casas à frente
@@ -328,7 +329,7 @@ function applyPU(s, t) {
     if (o) { if (o.maxB > 1) { o.maxB--; s.maxB = Math.min(6, s.maxB + 1); } if (o.range > 2) { o.range--; s.range = Math.min(7, s.range + 1); } if (o.spd > 0) { o.spd--; s.spd = Math.min(6, s.spd + 1); } for (const f of ['kick', 'pierce', 'glove', 'punch', 'ice', 'bnc']) if (o[f]) { o[f] = 0; s[f] = 1; } if (o.shield && !o.tsh) { o.shield = 0; s.shield = 1; s.tsh = 0; } }
   }
 }
-function killSlot(s, by) { by = by == null ? -1 : by; s.sw = 0; s._sw = null; s.st[1]++; if (by === s.i) { s.st[2]++; s.md.self++; } if (!Sim.fst) { Sim.fst = 1; s.md.first++; } if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) { if (V.slots[by].nem === s.i) { V.slots[by].md.ven++; V.slots[by].nem = -1; } s.nem = by; } if (V.mode >= 2) { s.md.down++; if (V.mode === 2 || (V.mode === 3 && advN() > 1 && V.lv <= 0)) s.dn = 0.01; } V.feed.push({ id: Sim.nextId++, k: by, v: s.i }); if (V.feed.length > 6) V.feed.shift(); if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) V.slots[by].kl = (V.slots[by].kl | 0) + 1; s.al = 0; s.m = 0; s.dashT = 0; s.curse = 0; s.stun = 0; V.ld = [s.x, s.y]; if (V.revOn && s.k === 'h' && s.i === (Game.li | 0) && Game.mode !== 'client') { perimStart(s); s.rv = 1; } s._revT = Sim.time + 1.5; }
+function killSlot(s, by) { by = by == null ? -1 : by; s.sw = 0; s._sw = null; s.st[1]++; if (by === s.i) { s.st[2]++; s.md.self++; } if (!Sim.fst) { Sim.fst = 1; s.md.first++; } if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) { if (V.slots[by].nem === s.i) { V.slots[by].md.ven++; V.slots[by].nem = -1; } s.nem = by; } if (V.mode >= 2) { s.md.down++; if (V.mode === 2) s.dn = 0.01; } V.feed.push({ id: Sim.nextId++, k: by, v: s.i }); if (V.feed.length > 6) V.feed.shift(); if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) V.slots[by].kl = (V.slots[by].kl | 0) + 1; s.al = 0; s.m = 0; s.dashT = 0; s.curse = 0; s.stun = 0; V.ld = [s.x, s.y]; if (V.revOn && s.k === 'h' && s.i === (Game.li | 0) && Game.mode !== 'client') { perimStart(s); s.rv = 1; } s._revT = Sim.time + 1.5; }
 
 function hurtSlot(s, by) { if (Sim.time < s._invT || !s.al) return false; if (s.shield) { s.shield = 0; s.tsh = 0; s._invT = Sim.time + 1.6; return false; } killSlot(s, by); return true; }
 function endRound(w) {
@@ -578,7 +579,7 @@ function botPlan(s) {
     const D2 = dangerMap(botNext(s, cx, cy), me), Re = bfs(ex, ey, D2, speedOf(e), 0.5 / speedOf(e) + Math.max(0, e._stunT - Sim.time));   // quem está tonto demora mais para fugir
     if ((D2[ec] < Infinity || ec === c0) && nearestSafe(Re, D2) < 0 && botTryBomb(s, false, true)) return;
   }
-  const sd = V.t <= SHRINK_AT ? 1.4 : 1, eW = V.soft ? 0 : [5, 40, 70][V.diff] * sd, cand = [], hat = CHARS[s.ch].k === 21 && s.cd <= 0 && V.diff > 0;
+  const sd = V.t <= SHRINK_AT ? 1.4 : 1, eW = V.soft ? (V.t <= SHRINK_AT ? 34 : 0) : [5, 40, 70][V.diff] * sd, cand = [], hat = CHARS[s.ch].k === 21 && s.cd <= 0 && V.diff > 0;
   const nearEnemy = cells => { for (const e of enemies) for (const q of cells) if (Math.abs(q[0] - e.x) + Math.abs(q[1] - e.y) < 1.5) return true; return false; };
   for (let c = 0; c < N; c++) {
     if (R.dist[c] < 0 || D[c] < Infinity) continue; const d = R.dist[c]; if (d > 14) continue;
@@ -614,7 +615,7 @@ function botPlan(s) {
   b.goal = best;
   if (best === c0) {
     b.path = [];
-    if (bBomb && Math.random() > (V.soft ? 0.7 : V.diff === 0 ? 0.55 : 0.04)) { if (canBomb) botTryBomb(s, false); else if (remoteOK) botTryBomb(s, true); }
+    if (b.lc !== c0) { b.lc = c0; b.lt = Sim.time; } if (bBomb && Math.random() > (Sim.time - b.lt > 4 ? 0 : V.soft ? 0.7 : V.diff === 0 ? 0.55 : 0.04)) { if (canBomb) botTryBomb(s, false); else if (remoteOK) botTryBomb(s, true); }
   } else b.path = pathFrom(R, c0, best);
 }
 

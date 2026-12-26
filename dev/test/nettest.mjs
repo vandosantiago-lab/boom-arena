@@ -57,7 +57,7 @@ const T = {
     const put = async (ch, pos, pre) => { await arena(h, gs, pos); await h.ev(c => { __boom.V.slots[1].ch = c; }, ch); await g.wait(c => __boom.V.slots[1].ch === c && __boom.V.slots[1].cd === 0, ch); if (pre) { await h.ev(pre); await sleep(250); } };
     const P = [[0, 0], [2, 4, 3]], B = (t, x, y) => `(()=>__boom.V.bombs.some(b=>b.type===${t}&&b.o===1&&!b.fly&&Math.round(b.x)===${x}&&Math.round(b.y)===${y}))()`;
     const two = async (e, name, ms = 3000) => { const x = await until(() => h.ev(e), ms), y = await until(() => g.ev(e), 800); ok(x && y, name, x && y ? '' : 'anfitrião ' + !!x + ', convidado ' + !!y); };
-    await put(0, P); await abil(g); await two(B(1, 2, 4), 'Detonador: bomba remota plantada'); await g.ev(() => { __boom.Game.me.x = 4; __boom.Game.me.y = 6; }); await sleep(300); await abil(g); await two('(()=>!__boom.V.bombs.length&&__boom.V.flames.some(f=>f.bt===1))()', 'Detonador: detonou');
+    await put(0, P); await abil(g); await two(B(1, 2, 4), 'Detonador: bomba remota plantada'); await g.ev(() => { __boom.Game.me.x = 4; __boom.Game.me.y = 6; }); await sleep(900); await abil(g); await two('(()=>!__boom.V.bombs.length&&__boom.V.flames.some(f=>f.bt===1))()', 'Detonador: detonou');
     await put(1, P); await abil(g); await two(B(6, 5, 4), 'Cometa: bomba caiu 3 casas à frente');
     await put(2, P); await abil(g); await two('__boom.V.slots[1].shield===1', 'Guardião: escudo nas duas pontas');
     await put(3, P); await abil(g); await both(h, g, () => { const { V, Game } = __boom, p = Game.mode === 'client' ? Game.me : V.slots[1]; return Math.round(p.x) === 5 && Math.round(p.y) === 4; }, 0, 'Vulto: teleporte');

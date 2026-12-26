@@ -47,7 +47,7 @@ function migHost(c, g) {   // eu assumo: monto a simulação a partir da última
   Game.rank = {}; for (const r of Net.rk || []) if (Array.isArray(r) && typeof r[5] === 'string') Game.rank[r[5]] = { nm: cleanName(r[0]), ch: clamp(r[1] | 0, 0, NCH - 1), mw: r[2] | 0, rw: r[3] | 0, mp: r[4] | 0 };
   Game.mode = 'host'; Game.li = V.ph === 'lobby' || me < 0 ? 0 : me; UI.mode = 'host'; if (V.ph !== 'lobby') migSim(me, hp); else UI.sig.lobby = UI.sig.head = '';
   c.presence({ v: 1, host: 1, nm: Game.name, ch: Game.ch, jt: Net.jt, pid: Net.gid }); show('recon', false); UI.sig.chips = ''; Last.save();
-  toast('Agora você é o anfitrião. A partida continua!', 3400); Au.play('spark'); if (V.ph === 'mend') { if (V.mode === 3) arBtn(); else UI.renderEnd(); }
+  toast(V.ph === 'lobby' ? 'Agora você é o anfitrião da sala.' : 'Agora você é o anfitrião. A partida continua!', 3400); Au.play('spark'); if (V.ph === 'mend') { if (V.mode === 3) arBtn(); else UI.renderEnd(); }
 }
 function migSim(me, hp) {
   const T = Sim.time += 5, o = Net.opt || []; let id = 1;
@@ -58,7 +58,7 @@ function migSim(me, hp) {
   for (const s of V.slots) {
     if (s.k === '-') continue; if (s.i === me) { const m = Game.me; s.x = m.x; s.y = m.y; s.d = m.d; s.m = 0; s.away = 0; } if (s.peer === hp && s.i !== me) s.away = 1;
     if (s.al) { s.x = clamp(s.x, 0, GW - 1); s.y = clamp(s.y, 0, GH - 1); if (V.grid[cellOf(s)] !== EMPTY && s.i !== me) { s.x = Math.round(s.x); s.y = Math.round(s.y); } }
-    s._cdT = T + (s.cd || 0); s._invT = s.inv ? T + 0.8 : 0; s._stunT = s.stun ? T + 0.5 : 0; s._curT = s.curse ? T + 6 : 0; s._curX = T + 1; s.tsh = CHARS[s.ch].k === 5 && s.shield ? 1 : 0; s._shT = T + 2; s._sw = s.sw ? { range: Math.max(2, s.range), pierce: s.pierce } : null; s._swT = T + 2; s._inkT = s.ink ? T + 1.5 : 0; s._revT = T + (s.rev ? s.cd || 0 : 1.5); s._gl = null; s.gl = null; s.dashT = 0; s.tl = 0; s.lim = 0; s._ack = -1; s._awT = 0; s._eSeq = -1; s._pc = -1; s._nc = null; s.nem = -1; s.bnc = 0; s.rv = s.rev ? 1 : 0;
+    s._cdT = T + (s.cd || 0); s._invT = s.inv ? T + 0.8 : 0; s._stunT = s.stun ? T + 0.5 : 0; s._curT = s.curse ? T + 6 : 0; s._curX = T + 1; s.tsh = CHARS[s.ch].k === 5 && s.shield ? 1 : 0; s._shT = T + 2; s._sw = s.sw ? { range: Math.max(2, s.range), pierce: s.pierce } : null; s._swT = T + 2; s._inkT = s.ink ? T + 1.5 : 0; s._revT = T + (s.rev ? s.cd || 0 : 1.5); s._gl = null; s.gl = null; s.dashT = 0; s.tl = 0; s.lim = 0; s._ack = -1; s._awT = 0; s._eSeq = -1; s._pc = -1; s._nc = null; s.nem = -1; s.rv = s.rev ? 1 : 0;
     s.bot = s.k === 'b' ? { t: Math.random() * 0.4, path: [], goal: -1 } : null; s.md = mkMd(); const q = Net.mz && Net.mz[s.i]; if (Array.isArray(q)) mk.forEach((k, j) => { s.md[k] = num(q[j]); });
   }
   for (const b of V.bombs) { const k = b.pk | 0, sl = (k & 7) - 1; b.pierce = k & 8 ? 1 : 0; b.range = Math.max(1, k >> 4); b.sl = sl; b.slSpd = b.type === 7 ? 2 : sl >= 0 ? (b.type === 6 ? 7 : 8) : 0; if (b.type === 7) { b.cl = 1; b.born = T; } if (b.type === 9) { b.hen = 1; b.hd = 0; } if (b.type === 6 && sl >= 0) b.rc = 1; }
