@@ -1,0 +1,26 @@
+# telas dos modos, em pe e deitado: python3 test/modos_telas.py [WxH]
+import sys, os; sys.path.insert(0, os.path.dirname(__file__))
+from run import *
+out = os.path.join(ROOT, 'test', 'shots'); w, h = [int(x) for x in (sys.argv[1] if len(sys.argv) > 1 else '390x844').split('x')]; T = '%dx%d' % (w, h)
+with sync_playwright() as p:
+    b = launch(p); logs = []
+    ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1.5); route(ctx); ctx.add_init_script("try{localStorage.setItem('boom.q','1');localStorage.setItem('boom.nm','Vando');localStorage.setItem('boom.ob','1')}catch(e){}")
+    pg = newpage(ctx, False, logs); pg.goto('http://localhost:8123/web'); pg.wait_for_function('window.__boomReady||window.__boomErr', timeout=150000)
+    def until(c, t=90):
+        t0 = time.time()
+        while time.time() - t0 < t:
+            if pg.evaluate(c): return True
+            time.sleep(.15)
+        print('TIMEOUT', c, pg.evaluate("[window.__boomErr||null,window.__boom.V.ph,window.__boom.V.mode]")); return False
+    shot = lambda n: pg.screenshot(path=out + '/t_%s_%s.png' % (T, n)); click = lambda i: pg.evaluate("i=>document.getElementById(i).click()", i)
+    until("window.__boom.MD.ready"); time.sleep(4); shot('01inicio')
+    pg.evaluate("localStorage.setItem('boom.adv',JSON.stringify({u:6,s:[3,2,3,1,2,1],pw:[]}));localStorage.setItem('boom.in.b0','1');localStorage.setItem('boom.in.b1','1')"); click('b-adv'); time.sleep(.6); shot('02mapa')
+    pg.evaluate("document.querySelector('#adv-l button[data-k=\"5\"]').click()"); until("window.__boom.V.ph==='count'"); time.sleep(1); shot('03intro'); pg.evaluate("document.getElementById('mintro').dispatchEvent(new PointerEvent('pointerdown'));window.__boom.Sim.phT=0.01"); until("window.__boom.V.ph==='play'"); time.sleep(1.2); shot('04fase'); print('fase', pg.evaluate("[window.__boom.V.mode,window.__boom.V.mons.length,window.__boom.V.lv,document.getElementById('rd').innerText,document.getElementById('chips').innerText]"))
+    pg.evaluate("(()=>{const b=window.__boom,s=b.V.slots[0];s._invT=0;b.kill(s,-1)})()"); time.sleep(.8); shot('05caiu'); until("window.__boom.V.slots[0].al", 15); print('vidas', pg.evaluate("window.__boom.V.lv"))
+    pg.evaluate("(()=>{const b=window.__boom,V=b.V;V.slots[0]._invT=1e9;V.mons.length=0;V.grid[V.door.c]=0;V.door.on=1})()"); time.sleep(.9); shot('06porta'); pg.evaluate("(()=>{const V=window.__boom.V;V.slots[0].x=V.door.x;V.slots[0].y=V.door.y})()"); until("window.__boom.V.ph==='rend'", 10); time.sleep(.7); shot('07vencida'); until("window.__boom.V.ph==='mend'", 20); time.sleep(1); shot('08estrelas')
+    click('b-advn'); until("window.__boom.V.ph==='count'"); print('proxima', pg.evaluate("[document.getElementById('rd').innerText,localStorage.getItem('boom.adv')]")); pg.evaluate("window.__boom.Sim.phT=0.01"); until("window.__boom.V.ph==='play'"); pg.evaluate("(()=>{const b=window.__boom,s=b.V.slots[0];b.V.lv=1;s._invT=0;b.kill(s,-1)})()"); until("window.__boom.V.ph==='mend'", 20); time.sleep(.6); shot('09perdeu'); click('b-advm'); time.sleep(.6); print('mapa', pg.evaluate("!document.getElementById('adv').classList.contains('hide')&&window.__boom.Game.mode")); click('b-advx')
+    click('b-solo'); until("window.__boom.V.ph==='lobby'"); time.sleep(.8); shot('10lobby'); pg.evaluate("document.querySelector('.mdp [data-v=\"1\"]').click()"); time.sleep(.5); shot('11lobby_batata'); click('b-adj'); time.sleep(.5); shot('12ajustar'); click('b-adjok'); click('b-start'); until("window.__boom.V.ph==='count'"); time.sleep(.8); shot('13batata_intro'); pg.evaluate("window.__boom.Sim.phT=0.01"); until("window.__boom.V.ph==='play'"); pg.evaluate("window.__boom.V.pot.n=0"); time.sleep(1.2); pg.evaluate("(()=>{const V=window.__boom.V;V.pot.h=0;V.pot.t=6})()"); time.sleep(.6); shot('14batata')
+    pg.evaluate("(()=>{const b=window.__boom,V=b.V;V.wn=1;for(let i=1;i<6;i++)if(V.slots[i].k!=='-'&&V.slots[i].al)b.kill(V.slots[i],0)})()"); until("window.__boom.V.ph==='rend'", 10); time.sleep(1); until("(()=>{const b=window.__boom;if(b.V.ph==='rend')b.Sim.phT=Math.min(b.Sim.phT,.1);return b.V.ph==='mend'})()", 30); time.sleep(3); shot('15fim_batata'); pg.evaluate("document.querySelector('#end .scroll').scrollTop=9999"); time.sleep(.4); shot('16medalhas')
+    click('b-opts'); until("window.__boom.V.ph==='lobby'"); pg.evaluate("document.querySelector('.mdp [data-v=\"2\"]').click()"); time.sleep(.5); shot('17lobby_chefao'); click('b-start'); until("window.__boom.V.ph==='count'"); time.sleep(.8); shot('18chefao_intro'); pg.evaluate("document.getElementById('mintro').dispatchEvent(new PointerEvent('pointerdown'));window.__boom.Sim.phT=0.01"); until("window.__boom.V.ph==='play'"); pg.evaluate("(()=>{const b=window.__boom;b.V.slots[0].x=4;b.V.slots[0].y=7;b.V.slots[0]._invT=1e9;b.Sim.bq=['o'];b.bossSt(0);b.V.boss.t=9})()"); time.sleep(1.2); shot('19chefao')
+    pg.evaluate("(()=>{const b=window.__boom;b.V.boss.hp=0;b.bossSt(10);b.V.slots[0].md.dmg=9})()"); until("window.__boom.V.ph==='rend'", 15); time.sleep(.5); shot('20venceu'); until("window.__boom.V.ph==='mend'", 15); time.sleep(3); shot('21fim_chefao')
+    click('b-exit'); time.sleep(.5); print(pg.evaluate("[window.__boomErr||null]"), [l for l in logs if 'rror' in l and 'ERR_FAILED' not in l][:4]); b.close()

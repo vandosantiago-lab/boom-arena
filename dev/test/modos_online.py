@@ -1,0 +1,45 @@
+# batata quente e chefao pela rede, com 3 celulares: python3 test/modos_online.py  (precisa de node test/peersrv.cjs)
+import sys, os; sys.path.insert(0, os.path.dirname(__file__))
+from run import *
+OK = True
+def ck(n, v, x=''):
+    global OK; OK = OK and bool(v); print(('ok    ' if v else 'FALHA ') + n, x, flush=True)
+def until(q, cond, t=40):
+    t0 = time.time()
+    while time.time() - t0 < t:
+        if q.evaluate(cond): return round(time.time() - t0, 1)
+        time.sleep(.1)
+    return None
+with sync_playwright() as p:
+    b = launch(p); logs = []
+    def mk(gid, nm):
+        c = b.new_context(viewport={'width': 390, 'height': 700}, device_scale_factor=1, has_touch=True, is_mobile=True); route(c)
+        c.add_init_script("try{localStorage.setItem('boom.q','0');localStorage.setItem('boom.ob','1');localStorage.setItem('boom.nm','%s');localStorage.getItem('boom.gid')||localStorage.setItem('boom.gid','%s')}catch(e){}; window.__peerOpts={host:'127.0.0.1',port:9000,path:'/',secure:false,config:{iceServers:[]}};" % (nm, gid))
+        q = newpage(c, False, logs); q.goto('http://localhost:8123/web'); q.wait_for_function('window.__boomReady', timeout=90000); return q
+    A, B, C = mk('hosthost', 'Vando'), mk('guest1aaa', 'Ana'), mk('guest2bbb', 'Bia'); time.sleep(1); shot = lambda q, n: q.screenshot(path=os.path.join(ROOT, 'test/shots/on_' + n + '.png'))
+    A.evaluate("document.getElementById('b-create').click()"); until(A, "window.__boom.Game.mode==='host'"); code = A.evaluate('window.__boom.Net.code')
+    for q in (B, C): q.evaluate("c=>{document.getElementById('code').value=c;document.getElementById('b-go').disabled=false;document.getElementById('b-go').click()}", code); until(q, "window.__boom.Game.mode==='client'"); time.sleep(.5)
+    def start(js):
+        A.evaluate("()=>{const g=window.__boom.Game.opt;g.map=1;g.size=3;g.bots=2;g.wins=1;%s}" % js); time.sleep(.6)
+        for q in (B, C):
+            if not q.evaluate("window.__boom.Game.ready"): q.evaluate("document.getElementById('b-ready').click()")
+        until(A, "window.__boom.V.slots[2].k==='h'&&window.__boom.V.slots[1].rd&&window.__boom.V.slots[2].rd"); time.sleep(.6)
+    start("g.mode=1"); ck('convidado ve o modo na sala', 'Batata quente' in B.evaluate("document.getElementById('lb-sum').innerText"), B.evaluate("document.getElementById('lb-sum').innerText")[:80]); shot(B, 'sala')
+    A.evaluate("document.getElementById('b-start').click()"); ck('convidado recebe a explicacao', until(B, "window.__boom.V.ph==='count'&&!document.getElementById('mintro').classList.contains('hide')") is not None); time.sleep(.6); shot(B, 'explica'); A.evaluate("window.__boom.Sim.phT=0.01"); until(B, "window.__boom.V.ph==='play'"); until(C, "window.__boom.V.ph==='play'")
+    A.evaluate("()=>{const b=window.__boom,V=b.V;V.nl=1;for(let c=0;c<143;c++)if(V.grid[c]===2)V.grid[c]=0;V.pot.h=1;V.pot.n=0;V.pot.t=14}"); ck('convidado sabe que esta com ela', until(B, "window.__boom.V.pot&&window.__boom.V.pot.h===1&&document.body.classList.contains('hotp')", 10) is not None); ck('sem botao de bomba', B.evaluate("getComputedStyle(document.getElementById('bt-bomb')).visibility") == 'hidden')
+    # Ana (12,10) anda para a esquerda ate a Bia (12,0)? leva a Bia ate perto
+    A.evaluate("()=>{const V=window.__boom.V;const s=V.slots[0];s.x=8;s.y=10}"); time.sleep(.4); B.evaluate("window.__boom.In.keys.ArrowLeft=true"); t = until(A, "window.__boom.V.pot.h===0", 10); B.evaluate("window.__boom.In.keys={}"); ck('convidado encosta e passa', t is not None, (t, A.evaluate("[window.__boom.V.slots[1].md.pass,window.__boom.V.slots[1].x]"))); ck('o convidado ve que passou', until(B, "window.__boom.V.pot.h===0&&!document.body.classList.contains('hotp')", 5) is not None); time.sleep(.3); shot(C, 'batata')
+    A.evaluate("()=>{const V=window.__boom.V;V.slots[0].x=2;V.pot.h=0;V.pot.t=0.3}"); ck('explodiu o anfitriao', until(C, "!window.__boom.V.slots[0].al", 8) is not None, C.evaluate("document.getElementById('feed').innerText")); A.evaluate("()=>{const V=window.__boom.V;V.pot.h=2;V.pot.t=.3;V.pot.n=0}"); until(A, "window.__boom.V.ph==='rend'", 10); ck('Ana venceu', A.evaluate("window.__boom.V.win") == 1); until(A, "(()=>{const b=window.__boom;if(b.V.ph==='rend')b.Sim.phT=Math.min(b.Sim.phT,.2);return b.V.ph==='mend'})()", 20)
+    m = [until(q, "window.__boom.V.ph==='mend'&&document.querySelectorAll('.hl.med').length===3", 10) is not None for q in (A, B, C)]; ck('medalhas iguais em todos', all(m) and len({q.evaluate("JSON.stringify(window.__boom.V.med)") for q in (A, B, C)}) == 1, C.evaluate("document.getElementById('end-hl').innerText").replace('\n', ' | ')); time.sleep(1); shot(B, 'fim_batata')
+    A.evaluate("document.getElementById('b-again').click()"); until(B, "window.__boom.V.ph==='lobby'"); start("g.mode=2;g.map=0"); A.evaluate("document.getElementById('b-start').click()"); until(B, "window.__boom.V.ph==='count'"); A.evaluate("window.__boom.Sim.phT=0.01"); ck('chefao comeca para todos', all(until(q, "window.__boom.V.ph==='play'&&window.__boom.V.boss", 20) is not None for q in (B, C)), B.evaluate("JSON.stringify(window.__boom.V.boss)"))
+    A.evaluate("()=>{const b=window.__boom,V=b.V;for(let c=0;c<143;c++)if(V.grid[c]===2)V.grid[c]=0;V.boss.st=0;V.boss.t=-99}"); time.sleep(.5); h0 = B.evaluate("window.__boom.V.boss.hp")
+    # Ana vai ate o robo e solta a bomba
+    B.evaluate("window.__boom.In.keys.ArrowLeft=true"); until(B, "window.__boom.Game.me.x<=8.05", 10); B.evaluate("window.__boom.In.keys={ArrowUp:true}"); until(B, "window.__boom.Game.me.y<=6.05", 10); B.evaluate("window.__boom.In.keys={}"); A.evaluate("()=>{const b=window.__boom;b.bossSt(8);b.V.boss.d=9}"); ck('convidado ve o peito aberto', until(B, "/PEITO/.test(document.getElementById('bbar').innerText)", 5) is not None); B.evaluate("()=>{const I=window.__boom.In;I.bomb=true;I.bT=performance.now()}"); time.sleep(.5); shot(B, 'aberto'); B.evaluate("window.__boom.In.keys={ArrowDown:true}"); time.sleep(1.2); B.evaluate("window.__boom.In.keys={ArrowRight:true}"); time.sleep(.7); B.evaluate("window.__boom.In.keys={}")
+    ck('a bomba do convidado machuca o robo', until(B, "window.__boom.V.boss.hp<%d" % h0, 8) is not None, (h0, B.evaluate("window.__boom.V.boss.hp"), A.evaluate("window.__boom.V.slots[1].md.dmg")))
+    A.evaluate("()=>{const b=window.__boom;b.V.boss.st=0;b.V.boss.t=-99;const s=b.V.slots[1];s._invT=0;b.kill(s,-1)}"); ck('convidado cai', until(B, "!window.__boom.V.slots[1].al&&!document.getElementById('spec').classList.contains('hide')", 5) is not None, B.evaluate("document.getElementById('spec').innerText").replace('\n', ' ')); time.sleep(.5)
+    A.evaluate("()=>{const V=window.__boom.V,s=V.slots[1],o=V.slots[0];o.x=Math.round(s.x);o.y=Math.min(10,Math.round(s.y)+1)}"); time.sleep(1.2); shot(B, 'caido'); t = until(B, "window.__boom.V.slots[1].al", 8); ck('amigo levanta', t is not None and A.evaluate("window.__boom.V.slots[0].md.rev") == 1, t); time.sleep(.5); x0 = A.evaluate("window.__boom.V.slots[1].x"); B.evaluate("window.__boom.In.keys={ArrowLeft:true}"); time.sleep(.9); B.evaluate("window.__boom.In.keys={}"); time.sleep(.4); ck('volta a andar', abs(A.evaluate("window.__boom.V.slots[1].x") - x0) > .5 and abs(A.evaluate("window.__boom.V.slots[1].x") - B.evaluate("window.__boom.Game.me.x")) < .4, (x0, A.evaluate("window.__boom.V.slots[1].x"), B.evaluate("window.__boom.Game.me.x")))
+    A.evaluate("()=>{const b=window.__boom;b.Sim.bq=['c'];b.V.boss.t=9;for(let i=0;i<3;i++){const m=b.mkMon(7,[0,12,0][i],[0,0,10][i],0);b.V.mons.push(m)}}"); time.sleep(1); shot(C, 'chuva'); ck('avisos e robozinhos no convidado', C.evaluate("window.__boom.V.mons.length>=3"), C.evaluate("window.__boom.V.flames.filter(f=>f.ice===3).length")); print('tamanho do pacote', A.evaluate("(()=>{const b=window.__boom,p=b.Net.chan.peers().find(p=>p.isMe).presence;return JSON.stringify(p.g).length})()"))
+    A.evaluate("()=>{const b=window.__boom;b.V.boss.hp=0;b.bossSt(10)}"); ck('vitoria chega em todos', all(until(q, "window.__boom.V.ph==='mend'&&/sucata/.test(document.getElementById('end-top').innerText)&&document.querySelectorAll('.hl.med').length===3", 20) is not None for q in (A, B, C)), C.evaluate("document.getElementById('end-list').innerText+' '+document.getElementById('end-hl').innerText").replace('\n', ' ')); time.sleep(1); shot(C, 'fim_chefao')
+    A.evaluate("document.getElementById('b-again').click()"); until(B, "window.__boom.V.ph==='lobby'"); start("g.mode=0"); A.evaluate("document.getElementById('b-start').click()"); until(B, "window.__boom.V.ph==='count'"); A.evaluate("window.__boom.Sim.phT=0.01"); ck('classico depois dos modos', until(B, "window.__boom.V.ph==='play'&&!window.__boom.V.boss&&!window.__boom.V.pot&&window.__boom.V.mode===0&&getComputedStyle(document.getElementById('bt-bomb')).visibility==='visible'", 10) is not None)
+    for q in (A, B, C): e = q.evaluate("window.__boomErr||window.__boom.Net.snapErr||null"); ck('sem erro interno', not e, e or '')
+    print([l for l in logs if 'rror' in l and 'ERR_FAILED' not in l][:5], 'TUDO CERTO' if OK else 'COM FALHAS'); b.close()

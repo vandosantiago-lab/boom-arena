@@ -819,7 +819,7 @@ function buildArena() {
   const floor = new THREE.Mesh(GEO.floor, C.floorMat); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; A.add(floor);
   const D = P.O, r = mulberry(V.epoch * 7 + 3);
   const pil = new THREE.InstancedMesh(C.pillarGeo, C.pillarMat, 30); let k = 0;
-  for (let y = 1; y < GH; y += 2) for (let x = 1; x < GW; x += 2) { D.position.set(wx(x), 0.42, wz(y)); D.rotation.set(0, m === 1 ? r() * 6 : m === 6 ? ((r() * 4) | 0) * Math.PI / 2 : m === 2 ? ((r() * 4) | 0) * Math.PI / 2 : 0, 0); const s = m === 1 ? 0.92 + r() * 0.16 : 1; D.scale.set(s, s, s); D.updateMatrix(); pil.setMatrixAt(k++, D.matrix); }
+  for (let y = 1; y < GH; y += 2) for (let x = 1; x < GW; x += 2) { D.position.set(wx(x), 0.42, wz(y)); D.rotation.set(0, m === 1 ? r() * 6 : m === 6 ? ((r() * 4) | 0) * Math.PI / 2 : m === 2 ? ((r() * 4) | 0) * Math.PI / 2 : 0, 0); const s = V.boss && x > 3 && x < 9 && y > 3 && y < 7 ? 0.001 : m === 1 ? 0.92 + r() * 0.16 : 1; D.scale.set(s, s, s); D.updateMatrix(); pil.setMatrixAt(k++, D.matrix); }
   pil.castShadow = pil.receiveShadow = true; A.add(pil);
   const bim = G.blockIM = new THREE.InstancedMesh(C.blockGeo, C.blockMat, N); bim.castShadow = bim.receiveShadow = true; bim.frustumCulled = false; bim.setColorAt(0, P.C.setRGB(1, 1, 1)); bim.count = 0; A.add(bim); if (!G.blockRot) { G.blockRot = new Float32Array(N); G.bSlot = new Int16Array(N); G.bCell = new Int16Array(N); } G.bSlot.fill(-1);
   for (let c = 0; c < N; c++) if (V.grid[c] === BLOCK || V.grid[c] === BURN) addBlock(c, C, r);
@@ -1648,7 +1648,7 @@ function flInit() {
 function flameNew(f) {
   const n = f.cells.length, d = new Float32Array(n * 7), set = G.seen2 || (G.seen2 = new Set()); set.clear(); for (const c of f.cells) set.add(c[0] + c[1] * 32);
   for (let i = 0; i < n; i++) { const c = f.cells[i], o = i * 7, k = c[0] + c[1] * 32; d[o] = wx(c[0]); d[o + 1] = wz(c[1]); d[o + 2] = Math.random() * 7; d[o + 3] = set.has(k - 1) ? 1 : 0; d[o + 4] = set.has(k + 1) ? 1 : 0; d[o + 5] = set.has(k - 32) ? 1 : 0; d[o + 6] = set.has(k + 32) ? 1 : 0; }
-  return { d, n, v: f.ice >= 2 ? 2 : f.ice ? 1 : FLV[f.bt | 0] || 0, cells: f.cells.map(c => idx(c[0], c[1])), life: Math.max(0.05, f.ttl), tt: f.ttl, ls: f.ttl };
+  return { d, n, v: f.ice === 4 ? 0 : f.ice >= 2 ? 2 : f.ice ? 1 : FLV[f.bt | 0] || 0, cells: f.cells.map(c => idx(c[0], c[1])), life: Math.max(0.05, f.ttl), tt: f.ttl, ls: f.ttl };
 }
 const FLV = [0, 3, 1, 4, 0, 5, 0, 6, 0, 6];   // tipo da bomba -> cores do fogo (remota carmim, mina verde, atômica amarelo-ácido, clone e galinha dourado)
 // cada casa é desenhada UMA vez, com a chama mais nova: numa cadeia de 10 bombas a soma das luzes virava um borrão branco
@@ -1860,7 +1860,7 @@ const _v = new THREE.Vector3();
 function fitCamera() {
   if (AB.vo) { AB.vo = false; cam.clearViewOffset(); }
   const w = G.w, h = G.h, portrait = h > w;
-  const mi0 = myIdx(), alive0 = mi0 >= 0 && V.slots[mi0].al, padTop = G.inGame ? (portrait ? 58 : 40) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0) : 12, padBot = G.inGame ? (portrait ? (alive0 ? 196 : 60) : 4) : 12, padSide = (G.inGame && !portrait) ? Math.min(128, w * 0.14) : 2;
+  const mi0 = myIdx(), alive0 = mi0 >= 0 && (V.slots[mi0].al || V.mode >= 2), padTop = G.inGame ? (portrait ? 58 : 40) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0) : 12, padBot = G.inGame ? (portrait ? (alive0 ? 196 : 60) : 4) : 12, padSide = (G.inGame && !portrait) ? Math.min(128, w * 0.14) : 2;
   const nx = (w - 2 * padSide) / w, ny = (h - padTop - padBot) / h, yd = (padBot - padTop) / h;
   G.elev = portrait ? 1.15 : 1.2;
   const measure = (d, tz) => { cam.position.set(0, Math.sin(G.elev) * d, tz + Math.cos(G.elev) * d); cam.lookAt(0, 0, tz); cam.updateMatrixWorld(); let hx = 0, y0 = 9, y1 = -9; for (const X of [-7.55, 7.55]) for (const Z of [-6.6, 6.55]) for (const Y of [0, 1.0]) { _v.set(X, Y, Z).project(cam); hx = Math.max(hx, Math.abs(_v.x)); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); } return { hx, y0, y1 }; };
@@ -1887,8 +1887,8 @@ function camUpdate(dt) {
   let tx = G.camT.x, tz = G.camT.z, d = G.camD, az = 0;
   if (Game.mode === 'attract') { az = Math.sin(G.time * 0.13) * 0.3; d *= 0.92; }
   // em telas pequenas a câmera aproxima e acompanha o jogador
-  const mi = myIdx(), small = Math.min(G.w, G.h) < 700, follow = G.inGame && (Game.cam === 2 || (Game.cam === 0 && small)) && mi >= 0 && V.slots[mi].al && V.ph !== 'rend';
-  const cover = Math.max(0.5, Math.min(G.fitX || 1, G.fitY || 1)), Z = follow ? (Game.cam === 2 ? Math.min(cover, 0.6) : cover) : 1; G.fz += (Z - G.fz) * Math.min(1, dt * 4);
+  const mi = myIdx(), small = Math.min(G.w, G.h) < 700, follow = G.inGame && (Game.cam === 2 || (Game.cam === 0 && small)) && mi >= 0 && (V.mode >= 2 || (V.slots[mi].al && V.ph !== 'rend'));
+  const cover = Math.max(0.5, Math.min(G.fitX || 1, G.fitY || 1)), Z = follow ? (Game.cam === 2 ? Math.min(cover, 0.6) : V.boss ? Math.min(1, cover * 1.22) : cover) : 1; G.fz += (Z - G.fz) * Math.min(1, dt * 4);
   if (G.fz < 0.999) { d *= G.fz; const F = followFit(d), p = rpos(mi >= 0 ? mi : 0), k = Math.min(1, dt * 6); if (!G.folOn) { G.folOn = true; G.fx0 = tx; G.fy0 = tz; } G.fx0 += (clamp(wx(p.x), F.x0, F.x1) - G.fx0) * k; G.fy0 += (clamp(wz(p.y) - F.uC, F.z0, F.z1) - G.fy0) * k; tx = G.fx0; tz = G.fy0; } else G.folOn = false;
   // fim de rodada: replay em câmera lenta no local da última eliminação, depois close no vencedor dançando
   const rp = !!G.replay, wn = V.ph === 'rend' && !rp && V.win >= 0 && Game.mode !== 'attract', zt = (rp && V.ld) || wn ? 1 : 0; G.zoom += (zt - G.zoom) * Math.min(1, dt * (rp ? 5 : 3));
@@ -2127,7 +2127,7 @@ function laneBuild(m, li) {
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.visible = false; scene.add(g); return g;
 }
 function laneDraw(t, dt) {
-  const m = V.map, on = (m === 0 || m === 1 || m === 5 || m === 6) && (V.ph === 'play' || G.replay), H = G.hz = G.hz || {}; for (const k in H) for (const o of H[k]) if (o) o.visible = false; if (!on) return;
+  const m = V.map, on = !V.nl && (m === 0 || m === 1 || m === 5 || m === 6) && (V.ph === 'play' || G.replay), H = G.hz = G.hz || {}; for (const k in H) for (const o of H[k]) if (o) o.visible = false; if (!on) return;
   const S = H[m] = H[m] || LANES[m].map((l, i) => laneBuild(m, i)), p = V.el % CAR_T;
   LANES[m].forEach((l, li) => {
     const q = carState(V.el, li), g = S[li], U = g.userData, z = wz(l.y); let vis = q.on;
@@ -2146,7 +2146,7 @@ function laneDraw(t, dt) {
 const _vZ = new THREE.Vector3(0, 0, 1);
 // o que cruza a arena (posicao deduzida do relogio da rodada): vem de fora, entra pelo portao, sai pelo outro e some ao longe
 function carDraw(t, dt = 0.016) {
-  laneDraw(t, dt); const m = V.map, on = (m === 3 || m === 7) && (V.ph === 'play' || G.replay), q = on ? carState(V.el) : null;
+  laneDraw(t, dt); const m = V.map, on = !V.nl && (m === 3 || m === 7) && (V.ph === 'play' || G.replay), q = on ? carState(V.el) : null;
   if (!G.car) { if (!q || !q.w) return; G.car = carBuild(); }
   const g = G.car, U = g.userData; g.visible = false; if (!on) return; const p = V.el % CAR_T, z = wz(LANE[m]);
   if (q.on) q.vis = 1; else if (q.w && q.eta < 1.25) { q.x = -1.5 - q.eta * (q.k ? 10 : 8); q.vis = 1; } else if (!q.w && p < 1.3 && V.el >= CAR_T) { if (m === 7) q.k ^= 1; q.x = -1.5 + (2 + p) * (q.k ? 10 : 8); q.vis = 1; }
@@ -2224,6 +2224,7 @@ function fxBombGone(o) {
 }
 // mira do raio: setas correndo pela linha e casas acendendo do herói para longe (não parece fogo: ainda não mata)
 function fxAim(f, o, t) {
+  if (f.bt >= 10) return modeAim(f, o, t);
   if (f.bt === 8) {   // sopro de fogo: brasas acendendo nas casas que vao pegar fogo
     const u = clamp(1 - o.tt / Math.max(0.05, o.life || 0.4), 0, 1), bl = 0.6 + 0.4 * Math.sin(t * 34);
     for (const c of f.cells) { const X = wx(c[0]), Z = wz(c[1]), y0 = V.grid[idx(c[0], c[1])] === BLOCK ? 0.84 : 0; qN(X, y0 + 0.02, Z, 0.98, 0.45, 0.08, 0, 0.45, 0, 3, 0); qA(X, y0 + 0.03, Z, 0.94, 1, 0.42, 0.06, (0.3 + 0.5 * u) * bl, 0, 3, 0); qA(X, y0 + 0.2, Z, 0.5 + u * 0.7, 1, 0.6, 0.15, 0.6 * u, t * 3, 0, 1); }
@@ -2295,7 +2296,7 @@ function gfxSync(dt) {
   }
   if (G.convTex) G.convTex.offset.y = (G.convTex.offset.y - dt * 1.5) % 1;
   // aviso do encolhimento
-  if (V.ph === 'play' && V.t <= SHRINK_AT + 2.5) { let wi = 0; for (let j = V.sh; j < N && wi < 4; j++) { const c = SPIRAL[j]; if (V.grid[c] === PILLAR) continue; qN(wx(c % GW), 0.03, wz((c / GW) | 0), 0.96, 1, 0.02, 0.02, (0.6 - wi * 0.11) * (0.6 + Math.abs(Math.sin(t * 9)) * 0.4), 0, 3, 0); wi++; } }
+  if (V.ph === 'play' && !V.mode && V.t <= SHRINK_AT + 2.5) { let wi = 0; for (let j = V.sh; j < N && wi < 4; j++) { const c = SPIRAL[j]; if (V.grid[c] === PILLAR) continue; qN(wx(c % GW), 0.03, wz((c / GW) | 0), 0.96, 1, 0.02, 0.02, (0.6 - wi * 0.11) * (0.6 + Math.abs(Math.sin(t * 9)) * 0.4), 0, 3, 0); wi++; } }
   decalsDraw(fdt);
   // bombas
   const seen = G.seen; seen.clear();
@@ -2322,13 +2323,13 @@ function gfxSync(dt) {
     seen.add(f.id); let o = G.flames.get(f.id);
     if (!o) {
       o = flameNew(f); G.flames.set(f.id, o);
-      if (f.ice === 3) fxSnd('charge', f.x, f.y); else if (f.ttl > 0.12) { if (f.ice === 2) fxZap(f); else if (f.ice) { Au.play('freeze'); for (const c of f.cells) for (let k = 0; k < 3; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.3 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1), 1 + Math.random(), rnd(1), 0.6, 0.1, 0.02, CP.ice); fxLight(wx(f.x), wz(f.y), 0x66ccff, 70); } else { fxExplosion(f); if ((f.bt | 0) !== 8 && (f.cells.length > 1 || f.ttl >= 0.31)) { Au.pan = clamp(wx(f.x) / 9, -0.6, 0.6); Au.bt = f.bt | 0; onBoom(f); Au.pan = Au.bt = 0; } } }
+      if (f.ice === 3) fxSnd('charge', f.x, f.y); else if (f.ttl > 0.12) { if (f.ice === 2) fxZap(f); else if (f.ice === 1) { Au.play('freeze'); for (const c of f.cells) for (let k = 0; k < 3; k++) pSpawn(0, wx(c[0]) + rnd(0.3), 0.3 + Math.random() * 0.5, wz(c[1]) + rnd(0.3), rnd(1), 1 + Math.random(), rnd(1), 0.6, 0.1, 0.02, CP.ice); fxLight(wx(f.x), wz(f.y), 0x66ccff, 70); } else { fxExplosion(f); if ((f.bt | 0) !== 8 && (f.cells.length > 1 || f.ttl >= 0.31)) { Au.pan = clamp(wx(f.x) / 9, -0.6, 0.6); Au.bt = f.bt | 0; onBoom(f); Au.pan = Au.bt = 0; } } }
     }
     if (f.ttl !== o.ls) o.tt = o.ls = f.ttl; else if (!V.pz) o.tt = Math.max(0.01, o.tt - dt);   // convidado: entre um pacote e outro o tempo continua andando
     if (f.ice === 3) fxAim(f, o, t); else flAdd(o, 0.4 + 0.6 * clamp(o.tt / 0.07, 0, 1), clamp(1 - o.tt / o.life, 0, 1));   // cheia enquanto mata; só apaga no último instante
   }
   for (const id of G.flames.keys()) if (!seen.has(id)) G.flames.delete(id);
-  flCells();
+  flCells(); modeDraw(dt, fdt, t);
   // power-ups
   seen.clear();
   for (const p of V.pus) {
@@ -2367,7 +2368,7 @@ function syncPlayers(dt, fdt, t) {
     const p = rpos(i); let ring = false, tag = false, gy = 0;
     if (s.al && !c.alive) { c.alive = true; c.dead = 0; c.g.visible = true; c.x = p.x; c.y = p.y; c.rig.rotation.set(0, 0, 0); c.rig.scale.setScalar(c.sc); c.rig.position.y = 0; if (c.mixer) { c.mixer.stopAllAction(); c.cur = null; c.one = 0; setAnim(c, 'Idle', 0); heroSoot(c, 0); c.px = c.pr = null; c.g.scale.setScalar(1); } }
     if (!s.al && c.alive && V.ph !== 'play' && V.ph !== 'rend') { c.alive = false; c.dead = 0; c.fl = null; c.g.visible = false; c.shield.visible = false; }   // voltou para a sala: ninguem morreu
-    if (!s.al && c.alive) { c.alive = false; c.dead = 2.6; c.shield.visible = false; c.rig.visible = true; const X = wx(c.x), Z = wz(c.y); c.dead = 3.15; c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: (Math.random() * 4) | 0, hop: 0 }; Au.noScr = Fala.grito(i); fxSnd('sizzle', c.x, c.y); Au.noScr = false; for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
+    if (!s.al && c.alive) { c.alive = false; c.dead = 2.6; c.shield.visible = false; c.rig.visible = true; const X = wx(c.x), Z = wz(c.y); c.dead = V.mode >= 2 ? 1.1 : 3.15; c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: (Math.random() * 4) | 0, hop: 0 }; Au.noScr = Fala.grito(i); fxSnd('sizzle', c.x, c.y); Au.noScr = false; for (let k = 0; k < 10; k++) pSpawn(1, X + rnd(0.2), 0.5, Z + rnd(0.2), rnd(1.2), 1 + Math.random(), rnd(1.2), 1.1, 0.25, 0.6, 0.1); fxBurst(X, Z, CP.die, 14); onDeath(i); }
     if (c.alive) {
       const dx = p.x - c.x, dy = p.y - c.y;
       if (Math.abs(dx) + Math.abs(dy) > 1.6) { if (CHARS[s.ch].k === 6 && s.cd > 0.3) fxWarp(c.x, c.y, p.x, p.y); else if (t - G.arenaT > 0.5) { fxBurst(wx(c.x), wz(c.y), CP.tele, 10); fxBurst(wx(p.x), wz(p.y), CP.tele, 10); } c.x = p.x; c.y = p.y; if (i !== me && t - G.arenaT > 0.5) fxSnd('tele', c.x, c.y, 0.7); }
@@ -2391,7 +2392,7 @@ function syncPlayers(dt, fdt, t) {
       gy = cenBorderY(c.x, c.y); c.g.position.set(wx(c.x), gy, wz(c.y)); const tr = [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.d & 3]; let dr = tr - c.rot; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.rot += dr * Math.min(1, dt * 14); c.g.rotation.y = c.rot;
       if (c.mixer && c.curName === 'Death_A') { c.mixer.stopAllAction(); c.cur = null; c.one = 0; } _st.moving = p.m; _st.dash = 0; _st.win = 0; _st.stun = 0; heroState(c, s, _st, i, false, dt, t); _st.lose = 0; animChar(c, _st, fdt, t); c.rig.scale.multiplyScalar(0.85);
     } else if (c.dead > 0) {   // pega fogo e sai correndo gritando pelos corredores, ate cair torrado
-      c.dead -= fdt; const fl = c.fl || (c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: 0, hop: 0 }), P0 = c.g.position; fl.t += fdt;
+      c.dead -= fdt; if (V.mode >= 2 && V.ph === 'play' && c.dead < 0.34) c.dead = 0.34; const fl = c.fl || (c.fl = { t: 0, x: c.x, y: c.y, cx: Math.round(c.x), cy: Math.round(c.y), d: 0, hop: 0 }), P0 = c.g.position; fl.t += fdt;
       if (c.dead > 1.1) {
         let step = 4.8 * fdt, guard = 0;   // corre de casa em casa so por onde da para passar; na encruzilhada escolhe um lado qualquer, sem voltar
         while (step > 1e-4 && guard++ < 4) {

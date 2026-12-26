@@ -445,6 +445,47 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
 .pchip.off{opacity:.45;filter:grayscale(1)}
 #joytest{position:relative;height:120px;border-radius:14px;background:rgba(0,0,0,.28);border:2px dashed rgba(255,255,255,.22);touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
 #joytest i{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:#ffb52e;transform:translate(50px,50px)}#joytest b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;opacity:.55;pointer-events:none}#joytest.on b{opacity:0}
+
+/* ---------- modos ---------- */
+.h-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s2)}
+.h-play .h-two .btn{flex-direction:column;justify-content:center;text-align:center;gap:4px;padding:10px 8px;min-height:104px}.h-two .btn>span{flex:none!important}
+.h-play .h-two .btn>svg{width:38px!important;height:38px!important}.h-play .h-two .btn b{font-size:20px!important}.h-play .h-two .btn small{font-size:12px!important;font-weight:700}
+@media (max-height:640px) and (orientation:portrait){.h-play .h-two .btn{min-height:84px;padding:6px}}#prov.fim.sc{opacity:0;pointer-events:none!important}#prov.fim.sc button{pointer-events:none}
+.btn.adv{--face:linear-gradient(#43c46a,#1f8a4a);--rim:#8ff0ad;--side:#0b3a1e;--k:16px;--e:7px;color:#fff}.btn.adv small{color:#dcffe6}
+.mdp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.mdp button,.mdg button{border:2px solid rgba(255,255,255,.18);border-radius:var(--r2);background:#232a58;color:#fff;font-weight:800;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;box-shadow:0 3px 0 var(--edge)}
+.mdp button i,.mdg button i{font-style:normal;font-size:20px;line-height:1.1}.mdp button b{font-size:12px;line-height:1.15;text-align:center}
+.mdp button.sel,.mdg button.sel{border-color:#ffb21e;background:#4a3410;box-shadow:0 0 0 2px #ffb21e,0 4px 0 1px var(--accd)}
+.mdg{display:flex;flex-direction:column;gap:var(--s2)}.mdg button{flex-direction:row;justify-content:flex-start;text-align:left;padding:9px 12px;gap:12px}.mdg button i{font-size:26px}.mdg span{display:flex;flex-direction:column}.mdg b{font-size:var(--f3)}.mdg small{font-size:var(--f2);color:#d9def2;font-weight:600}
+h4.h2{margin-top:var(--s4)}
+.hrts{display:flex;gap:3px;align-items:center;height:30px}.hrt{width:24px;height:22px;fill:#ff3d5a;stroke:#5a0716;stroke-width:1.4;filter:drop-shadow(0 1px 1px #000)}.hrt.no{fill:rgba(20,22,46,.75);stroke:rgba(255,255,255,.45)}
+.mleft{display:flex;align-items:center;gap:4px;font-weight:900;font-size:18px;color:#fff;text-shadow:0 1px 3px #000;margin-left:8px;height:30px}.mleft svg{width:24px;height:24px;filter:drop-shadow(0 1px 1px #000)}
+.str{width:18px;height:18px;fill:#ffc42e;stroke:#7a4a00;stroke-width:1.2}.str.no{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.35)}
+#hud.m1 #bt-bomb,#hud.m1 #bt-ab,#hud.m1 #stats{visibility:hidden}
+#hud.m1 #bt-emo{visibility:visible}
+.pchip.dn{animation:dnb .6s infinite alternate}@keyframes dnb{to{filter:drop-shadow(0 0 5px #ff3b30)}}
+.hotp #vig{box-shadow:inset 0 0 90px 24px rgba(255,60,10,.75);animation:hotp .5s infinite alternate}@keyframes hotp{from{opacity:.55}to{opacity:1}}
+#bbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + var(--sat));width:min(300px,64vw);z-index:12;pointer-events:none;text-align:center}
+#bbar b{display:block;font-family:var(--disp);font-size:13px;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;margin-bottom:3px}
+#bbar i{display:block;height:14px;border-radius:8px;background:rgba(10,12,30,.85);border:2px solid rgba(255,255,255,.55);overflow:hidden}#bbar u{display:block;height:100%;background:linear-gradient(#ff8a5c,#e0261a);transition:width .25s}
+#bbar.r1 i{border-color:#ffb21e}#bbar.r2 i{border-color:#ff3b30}#bbar.op b{color:#7dffa0;font-size:15px;animation:hotp .3s infinite alternate}
+#mintro{position:fixed;inset:0;z-index:16;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,7,16,.55)}
+#mintro.hide{display:none}#mintro>div{width:min(360px,100%);background:#1a2048;border:2px solid #ffb21e;border-radius:18px;padding:16px 18px;text-align:center;animation:absh .22s cubic-bezier(.2,1.3,.5,1)}
+#mintro i{font-style:normal;font-size:40px;line-height:1}#mintro h3{font-family:var(--disp);font-size:22px;margin:4px 0 8px}#mintro ul{list-style:none;margin:0;padding:0;text-align:left;display:grid;gap:8px;font-size:15px;line-height:1.35}#mintro li b{color:#ffd23d}#mintro ul li:only-child{text-align:center}
+#adv-n{display:flex;align-items:center;gap:5px;font-weight:900;font-size:15px}
+#adv .wrap{display:grid;gap:var(--s3);padding:var(--s2) 0 var(--s4)}
+.aw{position:relative;border-radius:var(--r3);overflow:hidden;border:1px solid rgba(255,255,255,.16);background:var(--surf)}
+.aw>s{position:absolute;inset:0 0 auto;height:74px;text-decoration:none;background:#2a3058 var(--mapas) 0 50%/600% 100%}
+.aw>s.m0{background-position-x:0}.aw>s.m1{background-position-x:20%}.aw>s.m3{background-position-x:40%}.aw>s.m5{background-position-x:60%}.aw>s.m6{background-position-x:80%}.aw>s.m7{background-position-x:100%}
+.aw-h{position:relative;height:74px;display:flex;flex-direction:column;justify-content:flex-end;padding:6px 12px;background:linear-gradient(rgba(6,8,24,.05),rgba(6,8,24,.88));text-shadow:0 1px 3px #000}.aw-h b{font-family:var(--disp);font-size:18px;line-height:1.15}.aw-h small{font-size:var(--f2);color:#e6eaf8;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-p{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);padding:var(--s2)}
+.aw-p button{height:62px;border-radius:var(--r2);border:2px solid rgba(255,255,255,.22);background:#2c3570;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 3px 0 var(--edge)}.aw-p button b{font-family:var(--disp);font-size:19px;line-height:1.1}.aw-p .str{width:14px;height:14px}.aw-p span{display:flex;gap:1px}
+.aw-p button.boss{background:#5a2140}.aw-p button.now{border-color:#ffb21e;background:#6b4508;animation:hotp .7s infinite alternate}.aw-p button.lk{background:#191d3c;opacity:.75}.aw-p button.lk span{visibility:hidden}.aw.lk>s{filter:grayscale(1) brightness(.6)}
+#advr{position:fixed;inset:0;z-index:22;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,7,16,.6)}#advr.hide{display:none}#advr .sheet{width:min(380px,100%);max-height:100%;overflow:auto;text-align:center}
+#advr small{font-size:var(--f2);color:#c9d0ea;font-weight:700}#advr h2{font-family:var(--disp);font-size:26px;line-height:1.1;margin:4px 0 8px}#advr .big{display:flex;justify-content:center;gap:6px;margin-bottom:10px}#advr .big .str{width:54px;height:54px;animation:pop .4s cubic-bezier(.2,1.6,.4,1) backwards}#advr .big .str:nth-child(2){animation-delay:.18s;width:66px;height:66px;margin-top:-8px}#advr .big .str:nth-child(3){animation-delay:.36s}
+#advr ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px;text-align:left;font-size:var(--f2)}#advr li{display:flex;align-items:center;gap:8px;color:#aab2d0}#advr li.ok{color:#fff}#advr p{margin:0 0 14px;line-height:1.4}#advr .row{display:flex;gap:var(--s2);margin-top:var(--s2)}
+.hl.med>span:not(.av) em{color:#ffd23d;font-size:14px;order:0}.hl.med>span:not(.av) i{order:1;font-style:normal;font-weight:800;color:#fff}.hl.med>span:not(.av) u{order:2;text-decoration:none;font-size:var(--f1)}
+@media (orientation:landscape) and (max-height:520px){#bbar{top:calc(6px + var(--sat));left:auto;right:calc(110px + var(--sar));transform:none;width:min(230px,28vw)}.h-play .h-two .btn{min-height:58px;padding:5px 8px;flex-direction:row;text-align:left;gap:8px}.h-play .h-two .btn>svg{width:30px!important;height:30px!important}.h-play .h-two .btn b{font-size:17px!important}#adv .wrap{grid-template-columns:1fr 1fr}#advr .big .str{width:36px!important;height:36px!important;margin:0!important}#advr h2{font-size:21px}#mintro>div{width:min(560px,100%);padding:10px 16px}#mintro i{font-size:28px}}
 </style>
 </head>
 <body class="ab-wait">
@@ -479,6 +520,8 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
 <div id="flash"></div>
 <canvas id="ink"></canvas>
 <div id="cine"><i></i><i></i><b>● REPLAY</b><span id="cine-s"></span></div>
+<div id="bbar" class="hide"></div>
+<div id="mintro" class="hide"></div>
 <div id="banner" class="hide"></div>
 <div id="prov" class="hide"><button id="pv-ri" aria-label="Risada de provocação">🤣</button><button id="pv-ev" aria-label="Risada maléfica">😈</button></div>
 <div id="vig"></div>
@@ -504,13 +547,23 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
     </div>
     <div class="h-play">
       <button id="b-back" class="btn hide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6L4 11l5 5M4 11h10a6 6 0 0 1 0 12h-2" transform="translate(0 -2)"/></svg><span><b id="b-back-t">Voltar para a sala</b></span></button>
-      <button id="b-solo" class="btn pri"><svg viewBox="-2 -4 108 108"><circle cx="48" cy="58" r="40" fill="#2a1600"/><ellipse cx="33" cy="42" rx="11" ry="6.500" transform="rotate(-36 33 42)" fill="#ffe9b0"/><path d="M64 14l16 9-8 14-16-9z" fill="#2a1600"/><path d="M75 15q6-12 18-10" fill="none" stroke="#2a1600" stroke-width="6" stroke-linecap="round"/><g transform="translate(95 4)"><path class="abspk" d="M0-15L3.500-4 15 0 3.500 4 0 15-3.500 4-15 0-3.500-4z" fill="#fff"/></g></svg><span><b>Jogar agora</b><small>Você contra os bots</small></span></button>
+      <div class="h-two">
+      <button id="b-solo" class="btn pri"><svg viewBox="-2 -4 108 108"><circle cx="48" cy="58" r="40" fill="#2a1600"/><ellipse cx="33" cy="42" rx="11" ry="6.500" transform="rotate(-36 33 42)" fill="#ffe9b0"/><path d="M64 14l16 9-8 14-16-9z" fill="#2a1600"/><path d="M75 15q6-12 18-10" fill="none" stroke="#2a1600" stroke-width="6" stroke-linecap="round"/><g transform="translate(95 4)"><path class="abspk" d="M0-15L3.500-4 15 0 3.500 4 0 15-3.500 4-15 0-3.500-4z" fill="#fff"/></g></svg><span><b>Jogar agora</b><small>Contra os bots</small></span></button>
+      <button id="b-adv" class="btn adv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.500l6-2.500 6 2.500 6-2.500v13.500l-6 2.500-6-2.500-6 2.500zM9 4v13.500M15 6.500V20"/></svg><span><b>Aventura</b><small id="b-adv-s">24 fases, sozinho</small></span></button></div>
       <button id="b-create" class="btn onl" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.500" cy="8" r="3.500"/><path d="M2 20c0-4 3-6.500 6.500-6.500S15 16 15 20M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14c2.400.900 4 3 4 6"/></svg><span><b>Jogar com a família</b><small id="netmsg">Conectando…</small></span></button>
       <button id="b-join" class="btn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h15M4 15h15M10 4L8 20M16 4l-2 16"/></svg><span><b>Tenho o código de uma sala</b></span></button>
     </div>
     <div class="h-foot"><span id="ver"></span></div>
   </div>
 </div>
+
+<div id="adv" class="screen hide">
+  <div class="bar"><button id="b-advx" class="ibtn" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Aventura</h2><span id="adv-n"></span></div>
+  <div class="scroll"><div class="wrap" id="adv-l"></div></div>
+  <div class="foot"><div><button id="b-advgo" class="btn pri">Começar a aventura</button></div></div>
+</div>
+
+<div id="advr" class="hide"><div id="confetti2"></div><div class="sheet panel"><div id="advr-b"></div><button id="b-advn" class="btn pri">Próxima fase</button><div class="row"><button id="b-advr" class="btn">Repetir</button><button id="b-advm" class="btn">Mapa</button></div></div></div>
 
 <div id="lobby" class="screen hide">
   <div class="bar"><button id="b-leave" class="ibtn" aria-label="Sair da sala"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Sair</button><h2 id="lb-title">Sala</h2><button id="b-lset" class="ibtn" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button></div>
@@ -573,6 +626,13 @@ body.ing #toast{top:auto;bottom:calc(210px + var(--sab));padding:7px 14px}body.i
     <div><svg viewBox="0 0 80 52"><circle cx="40" cy="26" r="21" fill="#e0401f" stroke="#fff" stroke-width="3"/><circle cx="39" cy="29" r="10" fill="#17182b"/><path d="M45 20q3-6 8-5" fill="none" stroke="#ffd98a" stroke-width="3" stroke-linecap="round"/></svg><b>Solte a bomba e fuja</b><span>O fogo sai em cruz. Quebra caixas e elimina quem estiver no caminho.</span></div>
     <div><svg viewBox="0 0 80 52"><circle cx="40" cy="26" r="21" fill="#8a4be0" stroke="#fff" stroke-width="3"/><path d="M42 11L30 29h9l-3 13 13-18h-9z" fill="#fff"/></svg><b>Use seu poder</b><span>Cada herói tem o seu. Depois de usar, espere recarregar.</span></div>
   </div>
+  <details><summary>Modos de jogo<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div>
+  <p><b>Clássico:</b> o último de pé vence a rodada.</p>
+  <p><b>Batata quente:</b> sem bombas. Quem está com a batata corre um pouco mais e passa ao encostar. Ela explode em 15 segundos.</p>
+  <p><b>Contra o chefão:</b> de 1 a 6 pessoas contra o robô gigante. Fuja das casas vermelhas e solte a bomba colada nele quando o peito abrir. Quem cai é levantado por um amigo que encostar por 3 segundos.</p>
+  <p><b>Aventura:</b> 24 fases para jogar sozinho. Elimine os bichos e ache a porta escondida embaixo de uma caixa.</p>
+  <p><b>Medalhas:</b> no fim da partida cada um ganha a sua, pelo que aprontou.</p>
+  <p><b>Anfitrião saiu?</b> Outro celular assume a sala em poucos segundos e a partida continua.</p></div></details>
   <details><summary>Itens que saem das caixas<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div id="how-list"></div></details>
   <details><summary>Perigos de cada arena<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div><p>Sempre toca um aviso antes. No último minuto a arena começa a fechar.</p><div class="hwm" id="how-maps"></div></div></details>
   <details><summary>Times, vingança e ranking<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div>

@@ -63,7 +63,7 @@ function mapTiles(m) {
   return t;
 }
 function carState(el, li) {   // x sempre cresce no sentido da passagem; quem vem da direita usa a coluna espelhada (laneX)
-  const L = LANES[V.map][li | 0], p = el % CAR_T, cy = Math.floor(el / CAR_T), q = carState0(p); q.k = V.map === 7 ? cy & 1 : V.map === 3 ? 1 : 0;
+  const L = LANES[V.map][li | 0], p = el % CAR_T, cy = Math.floor(el / CAR_T), q = carState0(V.nl ? 0 : p); q.k = V.map === 7 ? cy & 1 : V.map === 3 ? 1 : 0;
   q.v = V.map === 7 && q.k ? 10 : L.v; q.fr = L.f; q.bk = V.map === 7 && q.k ? 3.5 : L.b; q.d = L.alt && (cy & 1) ? -L.d : L.d; q.y = L.y; if (q.on) q.x = -1.5 + (p - (CAR_T - 2)) * q.v; return q;
 }
 const laneX = (q, x) => q.d < 0 ? GW - 1 - x : x;
@@ -88,8 +88,11 @@ function spiralOrder() {
 const SPIRAL = spiralOrder();
 
 // Estado do mundo (o anfitrião escreve direto; convidados preenchem a partir do snapshot)
-const V = { ph: 'idle', rnd: 0, epoch: 0, map: 0, t: ROUND_T, el: 0, c: 0, grid: new Uint8Array(N), slots: [], bombs: [], flames: [], pus: [], feed: [], tiles: mapTiles(0), ld: null, wn: WINS, pz: false, teams: false, revOn: false, win: -1, mwin: -1, sh: 0, diff: 1 };
-function mkSlot(i) { return { i, st: [0, 0, 0], bnc: 0, tm: i & 1, pq: 0, px: 0, py: 0, kl: 0, sw: 0, ink: 0, rd: 0, k: '-', peer: null, nm: '', ch: i, w: 0, al: 0, x: SPAWNS[i][0], y: SPAWNS[i][1], d: 0, m: 0, maxB: 1, range: 2, spd: 0, shield: 0, kick: 0, pierce: 0, inv: 0, cd: 0, glove: 0, stun: 0, away: 0, _stunT: 0, curse: 0, punch: 0, ice: 0, rev: 0, _curT: 0, _shT: 0, _revT: 0, _curX: 0, tsh: 0, e: [0, 0], dashT: 0, dashDir: 0, tl: 0, lim: 0, _cdT: 0, _invT: 0, _lastQ: 0, _eSeq: 0, bot: null }; }
+const V = { ph: 'idle', rnd: 0, epoch: 0, map: 0, t: ROUND_T, el: 0, c: 0, grid: new Uint8Array(N), slots: [], bombs: [], flames: [], pus: [], feed: [], tiles: mapTiles(0), ld: null, wn: WINS, pz: false, teams: false, revOn: false, win: -1, mwin: -1, sh: 0, diff: 1, mode: 0, soft: 0, nl: 0, pot: null, mons: [], boss: null, door: null, lv: 0, res: 0, med: null };
+// modos de jogo: 0 clássico, 1 batata quente, 2 família contra o chefão, 3 aventura (só para uma pessoa)
+const MODES = ['Clássico', 'Batata quente', 'Contra o chefão', 'Aventura'];
+function mkMd() { return { self: 0, run: 0, blk: 0, it: 0, first: 0, ven: 0, near: 0, pass: 0, hold: 0, pop: 0, rev: 0, dmg: 0, down: 0, bug: 0 }; }   // o que cada um aprontou na partida (vira medalha no fim)
+function mkSlot(i) { return { i, st: [0, 0, 0], bnc: 0, tm: i & 1, pq: 0, px: 0, py: 0, kl: 0, sw: 0, ink: 0, rd: 0, k: '-', peer: null, nm: '', ch: i, w: 0, al: 0, x: SPAWNS[i][0], y: SPAWNS[i][1], d: 0, m: 0, maxB: 1, range: 2, spd: 0, shield: 0, kick: 0, pierce: 0, inv: 0, cd: 0, glove: 0, stun: 0, away: 0, _stunT: 0, curse: 0, punch: 0, ice: 0, rev: 0, _curT: 0, _shT: 0, _revT: 0, _curX: 0, tsh: 0, e: [0, 0], dashT: 0, dashDir: 0, tl: 0, lim: 0, dn: 0, hot: 0, md: mkMd(), nem: -1, _cdT: 0, _invT: 0, _lastQ: 0, _eSeq: 0, bot: null }; }
 V.slots = [0, 1, 2, 3, 4, 5].map(mkSlot);
 
 function bombAtCell(x, y, except) { for (const b of V.bombs) if (b !== except && !b.fly && Math.round(b.x) === x && Math.round(b.y) === y) return b; return null; }
@@ -100,8 +103,8 @@ function blockedFor(p, x, y, thru) {
   const hb = bombAtCell(x, y); if (!hb || hb.hen || hb.type === 9 || hb.ty === 9) return false;   // a galinha nao tranca ninguem no corredor
   return !(Math.round(p.x) === x && Math.round(p.y) === y);
 }
-const speedOf = p => (3.6 + 0.45 * (p.spd || 0)) * (p.curse === 1 ? 0.78 : p.curse === 2 ? 1.8 : 1);
-const teamOf = i => V.teams ? V.slots[i].tm : i;
+const speedOf = p => (3.6 + 0.45 * (p.spd || 0)) * (p.curse === 1 ? 0.78 : p.curse === 2 ? 1.8 : 1) * (p.hot ? 1.28 : 1) * (V.soft && p.k === 'b' ? 0.78 : 1);
+const teamOf = i => V.mode >= 2 ? 0 : V.teams ? V.slots[i].tm : i;
 const TEAMCOL = ['#ff4d4d', '#3db8ff'], TEAMNAME = ['Time Vermelho', 'Time Azul'];
 const colOf = i => V.teams ? TEAMCOL[V.slots[i].tm] : SLOTCOL[i];
 // teleporte: casa livre mais distante (até 3) na direção do olhar, atravessando blocos
