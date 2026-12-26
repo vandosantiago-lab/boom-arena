@@ -30,13 +30,15 @@ function introPhase() {   // chamado na contagem da 1ª rodada
       else introCard('cn', place, MAPS[V.map], F.robo ? '<p>O robô gigante está de volta</p>' : `<p>${V.mons.length + (V.wv | 0)} bichos${A.n > 1 ? ' contra ' + A.n + ' jogadores' : ' para eliminar'}</p>`, on1 ? 1.5 : 2.3);
     } else for (const t of F.l) mput('boom.in.b' + t, '1');
   }
-  UI.miC = cine; if (isSim() && V.mode) Sim.phT = cine ? 3 + UI.miT : on || (V.mode !== 3 && Game.mode === 'host') ? 5.4 : 3;
+  UI.miC = cine; if (isSim() && V.mode) Sim.phT = cine || on ? 3 + UI.miT : V.mode !== 3 && Game.mode === 'host' ? 5.4 : 3;
 }
+// recomeço geral da missão (dez/2026): quem tinha progresso antigo volta para a 1-1, com os bichos apresentados de novo
+try { if (localStorage.getItem('boom.adv2') == null) { localStorage.removeItem('boom.adv'); localStorage.removeItem('boom.in.adv'); for (let t = 0; t < 11; t++) localStorage.removeItem('boom.in.b' + t); const o = JSON.parse(localStorage.getItem('boom.opt') || 'null'); if (o) { o.fase = 0; o.fdif = 0; localStorage.setItem('boom.opt', JSON.stringify(o)); } localStorage.setItem('boom.adv2', '{}'); } } catch (e) { }
 // ---------- missão: progresso guardado neste aparelho, um para o Normal e outro para o Difícil ----------
 const Adv = {
   D: [null, null], hd: 0,
-  load() { let o = null; try { o = JSON.parse(localStorage.getItem('boom.adv') || 'null'); } catch (e) { } const f = o => { o = o && typeof o === 'object' ? o : {}; const A = v => Array.isArray(v) ? v : []; return { u: clamp(o.u | 0, 0, NW * NP - 1), s: A(o.s), pw: A(o.pw), win: o.win | 0, b: A(o.b) }; }; this.D = [f(o), f(o && o.h)]; this.hd = o && o.hd && this.D[0].win ? 1 : 0; return this; },
-  save() { try { localStorage.setItem('boom.adv', JSON.stringify(Object.assign({}, this.D[0], { h: this.D[1], hd: this.hd }))); } catch (e) { } },
+  load() { let o = null; try { o = JSON.parse(localStorage.getItem('boom.adv2') || 'null'); } catch (e) { } const f = o => { o = o && typeof o === 'object' ? o : {}; const A = v => Array.isArray(v) ? v : []; return { u: clamp(o.u | 0, 0, NW * NP - 1), s: A(o.s), pw: A(o.pw), win: o.win | 0, b: A(o.b) }; }; this.D = [f(o), f(o && o.h)]; this.hd = o && o.hd && this.D[0].win ? 1 : 0; return this; },
+  save() { try { localStorage.setItem('boom.adv2', JSON.stringify(Object.assign({}, this.D[0], { h: this.D[1], hd: this.hd }))); } catch (e) { } },
   tag: k => ((k / NP) | 0) + 1 + '-' + (k % NP + 1),
 };
 for (const k of ['u', 's', 'pw', 'win', 'b']) Object.defineProperty(Adv, k, { get() { return this.D[this.hd][k]; }, set(v) { this.D[this.hd][k] = v; } });
@@ -93,7 +95,7 @@ function arRoom() { arStop(); if (!isSim()) return goHome(); clearWorld(); V.ph 
 function popTick(dt) {
   if (UI.arWt && V.ph === 'mend' && V.mode === 3 && V.ar) advEnd();
   if (V.mode !== 3 || (V.ph !== 'play' && V.ph !== 'count')) { if (UI.cbC) { UI.cbC = 0; show('mcb', false); } return; } const S = { c: V.cb | 0 };
-  for (const q of V.pops || []) if (q.id > (UI.popId | 0)) { UI.popId = q.id; const e = document.createElement('div'); _v.set(wx(q.x), 1.1, wz(q.y)).project(cam); e.className = 'pop' + (q.c > 1 ? ' c' : ''); e.textContent = '+' + nf(q.v); e.style.left = clamp((_v.x * 0.5 + 0.5) * G.w, 34, G.w - 34) + 'px'; e.style.top = clamp((0.5 - _v.y * 0.5) * G.h, 70, G.h - 40) + 'px'; $('pops').appendChild(e); setTimeout(() => e.remove(), 1000); }
+  for (const q of V.pops || []) if (q.id > (UI.popId | 0)) { UI.popId = q.id; const e = document.createElement('div'); _v.set(wx(q.x), 1.1, wz(q.y)).project(cam); e.className = 'ptp' + (q.c > 1 ? ' c' : ''); e.textContent = '+' + nf(q.v); e.style.left = clamp((_v.x * 0.5 + 0.5) * G.w, 34, G.w - 34) + 'px'; e.style.top = clamp((0.5 - _v.y * 0.5) * G.h, 70, G.h - 40) + 'px'; $('pops').appendChild(e); setTimeout(() => e.remove(), 1000); }
   if (V.sc !== UI.scS) { UI.scS = V.sc; $('msc').textContent = nf(V.sc); }
   if (S.c !== UI.cbC) { const up = S.c > (UI.cbC | 0); UI.cbC = S.c; show('mcb', S.c > 1); if (S.c > 1 && up) { const e = $('mcb'); e.innerHTML = `<b>x${S.c}</b><span>${['', '', 'Combo', 'Combo', 'Demais!', 'Incrível!', 'Imparável!'][Math.min(S.c, 6)]}</span><i style="animation-duration:${COMBO_T}s"></i>`; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); Au.play('spark', 0.8); } }
 }

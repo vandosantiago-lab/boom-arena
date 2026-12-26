@@ -4,7 +4,7 @@ from run import *
 out = os.path.join(ROOT, 'test', 'shots'); w, h = [int(x) for x in (sys.argv[1] if len(sys.argv) > 1 else '390x844').split('x')]; T = '%dx%d' % (w, h)
 with sync_playwright() as p:
     b = launch(p); logs = []
-    ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1.5); route(ctx); ctx.add_init_script("try{localStorage.setItem('boom.q','2');localStorage.setItem('boom.nm','Vando');localStorage.setItem('boom.ob','1');localStorage.setItem('boom.in.adv','1');if(!localStorage.getItem('boom.adv'))localStorage.setItem('boom.adv',JSON.stringify({u:23,s:Array(24).fill(2),pw:Array(24).fill({maxB:4,range:4,spd:2,kick:1}),win:1}))}catch(e){}")
+    ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1.5); route(ctx); ctx.add_init_script("try{localStorage.setItem('boom.q','2');localStorage.setItem('boom.nm','Vando');localStorage.setItem('boom.ob','1');localStorage.setItem('boom.in.adv','1');if(!localStorage.getItem('boom.adv2'))localStorage.setItem('boom.adv2',JSON.stringify({u:23,s:Array(24).fill(2),pw:Array(24).fill({maxB:4,range:4,spd:2,kick:1}),win:1}))}catch(e){}")
     pg = newpage(ctx, False, logs); pg.goto('http://localhost:8123/web'); pg.wait_for_function('window.__boomReady||window.__boomErr', timeout=150000)
     def until(c, t=90):
         t0 = time.time()
