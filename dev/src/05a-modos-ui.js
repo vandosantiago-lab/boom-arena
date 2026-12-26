@@ -20,7 +20,7 @@ const MODE_TX = [
   { n: 'Missão', s: 'Equipe contra os bichos, 24 fases' },
 ];
 const MINTRO = {
-  m1: ['Novo modo', 'Batata quente', ['Está com a batata? <b>Encoste em alguém</b> para passar.', 'Ela explode em <b>15 segundos</b>. Quem estiver com ela sai.', 'Aqui ninguém tem bomba nem poder: é correr. O último vence.']],
+  m1: ['Novo modo', 'Batata quente', ['Está com a batata? <b>Encoste em alguém</b> para passar.', 'Ela explode em <b># segundos</b>. Quem estiver com ela sai.', 'Aqui ninguém tem bomba nem poder: é correr. O último vence.']],
   m2: ['Todos juntos', 'Contra o chefão', ['Saia das <b>casas vermelhas</b>: é ali que ele vai bater.', 'Quando o <b>peito abrir</b>, solte a bomba nas casas verdes, coladas nele.', 'Alguém caiu? <b>Encoste e espere 3 segundos</b> para levantar.']],
   m2s: ['Último desafio', 'Robô gigante', ['Saia das <b>casas vermelhas</b>: é ali que ele vai bater.', 'Quando o <b>peito abrir</b>, solte a bomba nas casas verdes, coladas nele.', 'Vá com calma: <b>paciência</b> vale mais que pressa.']],
   a: ['Como funciona', 'Missão', ['Elimine <b>todos os bichos</b>. Vários de uma vez valem <b>combo</b>.', 'A saída está <b>embaixo de uma caixa</b>. Fogo nela <b>acorda mais bichos</b>.', 'Caixas escondem <b>corações</b>: pegue e recupere uma vida.']],
@@ -35,7 +35,7 @@ function introCard(cls, tag, t, body, dur) { const e = $('mintro'); e.innerHTML 
 function introShow(key, tag, t, L) { if (mst('boom.in.' + key)) return false; mput('boom.in.' + key, '1'); introCard('ls', tag, t, `<ol>${L.map(q => `<li><span>${q}</span></li>`).join('')}</ol>`, 5.2); return true; }
 function introPhase() {   // chamado na contagem da 1ª rodada
   UI.fcs = null; if (V.rnd !== 1 || Game.mode === 'attract') return; let on = false, cine = false;
-  if (V.mode === 1 || V.mode === 2) { const q = MINTRO[V.mode === 2 && V.lv ? 'm2s' : 'm' + V.mode]; on = introShow('m' + V.mode, ...q); }
+  if (V.mode === 1 || V.mode === 2) { const q = MINTRO[V.mode === 2 && V.lv ? 'm2s' : 'm' + V.mode]; on = introShow('m' + V.mode, q[0], q[1], q[2].map(v => v.replace('#', V.potT || POT_T))); }
   if (V.mode === 3) {
     const A = V.adv; if (!A) return; const F = ADV[A.w].ph[A.p], k = UI.advK = A.w * NP + A.p, on1 = Game.mode === 'solo', place = `Fase ${Adv.tag(k)}`; UI.popId = Math.max(0, ...(V.pops || []).map(q => q.id)); monLoad([...new Set((F.b == null ? [] : [F.b]).concat(F.l, F.w || [], F.robo ? [7] : []))]); on = introShow('adv', ...MINTRO.a); if (!on && F.robo) on = introShow('m2', ...MINTRO.m2s);
     if (!on) {   // o bicho que a pessoa ainda não conhece (ou o bichão da fase) é apresentado de perto
@@ -48,7 +48,7 @@ function introPhase() {   // chamado na contagem da 1ª rodada
   UI.miC = cine; if (isSim() && V.mode) Sim.phT = cine || on ? 3 + UI.miT : V.mode !== 3 && Game.mode === 'host' ? 5.4 : 3;
 }
 // recomeço geral da missão (dez/2026): quem tinha progresso antigo volta para a 1-1, com os bichos apresentados de novo
-try { if (localStorage.getItem('boom.adv2') == null) { localStorage.removeItem('boom.adv'); localStorage.removeItem('boom.in.adv'); for (let t = 0; t < 11; t++) localStorage.removeItem('boom.in.b' + t); const o = JSON.parse(localStorage.getItem('boom.opt') || 'null'); if (o) { o.fase = 0; o.fdif = 0; localStorage.setItem('boom.opt', JSON.stringify(o)); } localStorage.setItem('boom.adv2', '{}'); } } catch (e) { }
+try { if (localStorage.getItem('boom.adv2') == null) { localStorage.removeItem('boom.adv'); localStorage.removeItem('boom.in.adv'); for (let t = 0; t < 11; t++) localStorage.removeItem('boom.in.b' + t); const o = JSON.parse(localStorage.getItem('boom.opt') || 'null'); if (o) { o.fase = 0; localStorage.setItem('boom.opt', JSON.stringify(o)); } localStorage.setItem('boom.adv2', '{}'); } } catch (e) { }
 // ---------- missão: progresso guardado neste aparelho ----------
 const Adv = {
   u: 0, s: [], pw: [], win: 0, b: [], f: [0, 0], ok: 0,   // f: fase em que travou e quantas vezes seguidas perdeu

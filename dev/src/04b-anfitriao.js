@@ -43,7 +43,7 @@ function migJoin(c, g) {   // convidado: passa para o novo anfitrião, no mesmo 
 function migHost(c, g) {   // eu assumo: monto a simulação a partir da última foto recebida e continuo de onde estava
   const old = Net.chan, hp = Net.hpid, me = Net.myI; Net.mig = null; Net.chan = c; Net.gen = g; Net.n = (Net.lastN > 0 ? Net.lastN : 0) + 100; Net.keyN = 0; Net.sig = ''; Net.sendT = 0; Net.req = []; Net.deny = {}; Net.frozen = false; Net.hpid = Net.gid;
   if (old) { if (old.hostLeft) old.leave(); else { if (Net.old) Net.old.leave(); Net.old = old; Net.oldT = performance.now(); } }
-  const o = Net.opt; if (o) { const K = ['map', 'bots', 'size', 'time', 'wins', 'shuf', 'teams', 'rev', 'mode', 'soft', 'fase', 'fdif']; K.forEach((k, i) => { if (o[i] != null && k !== 'soft') Game.opt[k] = o[i]; }); }
+  const o = Net.opt; if (o) { const K = ['map', 'bots', 'size', 'time', 'wins', 'shuf', 'teams', 'rev', 'mode', 'soft', 'fase', 'pot']; K.forEach((k, i) => { if (o[i] != null && k !== 'soft') Game.opt[k] = o[i]; }); }
   Game.rank = {}; for (const r of Net.rk || []) if (Array.isArray(r) && typeof r[5] === 'string') Game.rank[r[5]] = { nm: cleanName(r[0]), ch: clamp(r[1] | 0, 0, NCH - 1), mw: r[2] | 0, rw: r[3] | 0, mp: r[4] | 0 };
   Game.mode = 'host'; Game.li = V.ph === 'lobby' || me < 0 ? 0 : me; UI.mode = 'host'; if (V.ph !== 'lobby') migSim(me, hp); else UI.sig.lobby = UI.sig.head = '';
   c.presence({ v: 1, host: 1, nm: Game.name, ch: Game.ch, jt: Net.jt, pid: Net.gid }); show('recon', false); UI.sig.chips = ''; Last.save();

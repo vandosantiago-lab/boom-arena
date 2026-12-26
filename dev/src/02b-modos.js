@@ -1,6 +1,6 @@
 // ===================== MODOS: batata quente, família contra o chefão, aventura com bichos, medalhas =====================
 Sim.by = -1; Sim.adv = { w: 0, p: 0, nl: 1, pw: null, lv: 3 }; Sim.drops = [];
-const POT_T = 15, REVIVE_T = 3;
+const POT_T = 15, POTS = [10, 15, 20, 30, 45], REVIVE_T = 3;
 const COOP_PU = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5, 6, 8, 14];   // sem caveira, ladrão, tinta e banana: aqui todo mundo é do mesmo lado
 function rollCoop() { return COOP_PU[(Math.random() * COOP_PU.length) | 0]; }
 // adversários de um jogador: gente do outro time e bichos (o Fantasminha sumido não conta)
@@ -206,7 +206,7 @@ function advSetup(w, p, pw, lv, ez, pws) {   // aventura: o jogador é sempre a 
 function mkBoss(n) { Sim.lvl = V.mode === 3 ? 2 - advEz() : n ? (V.soft ? 0 : V.diff ? 2 : 1) : 1; const h = Math.round((n ? 6 + 3 * n : 8) * [0.7, 1, 1.3][Sim.lvl]); Sim.drops = []; Sim.bq = []; return { x: 6, y: 5, hp: h, mh: h, rg: 0, st: 0, t: -3.5, tx: 6, ty: 5, hit: 0 }; }
 function modeStart() {
   const on = V.slots.filter(s => s.k !== '-'); Sim.over = 0; Sim.respT = 0; Sim.sc = V.mode === 3 ? scNew() : null; V.pops = []; V.sc = 0; V.cb = 0; if (V.mode !== 3) { Sim.wv = null; V.wv = 0; } for (const s of V.slots) { s.star = 0; s._rt = 0; s._dw = 0; s.ent = 0; s.lv = V.mode === 3 ? Sim.adv.lv : 0; }
-  if (V.mode === 1) { V.t = 999; V.pot = { h: -1, t: POT_T, n: 2, from: -1, imm: 0, lock: 0, last: -1 }; for (const s of on) s.spd = 2; }
+  if (V.mode === 1) { V.t = 999; V.pot = { h: -1, t: V.potT || POT_T, n: 2, from: -1, imm: 0, lock: 0, last: -1 }; for (const s of on) s.spd = 2; }
   if (V.mode === 2) { V.t = 360; V.boss = mkBoss(on.length); V.lv = on.length === 1 ? 3 : 0; for (const s of on) { s.maxB = 2; s.range = 3; s.spd = 1; } }
   if (V.mode === 3) { const A = Sim.adv; V.t = advTime(A.w, A.p); V.lv = A.lv; for (const s of on) { const sp0 = s.spd; Object.assign(s, A.pws && A.pws[s.i] || A.pw); s.spd = Math.max(s.spd, sp0); if (A.n > 1) s._invT = Sim.time + 5; } if (ADV[A.w].ph[A.p].robo) { V.boss = mkBoss(A.n > 1 ? A.n : 0); for (const s of on) { s.maxB = Math.max(2, s.maxB); s.range = Math.max(3, s.range); } } }
 }
@@ -217,7 +217,7 @@ function potTick(dt) {
   const p = V.pot, al = V.slots.filter(s => s.k !== '-' && s.al); if (!p) return;
   if (p.h >= 0 && !V.slots[p.h].al) { p.last = p.h; p.h = -1; p.n = 1.5; }   // quem estava com ela foi atropelado ou saiu
   for (const s of al) { s.hot = s.i === p.h ? 1 : 0; }
-  if (p.h < 0) { if (al.length < 2) return; p.n -= dt; if (p.n <= 0) { let L = al.filter(s => !s.away && s.i !== p.last); if (!L.length) L = al; const s = L[(Math.random() * L.length) | 0]; p.h = s.i; p.t = POT_T; p.from = -1; p.lock = Sim.time + 0.6; } return; }
+  if (p.h < 0) { if (al.length < 2) return; p.n -= dt; if (p.n <= 0) { let L = al.filter(s => !s.away && s.i !== p.last); if (!L.length) L = al; const s = L[(Math.random() * L.length) | 0]; p.h = s.i; p.t = V.potT || POT_T; p.from = -1; p.lock = Sim.time + 0.6; } return; }
   const h = V.slots[p.h]; h.md.hold += dt; p.t -= dt;
   if (Sim.time > p.lock) { let o = null, bd = 0.85; for (const s of al) { if (s === h || (s.i === p.from && Sim.time < p.imm)) continue; const d = Math.abs(s.x - h.x) + Math.abs(s.y - h.y); if (d < bd) { bd = d; o = s; } } if (o) { h.md.pass++; p.from = h.i; p.imm = Sim.time + 1.5; p.lock = Sim.time + 0.45; p.h = o.i; o.hot = 1; h.hot = 0; for (const s of [o, h]) if (s.bot) { s.bot.path = []; s.bot.t = 0; } } }
   if (p.t <= 0) {   // explodiu (o fogo é só enfeite: quem está perto não sofre nada)

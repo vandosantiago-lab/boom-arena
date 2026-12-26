@@ -16,7 +16,8 @@ function genGrid() {
   }
 }
 
-function simSetupMatch(mapChoice, diff, time, wins, shuf, teams, rev, mode, soft) {
+function simSetupMatch(mapChoice, diff, time, wins, shuf, teams, rev, mode, soft, pot) {
+  V.potT = POTS.includes(pot | 0) ? pot | 0 : POT_T;   // batata quente: segundos até explodir
   V.mode = mode | 0; V.soft = soft ? 1 : 0; V.med = null; V.res = 0;
   Sim.shuf = !!shuf; V.teams = !!teams && !V.mode; V.revOn = !!rev && !V.mode;
   Sim.rt = clamp(time | 0 || ROUND_T, 60, 600); V.wn = clamp(wins | 0 || WINS, 1, 9);
