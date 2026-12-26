@@ -41,8 +41,8 @@ T('Prisma: avisa 1,1 s, alcança 4 casas, quebra só o 1º bloco', () => {
   arena([['Prisma', 0, 0], FAR]); put(2, 0, BLOCK); put(3, 0, BLOCK); abil(0, 3); step(1.2); eq([V.grid[idx(2, 0)] !== BLOCK, V.grid[idx(3, 0)]], [true, BLOCK], 'blocos');
 });
 T('Prisma tonto durante a carga: o raio sai mesmo assim; morto, não sai', () => {
-  arena([['Prisma', 0, 0], ['Ás', 3, 0], ['Meteoro', 12, 10]]); abil(0, 3); P(0)._stunT = Sim.time + 2; step(1.2); eq(P(1).al, 0, 'tonto dispara');
-  arena([['Prisma', 0, 0], ['Ás', 3, 0], ['Meteoro', 12, 10]]); abil(0, 3); S.killSlot(P(0), 1); step(1.3); eq(P(1).al, 1, 'morto não dispara');
+  arena([['Prisma', 0, 0], ['Ás', 3, 0], ['Ás', 12, 10]]); abil(0, 3); P(0)._stunT = Sim.time + 2; step(1.2); eq(P(1).al, 0, 'tonto dispara');
+  arena([['Prisma', 0, 0], ['Ás', 3, 0], ['Ás', 12, 10]]); abil(0, 3); S.killSlot(P(0), 1); step(1.3); eq(P(1).al, 1, 'morto não dispara');
 });
 T('Ás: três bombas de alcance 2, extras', () => { arena([['Ás', 0, 0, { range: 6 }], FAR]); ok(abil(0, 3), 'lança'); eq(V.bombs.map(b => [b.x, b.range]), [[2, 2], [3, 2], [4, 2]], 'bombas'); ok(S.reqBomb(0, 0, 0), 'ainda solta a normal'); });
 T('Aurora: engole a da frente, cospe a 4 casas; sozinha em 4 s; bomba comum', () => {
@@ -88,34 +88,24 @@ T('Relâmpago: ricochete quica 2 vezes, extra, alcance 2 a 4, uma por vez', () =
   arena([['Relâmpago', 0, 0, { range: 7 }], FAR]); ok(S.reqBomb(0, 0, 0), 'normal'); V.bombs.length = 0; ok(abil(0, 3), 'dispara'); const b = V.bombs[0]; eq([b.range, b.rc], [4, 2], 'bomba'); P(0)._cdT = 0; eq(abil(0, 3), false, 'segunda'); P(0).y = 10; P(0).x = 6; let rc = 2, t = 0; step(5, () => { if (V.bombs[0]) { t += DT; rc = Math.min(rc, b.rc); } }); ok(rc <= 0, 'quiques ' + rc); eq(LOG.boom.size, 1, 'explodiu'); ok(t < 4.6, 'tempo ' + t);
 });
 T('Relâmpago: virado para a parede não gasta', () => { arena([['Relâmpago', 0, 0], FAR]); P(0).d = 1; S.In.abil = true; step(0.3); eq([V.bombs.length, P(0).cd > 0, LOG.nope], [0, false, 'Vire para um lado livre'], 'nada'); });
-T('Meteoro: puxa o ar 0,4 s, depois queima frente e diagonais, quebra bloco, poupa quem saiu', () => {
-  arena([['Meteoro', 4, 4], foe(5, 4), foe(6, 4), foe(4, 10), FAR]); put(4, 5, EMPTY); ok(abil(0, 3), 'sopra'); step(0.3); eq([P(1).al, P(2).al], [1, 1], 'aviso não queima'); P(2).x = 8; step(0.2); eq([P(1).al, P(2).al, P(0).al, P(0).kl], [0, 1, 1, 1], 'fogo'); ok(V.flames.some(f => f.bt === 8 && !f.ice), 'tipo');
-  arena([['Meteoro', 4, 4], FAR]); put(5, 4, BLOCK); put(6, 4, BLOCK); abil(0, 3); step(0.45); eq([V.grid[idx(5, 4)] !== BLOCK, V.grid[idx(6, 4)]], [true, BLOCK], 'só o primeiro bloco');
-});
-T('Meteoro: o próprio sopro não queima quem soprou, o dos outros queima', () => { arena([['Meteoro', 4, 2], ['Meteoro', 8, 2], FAR]); abil(0, 3); step(0.45); P(0).x = 5; step(0.1); eq(P(0).al, 1, 'próprio'); step(0.6); P(0).x = 6; abil(1, 1); step(0.5); eq(P(0).al, 0, 'do outro'); });
-T('Meteoro: virado para pilar ou parede não sai nem gasta; morto no meio não sopra', () => {
-  arena([['Meteoro', 4, 5], FAR]); P(0).d = 3; eq([abil(0, 3), S.abilWhy(P(0), P(0)) !== '', P(0)._cdT <= Sim.time], [false, true, true], 'pilar');
-  arena([['Meteoro', 4, 4], foe(5, 4), FAR]); abil(0, 3); S.killSlot(P(0), 1); step(0.6); eq(P(1).al, 1, 'cancelado');
-});
 T('Cometa: a bomba lançada é extra', () => { arena([['Cometa', 0, 0], FAR]); ok(S.reqBomb(0, 0, 0), 'normal'); ok(abil(0, 3), 'lança'); eq(V.bombs.length, 2, 'bombas'); });
 T('Galinha: persegue, explode no adversário e dura 2 s', () => {
-  arena([['Seu Pintinho', 0, 0], foe(4, 0), FAR]); ok(abil(0, 3), 'solta'); P(0).y = 4; step(2); eq([P(1).al, P(0).al, V.bombs.length], [0, 1, 0], 'pegou');
-  arena([['Seu Pintinho', 0, 0], foe(12, 0), FAR]); ok(abil(0, 3), 'solta'); const x0 = V.bombs[0].x; let x = x0, t = 0; P(0).y = 6; step(2.2, () => { if (V.bombs[0]) { x = V.bombs[0].x; t += DT; } }); ok(Math.abs(t - 2) < 0.08, 'tempo ' + t); ok(x - x0 > 4 && x - x0 < 4.6, 'andou ' + (x - x0)); eq(P(1).al, 1, 'longe');
+  arena([['Zé Pintinho', 0, 0], foe(4, 0), FAR]); ok(abil(0, 3), 'solta'); P(0).y = 4; step(2); eq([P(1).al, P(0).al, V.bombs.length], [0, 1, 0], 'pegou');
+  arena([['Zé Pintinho', 0, 0], foe(12, 0), FAR]); ok(abil(0, 3), 'solta'); const x0 = V.bombs[0].x; let x = x0, t = 0; P(0).y = 6; step(2.2, () => { if (V.bombs[0]) { x = V.bombs[0].x; t += DT; } }); ok(Math.abs(t - 2) < 0.08, 'tempo ' + t); ok(x - x0 > 4 && x - x0 < 4.6, 'andou ' + (x - x0)); eq(P(1).al, 1, 'longe');
 });
 T('Galinha: sem caminho livre não sai, não gasta recarga e explica por quê', () => {
   for (const wall of [BLOCK, SOLID, 'bomba']) {
-    arena([['Seu Pintinho', 0, 0], FAR]); if (wall === 'bomba') { S.mkBomb(1, 2, 0, 0, 9); S.mkBomb(1, 0, 2, 0, 9); } else { put(2, 0, wall); put(0, 2, wall); }
+    arena([['Zé Pintinho', 0, 0], FAR]); if (wall === 'bomba') { S.mkBomb(1, 2, 0, 0, 9); S.mkBomb(1, 0, 2, 0, 9); } else { put(2, 0, wall); put(0, 2, wall); }
     eq(S.abilWhy(P(0), P(0)), 'Sem caminho livre até um adversário', 'motivo'); S.In.abil = true; step(0.3); eq([V.bombs.filter(b => b.hen).length, P(0).cd, P(0).al, LOG.nope], [0, 0, 1, 'Sem caminho livre até um adversário'], 'recusou');
     eq(abil(0, 3), false, 'pedido do convidado também é recusado'); eq(P(0)._cdT <= Sim.time, true, 'sem gastar');
   }
-  arena([['Seu Pintinho', 0, 0], ['Ás', 2, 0], FAR], { tms: [0, 0, 1] }); put(4, 0, BLOCK); put(0, 2, BLOCK); put(2, 2, BLOCK); eq(S.abilWhy(P(0), P(0)), 'Sem caminho livre até um adversário', 'colega não conta');
+  arena([['Zé Pintinho', 0, 0], ['Ás', 2, 0], FAR], { tms: [0, 0, 1] }); put(4, 0, BLOCK); put(0, 2, BLOCK); put(2, 2, BLOCK); eq(S.abilWhy(P(0), P(0)), 'Sem caminho livre até um adversário', 'colega não conta');
 });
-T('Galinha: caminho some no meio da corrida e ela não volta para cima do dono', () => { arena([['Seu Pintinho', 0, 0], FAR]); ok(abil(0, 3), 'solta'); step(0.9); const x = V.bombs[0].x; put(Math.ceil(x) + 1, 0, SOLID); for (let y = 1; y < GH; y++) for (let xx = 0; xx < GW; xx++) if (y === 1 && !(xx & 1)) put(xx, 1, SOLID); let mn = 99; step(1.3, () => { if (V.bombs[0]) mn = Math.min(mn, V.bombs[0].x); }); ok(mn >= x - 0.01, 'voltou para ' + mn); });
+T('Galinha: caminho some no meio da corrida e ela não volta para cima do dono', () => { arena([['Zé Pintinho', 0, 0], FAR]); ok(abil(0, 3), 'solta'); step(0.9); const x = V.bombs[0].x; put(Math.ceil(x) + 1, 0, SOLID); for (let y = 1; y < GH; y++) for (let xx = 0; xx < GW; xx++) if (y === 1 && !(xx & 1)) put(xx, 1, SOLID); let mn = 99; step(1.3, () => { if (V.bombs[0]) mn = Math.min(mn, V.bombs[0].x); }); ok(mn >= x - 0.01, 'voltou para ' + mn); });
 T('abilWhy e reqAbility concordam em arenas sorteadas (o botão nunca mente)', () => {
   for (const c of CHARS) if (c.k !== 6) for (let n = 0; n < 120; n++) { arena([[c.name, 0, 0], FAR, ['Ás', 6, 5]]); for (let i = 0; i < N; i++) if (V.grid[i] === EMPTY && S.rnd() < 0.45) V.grid[i] = BLOCK; const f = []; for (let i = 0; i < N; i++) if (!(i % GW & 1 && (i / GW | 0) & 1)) f.push(i); const at = k => { const q = f[(S.rnd() * f.length) | 0]; V.grid[q] = EMPTY; P(k).x = q % GW; P(k).y = (q / GW) | 0; }; at(0); at(1); at(2); for (let k = 0; k < 5; k++) { const q = f[(S.rnd() * f.length) | 0]; if (V.grid[q] === EMPTY && !S.bombAtCell(q % GW, (q / GW) | 0)) S.mkBomb(1, q % GW, (q / GW) | 0, 0, 2); }
     P(0).d = (S.rnd() * 4) | 0; const why = S.abilWhy(P(0), P(0)), r = abil(0); if ((why === '') !== !!r) throw new Error(c.name + ': abilWhy "' + why + '" e reqAbility ' + r); if (!r && P(0)._cdT > Sim.time) throw new Error(c.name + ' gastou sem sair'); }
 });
-T('Abracadabro: 4 blocos colados viram itens; sem bloco não gasta', () => { arena([['Abracadabro', 4, 4], FAR]); eq(abil(0), false, 'vazio'); eq(P(0)._cdT <= Sim.time, true, 'recarga'); for (const q of [[3, 4], [5, 4], [4, 3], [4, 5]]) put(q[0], q[1], BLOCK); ok(abil(0), 'mágica'); step(0.4); eq(V.pus.length, 4, 'itens'); });
 T('bomba saltitante: só a próxima, pula 3 vezes e explode', () => { arena([['Ás', 0, 0, { maxB: 2 }], FAR]); S.applyPU(P(0), 14); eq(P(0).bnc, 1, 'posse'); ok(S.reqBomb(0, 0, 0), 'solta'); const b = V.bombs[0]; P(0).y = 4; P(0).x = 0; ok(S.reqBomb(0, 0, 4), '2ª'); eq([b.hop, V.bombs[1].hop, P(0).bnc], [3, undefined, 0], 'só uma'); P(0).x = 6; P(0).y = 10; step(2.4); eq([b.hop, b.x], [0, 6], 'pulou'); step(2); eq(LOG.boom.size, 2, 'explosões'); });
 T('ladrão: ignora quem não tem nada e leva a saltitante', () => { arena([['Ás', 0, 0], ['Ás', 1, 0], ['Ás', 6, 0, { bnc: 1, punch: 1 }], FAR]); S.applyPU(P(0), 10); eq([P(0).bnc, P(0).punch, P(2).bnc, P(2).punch], [1, 1, 0, 0], 'roubo'); });
 T('soco e luva usam a direção de quem apertou', () => { arena([['Ás', 4, 4, { punch: 1 }], FAR]); S.mkBomb(1, 4, 5, 0, 2.5); P(0).d = 3; ok(S.reqBomb(0, 4, 4, false, 0), 'soco'); eq([V.bombs.length, V.bombs[0].x, V.bombs[0].y], [1, 4, 8], 'baixo'); });
@@ -132,7 +122,7 @@ T('toque adiantado: bomba apertada saindo da casa ocupada sai na próxima; toque
   arena([['Ás', 0, 0, { maxB: 3 }], FAR]); S.In.x = 1; const press = () => { S.In.bomb = true; S.In.bT = Sim.time * 1000 + 1e6; }; press(); step(DT); eq(V.bombs.length, 1, '1ª'); step(0.09); S.Game.bombAt = -1e9; press(); step(0.12); eq(V.bombs.map(b => b.x), [0, 1], 'na casa seguinte');
   arena([['Ás', 0, 0, { maxB: 3 }], FAR]); press(); step(DT); press(); step(0.3); eq(V.bombs.length, 1, 'parado');
 });
-T('causa da eliminação tem nome para todo tipo de ataque', () => { for (const [bt, ch, w] of [[8, 'Meteoro', 'sopro de fogo'], [9, 'Seu Pintinho', 'galinha'], [6, 'Relâmpago', 'ricochete'], [6, 'Ás', 'bombardeio'], [6, 'Aurora', 'bomba cuspida'], [6, 'Cometa', 'arremesso'], [5, 'Ás', 'atômica'], [3, 'Camaleoa', 'mina'], [7, 'Vupt', 'clone'], [1, 'Detonador', 'remota']]) { arena([[ch, 0, 0], foe(6, 0), FAR]); V.flames.push({ id: 1, x: 6, y: 0, cells: [[6, 0]], ttl: 1, bt, o: 0 }); const m = S.deathWhy(0, 1); ok(m.toLowerCase().includes(w), ch + ': ' + m); } });
+T('causa da eliminação tem nome para todo tipo de ataque', () => { for (const [bt, ch, w] of [[9, 'Zé Pintinho', 'galinha'], [6, 'Relâmpago', 'ricochete'], [6, 'Ás', 'bombardeio'], [6, 'Aurora', 'bomba cuspida'], [6, 'Cometa', 'arremesso'], [5, 'Ás', 'atômica'], [3, 'Camaleoa', 'mina'], [7, 'Vupt', 'clone'], [1, 'Detonador', 'remota']]) { arena([[ch, 0, 0], foe(6, 0), FAR]); V.flames.push({ id: 1, x: 6, y: 0, cells: [[6, 0]], ttl: 1, bt, o: 0 }); const m = S.deathWhy(0, 1); ok(m.toLowerCase().includes(w), ch + ': ' + m); } });
 
 // ---------- regras ----------
 T('empate só com dois lados vivos: quem matou no último instante vence', () => { arena([['Ás', 0, 0], FAR]); V.t = 0.1; V.grid.fill(EMPTY); V.sh = N; S.killSlot(P(1), 0); step(0.5); eq([V.ph, V.win], ['rend', 0], 'resultado'); });

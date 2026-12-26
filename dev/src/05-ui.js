@@ -293,7 +293,7 @@ function avatar(ch, col, cls = '') { const src = G.portraits[ch]; return `<span 
 
 UI.init = function () {
   const L = $('labels'); for (let i = 0; i < NS; i++) { const d = document.createElement('div'); d.className = 'lab'; d.style.display = 'none'; d.style.color = colOf(i); L.appendChild(d); UI.labs.push(d); }
-  try { Game.name = cleanName(localStorage.getItem('boom.nm') || 'Jogador'); Game.ch = clamp(parseInt(localStorage.getItem('boom.ch')) || 0, 0, NCH - 1); Au.on = localStorage.getItem('boom.snd') !== '0'; Au.vib = localStorage.getItem('boom.vib') !== '0'; Mu.on = localStorage.getItem('boom.mus') !== '0'; Game.cam = clamp(parseInt(localStorage.getItem('boom.cam')) || 0, 0, 2); Game.joy = clamp(parseInt(localStorage.getItem('boom.joy2')) || 0, 0, 1); { const sv = parseInt(localStorage.getItem('boom.sens3')), old = parseInt(localStorage.getItem('boom.sens2')); Game.sens = clamp(isNaN(sv) ? (isNaN(old) ? 1 : old) : sv, 0, 4); Game.qLock = localStorage.getItem('boom.q') !== null; }   /* quem escolheu a qualidade fica com ela */ } catch (e) { }
+  try { Game.name = cleanName(localStorage.getItem('boom.nm') || 'Jogador'); { let h = parseInt(localStorage.getItem('boom.ch')) || 0; if (!localStorage.getItem('boom.h11')) { h = [0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9, 10, 0][h] || 0; localStorage.setItem('boom.h11', '1'); localStorage.setItem('boom.ch', h); } Game.ch = clamp(h, 0, NCH - 1); } Au.on = localStorage.getItem('boom.snd') !== '0'; Au.vib = localStorage.getItem('boom.vib') !== '0'; Mu.on = localStorage.getItem('boom.mus') !== '0'; Game.cam = clamp(parseInt(localStorage.getItem('boom.cam')) || 0, 0, 2); Game.joy = clamp(parseInt(localStorage.getItem('boom.joy2')) || 0, 0, 1); { const sv = parseInt(localStorage.getItem('boom.sens3')), old = parseInt(localStorage.getItem('boom.sens2')); Game.sens = clamp(isNaN(sv) ? (isNaN(old) ? 1 : old) : sv, 0, 4); Game.qLock = localStorage.getItem('boom.q') !== null; }   /* quem escolheu a qualidade fica com ela */ } catch (e) { }
   $('nm').value = Game.name === 'Jogador' ? '' : Game.name;
   $('nm').addEventListener('input', () => { Game.name = cleanName($('nm').value); try { localStorage.setItem('boom.nm', Game.name); } catch (e) { } });
   uiOptLoad(); UI.renderChars();
@@ -313,6 +313,7 @@ UI.init = function () {
   tap('b-pause', () => togglePause()); tap('b-resume', () => togglePause());
   tap('b-set', () => UI.openSettings()); tap('b-opts', () => { if (isSim()) { clearWorld(); V.ph = 'lobby'; } }); tap('b-hset', () => UI.openSettings()); tap('b-lset', () => UI.openSettings()); tap('pz-set', () => UI.openSettings()); tap('pz-quit', () => { if (V.mode === 3) advQuit(); else goHome(); });
   tap('b-hero', () => UI.openHeroes()); tap('b-hback', () => UI.openHeroes(false)); tap('b-hok', () => UI.openHeroes(false)); tap('hs-prev', () => UI.pickChar(Game.ch - 1)); tap('hs-next', () => UI.pickChar(Game.ch + 1));
+  $('hs-pic').addEventListener('click', () => vitAgain());
   { let sx = null; const st = $('hs-pic'); st.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); st.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 36) { Au.play('click'); UI.pickChar(Game.ch + (dx < 0 ? 1 : -1)); } }, { passive: true }); }
   $('nm').addEventListener('keydown', e => { if (e.key === 'Enter') $('nm').blur(); });
   // toque duplo: o segundo toque cairia num botão da tela que acabou de abrir embaixo do dedo
@@ -426,51 +427,18 @@ UI.renderChars = function () {
     $('hgrid').innerHTML = th('ch hch') + `<button class="ch hch rnd" data-c="-1" aria-label="Sortear um herói">${DADO}</button>`; UI.sig.hc = -1;
   }
   for (const id of ['hgrid']) { const box = $(id); for (const b of box.children) { const on = +b.dataset.c === Game.ch; b.classList.toggle('sel', on); if (on && box.clientWidth && box.scrollWidth > box.clientWidth) box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; } }
-  $('b-hero').style.setProperty('--c', c.col); $('hc-pic').innerHTML = abIcon(c.k); $('hc-n').textContent = c.name; $('hc-p').textContent = c.tag;
-  $('hs-info').style.setProperty('--c', c.col); UI.abDt = performance.now();
-  $('hs-name').textContent = c.name; $('hs-tag').style.setProperty('--c', c.col); $('hs-tag').innerHTML = abIcon(c.k) + esc(c.tag); $('chdesc').textContent = c.desc;
-  $('hs-meta').innerHTML = `<span>Botão <b>${c.btn}</b></span><span>Pode usar a cada <b>${String(c.cd).replace('.', ',')} s</b></span>`; $('b-hok').textContent = 'Escolher ' + c.name; $('hs-n').textContent = (Game.ch + 1) + '/' + NCH;
+  document.documentElement.style.setProperty('--acc', c.ac); $('hc-n').textContent = c.name; $('hc-p').textContent = c.tag;
+  $('hs-name').textContent = c.name; $('hs-say').textContent = c.say; $('chdesc').textContent = c.desc;
+  $('hs-meta').innerHTML = `<span><small>Poder</small><b>${c.tag}</b></span><span><small>Recarga</small><b>${String(c.cd).replace('.', ',')} segundos</b></span>`; $('b-hok').textContent = 'Escolher ' + c.name; $('hs-n').textContent = (Game.ch + 1) + ' / ' + NCH;
   UI.sig.lobby = '';
   if (!UI.charsBound) { UI.charsBound = true; for (const id of ['hgrid']) $(id).addEventListener('click', e => { const b = e.target.closest('.ch'); if (!b) return; Au.init(); Au.play('click'); const c = +b.dataset.c; UI.pickChar(c < 0 ? Game.ch + 1 + (Math.random() * (NCH - 1) | 0) : c); }); }
 };
 UI.pickChar = function (c) { Game.ch = (c + NCH) % NCH; try { localStorage.setItem('boom.ch', Game.ch); } catch (e) { } UI.renderChars(); if (Game.mode === 'host' && Net.chan) Net.chan.presence({ ch: Game.ch, nm: Game.name }); };
-UI.openHeroes = function (on = true) { show('heroes', on); if (on) { UI.renderChars(); UI.abDt = performance.now(); if (!UI.abDr) UI.abDr = requestAnimationFrame(UI.abDemo); } };
-// ---------- demonstração animada do poder (mini-arena de 7 x 2,5 casas) ----------
-UI.abDemo = function () {
-  UI.abDr = 0; if ($('heroes').classList.contains('hide')) return; UI.abDr = requestAnimationFrame(UI.abDemo);
-  const now = performance.now(); if (now - (UI.abDl || 0) < 28) return; UI.abDl = now;
-  const cvs = $('hs-demo'), x = cvs.getContext('2d'), S = 90, c = CHARS[Game.ch], k = c.k, p = abCalm() ? 0.6 : ((now - UI.abDt) / 3400) % 1, Y = 1;
-  const seg = (a, b) => clamp((p - a) / (b - a), 0, 1), on = (a, b) => p >= a && p < b, ez = u => u * u * (3 - 2 * u);
-  if (!UI.abIm) UI.abIm = {}; const im = q => { const u = G.portraits[q]; if (!u) return null; let o = UI.abIm[q]; if (!o || o.u !== u) { o = UI.abIm[q] = new Image(); o.u = u; o.src = u; } return o.complete && o.width ? o : null; };
-  x.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) { x.fillStyle = (i + j) & 1 ? '#2b3160' : '#333a70'; x.fillRect(i * S, j * S - 22, S, S); } x.translate(0, -22);
-  const C = v => (v + 0.5) * S;
-  const face = (q, X, Yy, sc, al, col) => { x.save(); x.globalAlpha *= al; x.translate(C(X), C(Yy)); x.scale(sc, sc); x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(0, 36, 30, 8, 0, 0, 7); x.fill(); x.beginPath(); x.arc(0, 0, 35, 0, 7); x.fillStyle = col; x.fill(); x.save(); x.beginPath(); x.arc(0, 0, 30, 0, 7); x.clip(); const m = im(q); if (m) x.drawImage(m, 24, 14, 240, 240, -31, -31, 62, 62); x.restore(); x.restore(); };
-  const H = (X, Yy = Y, sc = 1, al = 1) => face(Game.ch, X, Yy, sc, al, '#fff'), foe = (Game.ch + 3) % NCH;
-  const E = (X, Yy, tk) => { if (tk && p > tk) { const u = Math.min(1, (p - tk) / 0.16); x.save(); x.globalAlpha = 1 - u; x.translate(0, -50 * u); face(foe, X, Yy, 1 + u * 0.3, 1, '#ff4d4d'); x.restore(); if (u < 1) { x.font = '900 44px system-ui'; x.textAlign = 'center'; x.fillStyle = '#ffe45c'; x.fillText('✕', C(X), C(Yy) + 16); } } else face(foe, X, Yy, 1, 1, '#ff4d4d'); };
-  const B = (X, Yy = Y, al = 1, col = '#14162c', r = 25) => { x.save(); x.globalAlpha = al; const b = 1 + Math.sin(now / 70) * 0.05; x.fillStyle = col; x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 3; x.beginPath(); x.arc(C(X), C(Yy) + 5, r * b, 0, 7); x.fill(); x.stroke(); x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.ellipse(C(X) - r * 0.35, C(Yy) - r * 0.3, r * 0.26, r * 0.15, -0.6, 0, 7); x.fill(); x.fillStyle = now % 160 < 80 ? '#fff6cf' : '#ff9d1c'; x.beginPath(); x.arc(C(X) + r * 0.6, C(Yy) - r * 0.95, 8, 0, 7); x.fill(); x.restore(); };
-  const K = (X, Yy = Y) => { x.fillStyle = '#8a5a2c'; x.fillRect(X * S + 7, Yy * S + 7, S - 14, S - 14); x.fillStyle = '#c98f4c'; x.fillRect(X * S + 13, Yy * S + 13, S - 26, S - 26); x.strokeStyle = '#8a5a2c'; x.lineWidth = 8; x.beginPath(); x.moveTo(X * S + 16, Yy * S + 16); x.lineTo(X * S + S - 16, Yy * S + S - 16); x.stroke(); };
-  const F = (L, a, b, col = ['#ff5a1f', '#ffb21e', '#fff3b0']) => { if (!on(a, b)) return; const u = seg(a, b), z = Math.sin(Math.min(1, u * 1.15) * Math.PI) * 0.5 + 0.5; x.save(); x.globalAlpha = Math.min(1, (1 - u) * 3); for (let q = 0; q < 3; q++) { x.fillStyle = col[q]; for (const g of L) { const w = S * z * [1, 0.7, 0.36][q], j = Math.sin(now / 40 + g[0] * 3 + q) * 3; x.beginPath(); x.arc(C(g[0]) + j, C(g[1]) - j, w * 0.56, 0, 7); x.fill(); } } x.restore(); };
-  const X4 = (X, n = 1) => { const L = [[X, Y], [X, 0], [X, 2]]; for (let q = 1; q <= n; q++) L.push([X - q, Y], [X + q, Y]); return L; };
-  const arc = (a, b, X0, X1, h = 1) => { const u = seg(a, b); B(X0 + (X1 - X0) * u, Y - Math.sin(u * Math.PI) * h); }, tap = (a, X, Yy = Y) => { const u = seg(a, a + 0.12); if (u > 0 && u < 1) { x.strokeStyle = c.col; x.globalAlpha = 1 - u; x.lineWidth = 8; x.beginPath(); x.arc(C(X), C(Yy), 34 + 26 * u, 0, 7); x.stroke(); x.globalAlpha = 1; } };
-  if (k === 0) { if (on(0.1, 0.6)) B(3); H(3 - 2.6 * ez(seg(0.14, 0.4))); tap(0.56, 0.4); E(6 - 2 * ez(seg(0.2, 0.55)), Y, 0.62); F(X4(3, 2).filter(g => g[0] > 0.9), 0.6, 0.86); }
-  else if (k === 1) { K(1); if (p < 0.64) K(2); H(0); tap(0.14, 0); if (on(0.16, 0.42)) arc(0.16, 0.42, 0, 4, 1.1); if (on(0.42, 0.62)) B(4); E(5, Y, 0.65); F(X4(4, 1), 0.62, 0.88); }
-  else if (k === 5) { if (p < 0.5) B(1); F(X4(1, 2).filter(g => g[0] >= 0), 0.5, 0.78); H(3); tap(0.24, 3); if (on(0.26, 0.92)) { x.strokeStyle = '#6fd6ff'; x.fillStyle = 'rgba(90,200,255,.25)'; x.lineWidth = 7; x.beginPath(); x.arc(C(3), C(Y), 45 + Math.sin(now / 90) * 2, 0, 7); x.fill(); x.stroke(); } }
-  else if (k === 6) { K(2); K(3); E(0, Y); const a = p < 0.4 ? 1 - seg(0.32, 0.4) : 0, b = seg(0.44, 0.52); if (a > 0) H(1, Y, a, a); if (b > 0) H(4, Y, b, b); tap(0.3, 1); tap(0.44, 4); if (on(0.36, 0.5)) { x.fillStyle = 'rgba(255,110,190,.8)'; for (let q = 0; q < 9; q++) { x.beginPath(); x.arc(C(1 + 3 * seg(0.34, 0.48) - q * 0.12), C(Y) + Math.sin(q * 9) * 20, 8 - q * 0.7, 0, 7); x.fill(); } } }
-  else if (k === 8) { if (on(0.12, 0.64)) B(3, Y, 0.38, '#2f9e5f'); H(3 - 3 * ez(seg(0.16, 0.42))); tap(0.12, 3); E(6 - 2.4 * ez(seg(0.3, 0.62)), Y, 0.66); F(X4(3, 1), 0.64, 0.88); }
-  else if (k === 12) { if (p < 0.56) K(5); H(0); if (on(0.12, 0.46)) { x.fillStyle = `rgba(255,79,216,${0.16 + 0.14 * Math.sin(now / 45)})`; x.fillRect(S, S * 1.2, S * 4, S * 0.6); tap(0.12, 0); } if (on(0.46, 0.72)) { const w = Math.sin(seg(0.46, 0.72) * Math.PI) * 30; for (const [q, l] of [[1, '#ff4fd8'], [0.45, '#fff']]) { x.fillStyle = l; x.fillRect(C(0) + 30, C(Y) - w * q, S * 4.6, w * 2 * q); } } E(3, Y, 0.5); }
-  else if (k === 13) { H(0); tap(0.14, 0); for (let q = 0; q < 3; q++) { const X = 2 + q; if (on(0.15, 0.4)) { const u = seg(0.15, 0.4); B(X * u, Y - Math.sin(u * Math.PI) * 1.1, 1, '#14162c', 18); } else if (on(0.4, 0.58 + q * 0.04)) B(X, Y, 1, '#14162c', 18); F([[X, Y], [X, 0], [X, 2]], 0.58 + q * 0.04, 0.84 + q * 0.04); } E(4, 0, 0.68); }
-  else if (k === 18) { H(0); tap(0.1, 0); const u = seg(0.12, 0.62), q = u < 0.42 ? 1 + 5 * u / 0.42 : u < 0.8 ? 6 - 5 * (u - 0.42) / 0.38 : 1 + 3 * (u - 0.8) / 0.2; if (on(0.12, 0.66)) B(q); E(4, 0, 0.68); F(X4(4, 1), 0.66, 0.9); }
-  else if (k === 16) { const u = seg(0.2, 0.32); if (p < 0.32) B(1 - u, Y, 1, '#14162c', 25 * (1 - u) + 2); H(0, Y, on(0.3, 0.54) ? 1.28 + Math.sin(now / 60) * 0.04 : 1); tap(0.2, 0); tap(0.54, 0); if (on(0.54, 0.7)) arc(0.54, 0.7, 0, 4, 0.4); E(5, Y, 0.72); F(X4(4, 1), 0.7, 0.92); }
-  else if (k === 19) { if (p < 0.42) K(3, 2); H(1); tap(0.26, 1); F([[2, 1], [3, 1], [2, 0], [2, 2]], 0.3, 0.74); E(3, Y, 0.38); }
-  else if (k === 15) { H(0); tap(0.12, 0); if (on(0.14, 0.66)) H(0.9 + 3.1 * seg(0.14, 0.66), Y, 0.86, 0.55 + 0.25 * Math.sin(now / 60)); E(5, Y, 0.68); F(X4(4, 1), 0.66, 0.9); }
-  else if (k === 20) { H(0); tap(0.12, 0); const u = ez(seg(0.14, 0.62)); if (on(0.14, 0.64)) { x.font = '56px system-ui'; x.textAlign = 'center'; x.save(); x.translate(C(1 + 3.4 * u), C(Y) + 18 - Math.abs(Math.sin(now / 60)) * 14); x.scale(-1, 1); x.fillText('🐔', 0, 0); x.restore(); } E(4 + 1.4 * ez(seg(0.2, 0.6)), Y, 0.66); F(X4(4.6, 1), 0.64, 0.88); }
-  else if (k === 21) { const L = [[2, 1], [4, 1], [3, 0], [3, 2]], u = seg(0.38, 0.5); L.forEach((g, q) => { if (p < 0.38) K(g[0], g[1]); else { const o = G.abIc || (G.abIc = {}), t = [0, 1, 2, 3][q]; let m = o[t]; if (!m) { m = o[t] = new Image(); m.src = G.icons[t]; } const w = 60 * u * (1 + Math.sin(u * 3.14) * 0.4); x.fillStyle = PU_BG[t]; x.fillRect(C(g[0]) - w / 2, C(g[1]) - w / 2, w, w); if (m.complete) x.drawImage(m, C(g[0]) - w * 0.42, C(g[1]) - w * 0.42, w * 0.84, w * 0.84); } }); H(3, Y); tap(0.34, 3); if (on(0.36, 0.6)) { x.fillStyle = '#ffe45c'; for (let q = 0; q < 12; q++) { const a = q * 0.524 + p * 6, r = 40 + 90 * seg(0.36, 0.6); x.beginPath(); x.arc(C(3) + Math.cos(a) * r, C(Y) + Math.sin(a) * r, 6 * (1 - seg(0.36, 0.6)), 0, 7); x.fill(); } } }
-  else { H(1); }
-};
+UI.openHeroes = function (on = true) { show('heroes', on); if (on) UI.renderChars(); };
 // ---------- configurações ----------
 UI.renderSettings = function () {
   const row = (label, opts, cur, key, why) => `<div class="srow c"><span>${label}</span>${why ? `<i>${why}</i>` : ''}<div class="chips">${opts.map((o, i) => `<button class="chip${i === cur ? ' sel' : ''}" data-k="${key}" data-v="${i}">${o}</button>`).join('')}</div></div>`;
-  const swt = (label, on, key, why) => `<div class="srow"><span>${label}</span><i>${why}</i><button class="sw${on ? ' on' : ''}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${label}" data-k="${key}" data-v="${on ? 0 : 1}"></button></div>`;
+  const swt = (label, on, key, why) => `<div class="srow"><span>${label}</span><i>${why}</i><button class="sw${on ? ' on' : ''}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${label}" data-k="${key}" data-v="${on ? 0 : 1}">${on ? 'Ligado' : 'Desligado'}</button></div>`;
   const grp = (t, rows) => `<div class="sgrp"><h4>${t}</h4>${rows}</div>`, ing = !!G.inGame;
   $('set-body').innerHTML = '<div class="sgrid">' + grp('Som', swt('Efeitos', Au.on, 'snd', 'Explosões, itens e avisos') + swt('Música', Mu.on, 'mus', 'Toca durante a partida') + swt('Falas', Fala.on, 'fala', 'As vozes gravadas da família'))
     + grp('Controles', row('Direcional', ['Solto', 'Fixo'], Game.joy, 'joy', Game.joy ? 'Fica sempre no mesmo lugar da tela.' : 'Aparece onde você encostar o dedo.') + row('Sensibilidade', ['1', '2', '3', '4', '5'], Game.sens, 'sens', '1 é o mais firme, 5 o mais rápido. Teste abaixo.') + '<div id="joytest"><i></i><b>Arraste o dedo aqui</b></div>' + swt('Vibração', Au.vib, 'vib', 'O celular treme nas explosões'))
@@ -490,7 +458,7 @@ UI.openSettings = function () { UI.renderSettings(); show('settings', true); UI.
 UI.holdSet = function () { if (Game.mode === 'solo' && !V.pz && (V.ph === 'play' || V.ph === 'count')) { V.pz = true; V.pzBy = 0; UI.setPz = true; } };   // solo: ninguém morre enquanto ajusta a câmera
 UI.closeSettings = function () { show('settings', false); if (UI.setPz) { UI.setPz = false; V.pz = false; } };
 // ---------- sala ----------
-const DADO = '<svg viewBox="0 0 30 30"><rect x="3" y="3" width="24" height="24" rx="6" fill="#fff1d3" transform="rotate(-10 15 15)"/><g fill="#3d1878"><circle cx="10" cy="11" r="2.4"/><circle cx="15" cy="15" r="2.4"/><circle cx="20" cy="19" r="2.4"/><circle cx="19" cy="9.5" r="2.4"/><circle cx="11" cy="20.5" r="2.4"/></g></svg>';
+const DADO = '<svg viewBox="0 0 30 30"><rect x="3" y="3" width="24" height="24" rx="6" fill="#fff"/><g fill="#0b0c10"><circle cx="10" cy="11" r="2.4"/><circle cx="15" cy="15" r="2.4"/><circle cx="20" cy="19" r="2.4"/><circle cx="19" cy="9.5" r="2.4"/><circle cx="11" cy="20.5" r="2.4"/></g></svg>';
 const UIC = {   // ícones de traço das telas
   conv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.500 6.500 6.500M19 7v6M16 10h6"/></svg>',
   adj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>',
@@ -788,10 +756,10 @@ function abBootTick(dt) {
   if (!(UI.abFr > 3) && UI.abWait < 6) return;
   UI.abOpen = true; const calm = abCalm(); let first = false; try { first = !localStorage.getItem('boom.intro'); localStorage.setItem('boom.intro', '1'); } catch (e) { }
   if ($('home').classList.contains('hide') || !$('joinbox').classList.contains('hide')) first = false;   // chegou por convite: direto ao assunto
-  const b = $('ab-bar'); if (b) b.style.transform = 'none'; document.body.classList.toggle('ab-first', first); abStart(first, calm); bo.classList.add('open'); setTimeout(() => bo.remove(), calm ? 200 : 650);
+  const b = $('ab-bar'); if (b) b.style.transform = 'none'; document.body.classList.toggle('ab-first', first); abStart(first, calm); bo.classList.add('open'); setTimeout(() => bo.remove(), calm ? 200 : 600);
   if (first && !calm) { const k = $('ab-skip'); k.classList.remove('hide'); const go = e => { e.preventDefault(); UI.eat = performance.now() + 350; abSkip(); }; k.addEventListener('pointerdown', go); addEventListener('keydown', abSkip, { once: true }); }
 }
-UI.abBang = function () { show('ab-skip', false); const h = document.body.classList; h.remove('ab-wait'); if (!AB.still) h.add('ab-bang'); setTimeout(() => h.remove('ab-bang'), 1300); };
+UI.abBang = function () { show('ab-skip', false); const h = document.body.classList; h.remove('ab-wait'); if (!AB.still) { h.add('ab-bang'); $('ab-glow').classList.add('go'); } setTimeout(() => h.remove('ab-bang'), 1300); };
 UI.abPic = function (i) { const u = pimg(i); for (const b of document.querySelectorAll('.ch[data-c="' + i + '"]')) b.innerHTML = u; };
 // pódio: vencedor (ou o time inteiro) no alto
 UI.abRank = function () { const w = V.mwin >= 0 ? V.slots[V.mwin] : null, L = UI.endOrder(); return L.map(s => ({ ch: s.ch, top: V.mode === 2 ? V.res === 1 : !!w && (s === w || (V.teams && teamOf(s.i) === teamOf(w.i))) })); };
@@ -826,7 +794,7 @@ function frame(now) {
     const t0 = performance.now(), n = Math.ceil(real / 0.035); for (let i = 0; i < n; i++) step(real / n);
     if (V.ph === 'play' && !V.pz) Replay.rec(); else if (V.ph !== 'rend') Replay.buf.length = 0; Replay.step(real);
     G.fx = Replay.on ? 0.4 : 1; if (G.hs > 0 && !Replay.on) { G.hs -= real; G.fx = Math.min(G.fx, 0.12); }
-    const t1 = performance.now(); Replay.apply(); try { gfxSync(real); camUpdate(real); } finally { Replay.restore(); } autoQuality(real); const t2 = performance.now(); abPortraitTick(); if (!abCovered()) gfxRender();
+    const t1 = performance.now(); if (!vitFrame(real, () => { gfxSync(real); camUpdate(real); })) { Replay.apply(); try { gfxSync(real); camUpdate(real); } finally { Replay.restore(); } } autoQuality(real); const t2 = performance.now(); abPortraitTick(); if (!abCovered()) gfxRender();
     const pf = G.prof; pf[0] += t1 - t0; pf[1] += t2 - t1; pf[2] += performance.now() - t2; pf[3]++;
   } catch (e) { if (!window.__boomErr) { window.__boomErr = String(e && e.stack || e); console.error(e); } }
   Wake.tick(real); Last.tick(real);
@@ -841,6 +809,6 @@ try {
   gfxInit(); UI.init(); startAttract(); netInit(); loadModels();
   { const el = $('ver'); if (el) el.textContent = 'versão ' + BUILD; }
   $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('boom.q', '0'); } catch (x) { } $('loaderr').classList.remove('hide'); $('loaderr').firstElementChild.innerHTML = '<h2>O vídeo do aparelho foi reiniciado</h2><p>Abra a página de novo para continuar. Os gráficos voltarão no modo leve.</p>'; });
-  window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, AB, charShot, mdInfo, kill: killSlot, Wake, Fala, Au, advSetup, mkMon, simSetupMatch, MG, bossSt };
+  window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, AB, charShot, mdInfo, kill: killSlot, Vit, Wake, Fala, Au, advSetup, mkMon, simSetupMatch, MG, bossSt };
   requestAnimationFrame(frame);
 } catch (e) { window.__boomErr = String(e && e.stack || e); console.error(e); }

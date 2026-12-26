@@ -58,16 +58,15 @@ const T = {
     const P = [[0, 0], [2, 4, 3]], B = (t, x, y) => `(()=>__boom.V.bombs.some(b=>b.type===${t}&&b.o===1&&!b.fly&&Math.round(b.x)===${x}&&Math.round(b.y)===${y}))()`;
     const two = async (e, name, ms = 3000) => { const x = await until(() => h.ev(e), ms), y = await until(() => g.ev(e), 800); ok(x && y, name, x && y ? '' : 'anfitrião ' + !!x + ', convidado ' + !!y); };
     await put(0, P); await abil(g); await two(B(1, 2, 4), 'Detonador: bomba remota plantada'); await g.ev(() => { __boom.Game.me.x = 4; __boom.Game.me.y = 6; }); await sleep(300); await abil(g); await two('(()=>!__boom.V.bombs.length&&__boom.V.flames.some(f=>f.bt===1))()', 'Detonador: detonou');
-    await put(1, P); await abil(g); await two(B(0, 5, 4), 'Cometa: bomba caiu 3 casas à frente');
+    await put(1, P); await abil(g); await two(B(6, 5, 4), 'Cometa: bomba caiu 3 casas à frente');
     await put(2, P); await abil(g); await two('__boom.V.slots[1].shield===1', 'Guardião: escudo nas duas pontas');
     await put(3, P); await abil(g); await both(h, g, () => { const { V, Game } = __boom, p = Game.mode === 'client' ? Game.me : V.slots[1]; return Math.round(p.x) === 5 && Math.round(p.y) === 4; }, 0, 'Vulto: teleporte');
     await put(4, P); await abil(g); await two(B(3, 2, 4), 'Camaleoa: mina plantada'); await sleep(200); ok(await g.ev(() => [...__boom.G.bombs.values()][0].g.visible) && !await h.ev(() => [...__boom.G.bombs.values()][0].g.visible), 'Camaleoa: só o dono enxerga a mina');
     await put(5, P, () => { __boom.V.grid[4 * 13 + 5] = 2; }); await abil(g); await two('__boom.V.flames.some(f=>f.ice===3)', 'Prisma: aviso do raio'); await two('__boom.V.flames.some(f=>f.ice===2)', 'Prisma: raio disparado'); await two('__boom.V.grid[57]===0', 'Prisma: bloco quebrado');
     await put(6, P); await abil(g); await two(`${B(6, 4, 4)}&&${B(6, 5, 4)}&&${B(6, 6, 4)}`, 'Ás: três bombas');
-    await put(7, P, () => { __boom.V.grid[4 * 13 + 7] = 2; }); await abil(g); await both(h, g, () => { const { V, Game } = __boom, p = Game.mode === 'client' ? Game.me : V.slots[1]; return Math.abs(p.x - 6) < 0.05 && Math.round(p.y) === 4; }, 0, 'Relâmpago: gancho puxou até o bloco');
+    await put(7, P); await abil(g); await two('__boom.V.bombs.some(b=>b.type===6&&(b.sl>=0||((b.pk|0)&7)>0))', 'Relâmpago: bomba quicando'); await sleep(5200);
     await put(8, P); await bomb(g); await two(B(0, 2, 4), 'convidado planta bomba'); await abil(g); await two('__boom.V.slots[1].sw===1&&!__boom.V.bombs.length', 'Aurora: engoliu'); await abil(g); await two('__boom.V.slots[1].sw===0&&__boom.V.bombs.some(b=>b.type===6)', 'Aurora: cuspiu');
-    await put(9, P, () => { for (const x of [1, 2, 3]) __boom.V.grid[(x === 2 ? 5 : 4) * 13 + x] = 2; }); await abil(g); await two('__boom.V.grid[53]===0&&__boom.V.grid[55]===0&&__boom.V.grid[67]===0', 'Meteoro: quebrou os blocos em volta');
-    await put(10, P); await abil(g); await two('__boom.V.bombs.some(b=>b.type===7&&b.x>4.5)', 'Vupt: clone andando');
+    await put(9, P); await abil(g); await two('__boom.V.bombs.some(b=>b.type===7&&b.x>4.5)', 'Vupt: clone andando');
     await arena(h, gs, P); await same(h, gs, 'estado igual depois dos poderes'); await clean([h, g], 'poderes'); await closeAll([h, g]);
   },
   async itens(b) {

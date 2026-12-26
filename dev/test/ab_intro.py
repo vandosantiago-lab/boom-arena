@@ -27,7 +27,7 @@ with sync_playwright() as p:
     inf = "(()=>{const r=__boom.G.ri;return [r.render.calls,r.render.triangles,r.memory.geometries,r.memory.textures,r.programs.length]})()"
     print('inicio', pg.evaluate(inf))
     pg.click('#b-hero'); [pg.click('#hs-next') for _ in range(3)]; time.sleep(.5)
-    for k in range(39): pg.evaluate("(k)=>__boom.UI.pickChar(k)", k % 13); time.sleep(.06)
+    for k in range(39): pg.evaluate("(k)=>__boom.UI.pickChar(k)", k % 11); time.sleep(.06)
     time.sleep(1); print('herois apos 39 trocas', pg.evaluate(inf)); pg.click('#b-hok')
     pg.evaluate("__boom.Game.opt.map=7"); pg.click('#b-solo'); pg.wait_for_selector('#b-start:not([disabled])'); time.sleep(.6); pg.click('#b-start')
     pg.wait_for_function("__boom.V.ph==='count'"); pg.screenshot(path=out + '/wipe.png'); time.sleep(1.5); pg.screenshot(path=out + '/count.png')

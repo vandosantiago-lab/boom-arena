@@ -4,7 +4,7 @@ const DT = 1 / +(process.env.FPS || 60);
 const MAP = +(process.argv[2] ?? 7), NSEED = +(process.argv[3] ?? 6), VERB = process.argv[4];
 const tot = { n: 0, nospawn: 0, kill: 0, reach: 0, suicide: 0, stuck: 0, never: 0, unreachKill: 0 }, ex = { nospawn: [], stuck: [], never: [], miss: [], suicide: [] }, byD = {};
 for (let seed = 1; seed <= NSEED; seed++) {
-  const S = load(seed), { V, Sim, CHARS, GW, GH, N, EMPTY, BLOCK, idx, DX, DY } = S, H = CHARS.findIndex(c => c.name === 'Seu Pintinho');
+  const S = load(seed), { V, Sim, CHARS, GW, GH, N, EMPTY, BLOCK, idx, DX, DY } = S, H = CHARS.findIndex(c => c.name === 'Zé Pintinho');
   for (const s of V.slots) { s.k = s.i < 2 ? 'h' : '-'; s.ch = s.i === 0 ? H : 0; s.nm = 'J' + s.i; s.peer = null; s.tm = s.i & 1; }
   S.simSetupMatch(MAP, 1, 300, 9, 0, false, false); while (V.ph === 'count') S.simTick(DT);
   const G0 = V.grid.slice(), rows = []; for (let y = 0; y < GH; y++) rows.push([...G0.slice(y * GW, y * GW + GW)].join('')); if (seed === 1 || VERB) console.log('seed', seed, '\n' + rows.join('\n'));

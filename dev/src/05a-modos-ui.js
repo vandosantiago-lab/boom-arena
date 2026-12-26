@@ -15,6 +15,7 @@ const HEART = on => `<svg class="hrt${on ? '' : ' no'}" viewBox="0 0 24 22"><pat
 const STAR = on => `<svg class="str${on ? '' : ' no'}" viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.700 7.300.800-5.400 5 1.500 7.200L12 17.900l-6.500 3.600L7 14.300l-5.400-5 7.300-.800z"/></svg>`;
 const mst = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, mput = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 // cartão de explicação: aparece durante a contagem, só na primeira vez de cada modo (ou de cada bicho novo)
+const CORO = '<svg class="ic" viewBox="0 0 24 24"><path d="M3 7l5 4 4-7 4 7 5-4-2 12H5z"/></svg>', CADE = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 0 1 12 0v2h1v11H5V10zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>';
 function introShow(key, ic, t, L) { if (mst('boom.in.' + key)) return false; mput('boom.in.' + key, '1'); $('mintro').innerHTML = `<div><i>${ic}</i><h3>${t}</h3><ul>${L.map(q => `<li>${q}</li>`).join('')}</ul></div>`; show('mintro', true); UI.miT = 5.2; return true; }
 function introPhase() {   // chamado na contagem da 1ª rodada
   if (V.rnd !== 1 || Game.mode === 'attract') return; let on = false;
@@ -31,7 +32,7 @@ const Adv = {
 function advOpen() { Adv.load(); show('adv', true); advRender(); UI.eat = performance.now() + 250; const b = $('adv-l').querySelector('.now'); if (b) try { b.closest('.aw').scrollIntoView({ block: 'center' }); } catch (e) { } }
 function advRender() {
   const tot = Adv.s.reduce((a, v) => a + (v | 0), 0); $('adv-n').innerHTML = STAR(1) + tot + '/' + NW * NP * 3;
-  $('adv-l').innerHTML = ADV.map((A, w) => { const open = Adv.u >= w * NP, L = [...new Set(A.ph.flatMap(f => f.l.concat(f.b == null ? [] : [f.b])))].filter(t => open && mst('boom.in.b' + t)).map(t => MON[t].n); return `<div class="aw${open ? '' : ' lk'}"><s class="m${A.m}"></s><div class="aw-h"><b>${w + 1}. ${MAPS[A.m]}</b><small>${open ? (L.length ? uiLista(L.slice(0, 3)) : 'Quem mora aqui? Descubra') : 'Vença o mundo ' + w + ' para abrir'}</small></div><div class="aw-p">${A.ph.map((f, p) => { const k = w * NP + p, ok = k <= Adv.u, st = Adv.s[k] | 0; return `<button data-k="${k}" class="${ok ? '' : 'lk'}${k === Adv.u && !st ? ' now' : ''}${p === 3 ? ' boss' : ''}" ${ok ? '' : 'disabled'} aria-label="Fase ${Adv.tag(k)}"><b>${ok ? (f.robo ? '🤖' : p === 3 ? '👑' : p + 1) : '🔒'}</b><span>${[1, 2, 3].map(i => STAR(st >= i)).join('')}</span></button>`; }).join('')}</div></div>`; }).join('');
+  $('adv-l').innerHTML = ADV.map((A, w) => { const open = Adv.u >= w * NP, L = [...new Set(A.ph.flatMap(f => f.l.concat(f.b == null ? [] : [f.b])))].filter(t => open && mst('boom.in.b' + t)).map(t => MON[t].n); return `<div class="aw${open ? '' : ' lk'}"><s class="m${A.m}"></s><div class="aw-h"><b>${w + 1}. ${MAPS[A.m]}</b><small>${open ? (L.length ? uiLista(L.slice(0, 3)) : 'Quem mora aqui? Descubra') : 'Vença o mundo ' + w + ' para abrir'}</small></div><div class="aw-p">${A.ph.map((f, p) => { const k = w * NP + p, ok = k <= Adv.u, st = Adv.s[k] | 0; return `<button data-k="${k}" class="${ok ? '' : 'lk'}${k === Adv.u && !st ? ' now' : ''}${p === 3 ? ' boss' : ''}" ${ok ? '' : 'disabled'} aria-label="Fase ${Adv.tag(k)}"><b>${ok ? (p === 3 ? CORO : p + 1) : CADE}</b><span>${[1, 2, 3].map(i => STAR(st >= i)).join('')}</span></button>`; }).join('')}</div></div>`; }).join('');
   const k = Adv.u; $('b-advgo').textContent = Adv.win && Adv.s[NW * NP - 1] ? 'Jogar o chefão de novo' : k ? 'Continuar da fase ' + Adv.tag(k) : 'Começar a aventura';
 }
 function advPlay(k) {
@@ -90,5 +91,5 @@ function modeUiInit(tap) {
   tap('b-adv', () => advOpen()); tap('b-advx', () => show('adv', false)); tap('b-advgo', () => advPlay(Adv.u)); $('adv-l').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; Au.init(); Au.play('click'); advPlay(+b.dataset.k); });
   const go = e => { const k = +e.currentTarget.dataset.k; if (k < 0) advQuit(); else advPlay(k); }; for (const id of ['b-advn', 'b-advr']) $(id).addEventListener('click', e => { Au.init(); Au.play('click'); go(e); }); tap('b-advm', () => advQuit());
   $('mintro').addEventListener('pointerdown', () => { UI.miT = 0; show('mintro', false); });
-  $('b-adv-s').textContent = (() => { Adv.load(); return Adv.u ? 'Você está na fase ' + Adv.tag(Adv.u) : '24 fases, sozinho'; })();
+  $('b-adv-s').textContent = (() => { Adv.load(); return 'Fase ' + Adv.tag(Adv.u); })();
 }

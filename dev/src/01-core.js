@@ -14,19 +14,17 @@ const SPAWNS = [[0, 0], [12, 10], [12, 0], [0, 10], [6, 0], [6, 10]], NS = 6;
 const ROUND_T = 120, SHRINK_AT = 60, WINS = 2, FUSE = 2.5;
 
 const CHARS = [
-  { name: 'Detonador', tag: 'Bomba remota', desc: 'O inventor: planta uma bomba extra e detona na hora que quiser. Se esquecer, ela explode sozinha em 7 segundos.', btn: 'REMOTA', col: '#ff7a1a', cd: 4, k: 0 },
-  { name: 'Cometa', tag: 'Arremesso', desc: 'Lança uma bomba extra por cima dos blocos. Se passar da borda, ela entra pelo outro lado da arena.', btn: 'LANÇAR', col: '#12b5a4', cd: 6, k: 1 },
-  { name: 'Guardião', tag: 'Escudo', desc: 'Ergue um escudo por 3 segundos que aguenta uma explosão.', btn: 'ESCUDO', col: '#8f9bb3', cd: 13, k: 5 },
-  { name: 'Vulto', tag: 'Teleporte', desc: 'Some e reaparece até três casas à frente, atravessando blocos.', btn: 'SUMIR', col: '#c2185b', cd: 7.5, k: 6 },
-  { name: 'Camaleoa', tag: 'Mina invisível', desc: 'Planta uma bomba extra que os adversários não enxergam.', btn: 'MINA', col: '#3ddc84', cd: 7, k: 8 },
-  { name: 'Prisma', tag: 'Raio', desc: 'Carrega por um segundo e dispara um raio até 4 casas à frente: elimina quem ficar na linha e quebra o primeiro bloco.', btn: 'RAIO', col: '#ff4fd8', cd: 15, k: 12 },
-  { name: 'Ás', tag: 'Bombardeio', desc: 'Lança três bombas pequenas (alcance 2) de uma vez, que caem duas, três e quatro casas à frente.', btn: 'BOMBAS', col: '#d08a3c', cd: 14, k: 13 },
-  { name: 'Relâmpago', tag: 'Ricochete', desc: 'Dispara uma bomba em linha reta que bate na parede e volta, quicando duas vezes antes de explodir.', btn: 'QUICAR', col: '#2b3350', cd: 8, k: 18, fam: 1 },
-  { name: 'Aurora', tag: 'Engolir bomba', desc: 'Engole a bomba à frente (ou embaixo de você) e, no segundo toque, cospe longe. Se demorar 4 s, cospe sozinha.', btn: 'ENGOLIR', col: '#d9281e', cd: 5, k: 16, fam: 1 },
-  { name: 'Meteoro', tag: 'Sopro de fogo', desc: 'Puxa o ar e cospe fogo em leque curto: duas casas à frente e as duas diagonais. Queima quem estiver perto e quebra blocos.', btn: 'FOGO', col: '#e6dcc6', cd: 13, k: 19, fam: 1 },
-  { name: 'Vupt', tag: 'Clone-bomba', desc: 'Solta um clone que anda devagar em linha reta e explode ao encostar em alguém ou num obstáculo.', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
-  { name: 'Seu Pintinho', tag: 'Galinha-bomba', desc: 'Solta uma galinha desesperada que persegue o adversário mais próximo por 2 segundos e explode ao encostar.', btn: 'GALINHA', col: '#f2b632', cd: 10, k: 20 },
-  { name: 'Abracadabro', tag: 'Cartola', desc: 'Num passe de mágica, os blocos colados nele (nos 4 lados) viram itens.', btn: 'MÁGICA', col: '#7a3fd0', cd: 12, k: 21 },
+  { name: 'Detonador', tag: 'Bomba remota', say: 'Explode na sua hora', desc: 'Planta uma bomba extra e detona na hora que quiser. Se esquecer, ela explode sozinha em 7 segundos.', ac: '#ff8a2a', btn: 'REMOTA', col: '#ff7a1a', cd: 4, k: 0 },
+  { name: 'Cometa', tag: 'Arremesso', say: 'Bomba por cima do muro', desc: 'Lança uma bomba extra longe, por cima das caixas. Passou da borda, entra pelo outro lado.', ac: '#2fd9c5', btn: 'LANÇAR', col: '#12b5a4', cd: 6, k: 1 },
+  { name: 'Guardião', tag: 'Escudo', say: 'O fogo bate e volta', desc: 'Ergue um escudo por 3 segundos que aguenta uma explosão.', ac: '#7fa8ff', btn: 'ESCUDO', col: '#8f9bb3', cd: 13, k: 5 },
+  { name: 'Vulto', tag: 'Teleporte', say: 'Some daqui, aparece ali', desc: 'Teleporta até 3 casas à frente, passando por cima das caixas.', ac: '#ff5c9a', btn: 'SUMIR', col: '#c2185b', cd: 7.5, k: 6 },
+  { name: 'Camaleoa', tag: 'Mina invisível', say: 'Cuidado onde pisa', desc: 'Planta uma mina que os adversários não enxergam.', ac: '#4be08f', btn: 'MINA', col: '#3ddc84', cd: 7, k: 8 },
+  { name: 'Prisma', tag: 'Raio', say: 'Carregou, disparou', desc: 'Carrega por 1 segundo e dispara um raio até 4 casas à frente. Também quebra a primeira caixa.', ac: '#ff7be3', btn: 'RAIO', col: '#ff4fd8', cd: 15, k: 12 },
+  { name: 'Ás', tag: 'Bombardeio', say: 'Chuva de bombas à frente', desc: 'Um avião solta três bombas pequenas, a duas, três e quatro casas à frente.', ac: '#eeb065', btn: 'BOMBAS', col: '#d08a3c', cd: 14, k: 13 },
+  { name: 'Relâmpago', tag: 'Ricochete', say: 'A bomba que volta', desc: 'Dispara uma bomba que bate na parede e volta. Quica duas vezes antes de explodir.', ac: '#ffd42e', btn: 'QUICAR', col: '#2b3350', cd: 8, k: 18, fam: 1 },
+  { name: 'Aurora', tag: 'Engolir bomba', say: 'Engole e devolve', desc: 'Engole a bomba à frente ou embaixo dela e, no segundo toque, cospe longe. Cospe sozinha em 4 segundos.', ac: '#ff6f5e', btn: 'ENGOLIR', col: '#d9281e', cd: 5, k: 16, fam: 1 },
+  { name: 'Vupt', tag: 'Clone-bomba', say: 'Dois é melhor que um', desc: 'Solta um clone que anda reto e explode ao encostar em alguém ou num obstáculo.', ac: '#6cc8ff', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
+  { name: 'Zé Pintinho', tag: 'Galinha-bomba', say: 'Solta a galinha!', desc: 'Do chapéu sai uma galinha desesperada, que corre 2 segundos atrás do adversário mais próximo e explode.', ac: '#ffc53a', btn: 'GALINHA', col: '#f2b632', cd: 10, k: 20 },
 ];
 const NCH = CHARS.length;
 const SLOTCOL = ['#ff4d4d', '#3db8ff', '#ffd23d', '#5dea8c', '#c77dff', '#ff9f43'];
