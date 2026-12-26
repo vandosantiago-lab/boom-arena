@@ -156,8 +156,8 @@ function scTick() {
 function advScore() {
   const S = Sim.sc || scNew(), A = Sim.adv, F = ADV[A.w].ph[A.p], win = V.res === 1, par = advPar(A.w, A.p), tb = win ? Math.max(0, Math.round((par * 1.5 - V.el) * 12 / 10) * 10) : 0, nd = win && !A.died ? 1000 : 0, rb = win && F.robo ? 3000 : 0;
   const base = (A.tl || []).reduce((a, t) => a + MON[t].pt * (t === 5 ? 1.5 : 1), 0) + (F.b != null ? MON[F.b].pt * 8 : 0) + (F.robo ? 250 * V.boss.mh + 3000 : 0), full = base * (F.robo ? 1 : 1.75) * (F.robo ? 1 : 1 + (advN() - 1) * 0.25) + 900 + 1000 + par * 0.45 * 12;
-  const tot = Math.round((S.p + tb + nd + rb) / 10) * 10, r = tot / full, rk = !win ? '' : r >= 1.15 && (!A.died || (advN() > 1 && r >= 1.5)) ? "S" : r >= 0.92 ? "A" : r >= 0.72 || !A.died ? 'B' : 'C';
-  return { tot, rk, r, st: !win ? 0 : rk === 'S' || rk === 'A' ? 3 : rk === 'B' ? 2 : 1, full, L: [['Bichos', S.kb + rb], ['Combo x' + Math.min(8, S.mx), S.cb], ['Caixas e itens', S.bx + S.it], ['Tempo', tb], ['Sem cair', nd]].filter(q => q[1] > 0) };
+  const tot = Math.round((S.p + tb + nd + rb) / 10) * 10, r = tot / full, ok = !A.died || (advN() > 1 && r >= 1.5); let st = !win ? 0 : r >= 1.15 && ok ? 5 : r >= 0.92 ? 4 : r >= 0.68 ? 3 : r >= 0.45 ? 2 : 1; if (win && !A.died) st = Math.max(3, st);   // 5 estrelas; vencer sem cair já vale 3
+  return { tot, r, st, full, L: [['Bichos', S.kb + rb], ['Combo x' + Math.min(8, S.mx), S.cb], ['Caixas e itens', S.bx + S.it], ['Tempo', tb], ['Sem cair', nd]].filter(q => q[1] > 0) };
 }
 
 // ---------- arenas dos modos ----------
@@ -203,7 +203,7 @@ function modeStart() {
   const on = V.slots.filter(s => s.k !== '-'); Sim.over = 0; Sim.respT = 0; Sim.sc = V.mode === 3 ? scNew() : null; V.pops = []; V.sc = 0; V.cb = 0; if (V.mode !== 3) { Sim.wv = null; V.wv = 0; } for (const s of V.slots) { s.star = 0; s._rt = 0; s._dw = 0; s.ent = 0; s.lv = V.mode === 3 ? Sim.adv.lv : 0; }
   if (V.mode === 1) { V.t = 999; V.pot = { h: -1, t: POT_T, n: 2, from: -1, imm: 0, lock: 0, last: -1 }; for (const s of on) s.spd = 2; }
   if (V.mode === 2) { V.t = 360; V.boss = mkBoss(on.length); V.lv = on.length === 1 ? 3 : 0; for (const s of on) { s.maxB = 2; s.range = 3; s.spd = 1; } }
-  if (V.mode === 3) { const A = Sim.adv; V.t = advTime(A.w, A.p) * (A.h ? 0.9 : 1); V.lv = A.lv; for (const s of on) { Object.assign(s, A.pws && A.pws[s.i] || A.pw); if (A.n > 1) s._invT = Sim.time + 5; } if (ADV[A.w].ph[A.p].robo) { V.boss = mkBoss(A.n > 1 ? A.n : 0); for (const s of on) { s.maxB = Math.max(2, s.maxB); s.range = Math.max(3, s.range); } } }
+  if (V.mode === 3) { const A = Sim.adv; V.t = advTime(A.w, A.p) * (A.h ? 0.9 : 1); V.lv = A.lv; for (const s of on) { const sp0 = s.spd; Object.assign(s, A.pws && A.pws[s.i] || A.pw); s.spd = Math.max(s.spd, sp0); if (A.n > 1) s._invT = Sim.time + 5; } if (ADV[A.w].ph[A.p].robo) { V.boss = mkBoss(A.n > 1 ? A.n : 0); for (const s of on) { s.maxB = Math.max(2, s.maxB); s.range = Math.max(3, s.range); } } }
 }
 function modeTick(dt) { if (V.mode === 1) potTick(dt); else { if (V.boss) bossTick(dt); monTick(dt); reviveTick(dt); if (V.mode === 3) { for (const s of V.slots) if (s.away && s.k !== '-') s._invT = Math.max(s._invT, Sim.time + 0.5); waveTick(); scTick(); } } }
 

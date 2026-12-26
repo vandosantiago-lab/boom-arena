@@ -27,7 +27,7 @@ T('Cometa: cai a 3 casas, dá a volta na borda e passa por cima de bloco', () =>
 T('Cometa: bomba em voo quando o alvo vira parede explode, não some', () => { arena([['Cometa', 0, 0], FAR]); abil(0, 3); put(3, 0, SOLID); step(0.7); eq(V.bombs.length, 0, 'bombas'); eq(LOG.boom.size, 1, 'explosões'); });
 T('Cometa: bomba na cabeça deixa tonto e dá tempo de fugir', () => { arena([['Cometa', 0, 0], ['Ás', 3, 0]]); abil(0, 3); step(0.6); eq(P(1).stun, 1, 'tonto'); ok(V.bombs[0].fuse > 1.4, 'pavio ' + V.bombs[0].fuse); step(0.95); eq(P(1).stun, 0, 'passou'); ok(V.bombs[0].fuse > 0.9, 'sobra tempo'); });
 T('Guardião: escudo segura uma explosão, acaba em 3 s e não segura queda de bloco', () => {
-  arena([['Guardião', 0, 0], FAR]); ok(abil(0), 'escudo'); const b = S.mkBomb(1, 0, 0, 0, 0.1); step(0.3); eq([P(0).al, P(0).shield, P(0).inv], [1, 0, 1], 'sobreviveu'); step(13.2); ok(abil(0), '2º'); step(3.1); eq(P(0).shield, 0, 'acabou');
+  arena([['Guardião', 0, 0], FAR]); ok(abil(0), 'escudo'); const b = S.mkBomb(1, 0, 0, 0, 0.1); step(0.3); eq([P(0).al, P(0).shield, P(0).inv], [1, 0, 1], 'sobreviveu'); step(20.2); ok(abil(0), '2º'); step(3.1); eq(P(0).shield, 0, 'acabou');
   P(0)._cdT = 0; ok(abil(0), '3º'); step(0.1); put(0, 0, SOLID); step(0.05); eq(P(0).al, 0, 'esmagado');
 });
 T('Guardião: escudo de item não some com o poder nem expira', () => { arena([['Guardião', 0, 0], FAR]); abil(0); step(0.2); S.applyPU(P(0), 3); step(4); eq(P(0).shield, 1, 'fica'); P(0)._cdT = 0; eq(abil(0), false, 'não gasta o poder à toa'); });
@@ -35,9 +35,10 @@ T('Vulto: atravessa bloco até 3 casas, não sai da arena nem entra em parede', 
   arena([['Vulto', 0, 0], FAR]); put(1, 0, BLOCK); put(2, 0, BLOCK); S.In.abil = true; step(DT); eq(cell(0), [3, 0], 'destino'); P(0).d = 2; P(0)._cdT = 0; P(0).cd = 0; step(1); S.In.abil = true; step(DT); eq(cell(0), [3, 0], 'sem destino fica'); eq(P(0).cd, 0, 'e não gasta');
 });
 T('Vulto: teleporte com a arena fechando para na última casa aberta', () => { arena([['Vulto', 0, 4], FAR]); for (const x of [3, 2]) put(x, 4, SOLID); S.In.abil = true; step(DT); eq(cell(0), [1, 4], 'destino'); step(0.2); eq(P(0).al, 1, 'vivo'); });
-T('Camaleoa: mina é extra, uma por vez, e explode', () => { arena([['Camaleoa', 0, 0], FAR]); S.reqBomb(0, 0, 0); P(0).x = 4; ok(abil(0), 'mina'); P(0)._cdT = 0; P(0).x = 8; eq(abil(0), false, 'segunda'); P(0).y = 10; step(3.6); eq(LOG.boom.size, 2, 'explosões'); });
-T('Prisma: avisa 1,1 s, alcança 4 casas, quebra só o 1º bloco', () => {
-  arena([['Prisma', 0, 0], ['Ás', 4, 0], ['Ás', 0, 10], ['Ás', 5, 0]]); ok(abil(0, 3), 'raio'); step(1.0); eq(P(1).al, 1, 'ainda não'); step(0.2); eq([P(1).al, P(3).al, P(0).al, P(0).kl], [0, 1, 1, 1], 'linha');
+T('Camaleoa: mina é extra, até duas, e explode', () => { arena([['Camaleoa', 0, 0], FAR]); S.reqBomb(0, 0, 0); P(0).x = 4; ok(abil(0), 'mina'); P(0)._cdT = 0; P(0).x = 8; ok(abil(0), 'segunda'); P(0)._cdT = 0; P(0).x = 10; eq(abil(0), false, 'terceira'); P(0).y = 10; step(3.6); eq(LOG.boom.size, 1, 'mina ainda armada'); step(3.6); eq(LOG.boom.size, 3, 'explosões'); });
+T('Camaleoa: estoura quando o adversário pisa', () => { arena([['Camaleoa', 0, 0], ['Ás', 6, 0], ['Ás', 12, 10]]); P(0).x = 4; ok(abil(0), 'mina'); P(0).x = 0; P(0).y = 6; step(1); eq(P(1).al, 1, 'ainda vivo'); P(1).x = 4; step(0.6); eq(P(1).al, 0, 'pisou'); });
+T('Prisma: avisa 0,85 s, alcança 5 casas, quebra só o 1º bloco', () => {
+  arena([['Prisma', 0, 0], ['Ás', 4, 0], ['Ás', 0, 10], ['Ás', 6, 0]]); ok(abil(0, 3), 'raio'); step(0.75); eq(P(1).al, 1, 'ainda não'); step(0.2); eq([P(1).al, P(3).al, P(0).al, P(0).kl], [0, 1, 1, 1], 'linha');
   arena([['Prisma', 0, 0], FAR]); put(2, 0, BLOCK); put(3, 0, BLOCK); abil(0, 3); step(1.2); eq([V.grid[idx(2, 0)] !== BLOCK, V.grid[idx(3, 0)]], [true, BLOCK], 'blocos');
 });
 T('Prisma tonto durante a carga: o raio sai mesmo assim; morto, não sai', () => {

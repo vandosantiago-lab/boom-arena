@@ -15,12 +15,12 @@ const ROUND_T = 120, SHRINK_AT = 60, WINS = 2, FUSE = 2.5;
 
 const CHARS = [
   { name: 'Detonador', tag: 'Bomba remota', say: 'Explode na sua hora', desc: 'Planta uma bomba extra e detona na hora que quiser. Se esquecer, ela explode sozinha em 7 segundos.', ac: '#ff8a2a', btn: 'REMOTA', col: '#ff7a1a', cd: 4, k: 0 },
-  { name: 'Cometa', tag: 'Arremesso', say: 'Bomba por cima do muro', desc: 'Lança uma bomba extra longe, por cima das caixas. Passou da borda, entra pelo outro lado.', ac: '#2fd9c5', btn: 'LANÇAR', col: '#12b5a4', cd: 6, k: 1 },
-  { name: 'Guardião', tag: 'Escudo', say: 'O fogo bate e volta', desc: 'Ergue um escudo por 3 segundos que aguenta uma explosão.', ac: '#7fa8ff', btn: 'ESCUDO', col: '#8f9bb3', cd: 13, k: 5 },
+  { name: 'Cometa', tag: 'Arremesso', say: 'Bomba por cima do muro', desc: 'Lança uma bomba extra longe, por cima das caixas. Passou da borda, entra pelo outro lado. Já começa mais rápido.', ac: '#2fd9c5', btn: 'LANÇAR', col: '#12b5a4', cd: 4.5, k: 1 },
+  { name: 'Guardião', tag: 'Escudo', say: 'O fogo bate e volta', desc: 'Ergue um escudo por 3 segundos que aguenta uma explosão.', ac: '#7fa8ff', btn: 'ESCUDO', col: '#8f9bb3', cd: 20, k: 5 },
   { name: 'Vulto', tag: 'Teleporte', say: 'Some daqui, aparece ali', desc: 'Teleporta até 3 casas à frente, passando por cima das caixas.', ac: '#ff5c9a', btn: 'SUMIR', col: '#c2185b', cd: 7.5, k: 6 },
-  { name: 'Camaleoa', tag: 'Mina invisível', say: 'Cuidado onde pisa', desc: 'Planta uma mina que os adversários não enxergam.', ac: '#4be08f', btn: 'MINA', col: '#3ddc84', cd: 7, k: 8 },
-  { name: 'Prisma', tag: 'Raio', say: 'Carregou, disparou', desc: 'Carrega por 1 segundo e dispara um raio até 4 casas à frente. Também quebra a primeira caixa.', ac: '#ff7be3', btn: 'RAIO', col: '#ff4fd8', cd: 15, k: 12 },
-  { name: 'Ás', tag: 'Bombardeio', say: 'Chuva de bombas à frente', desc: 'Um avião solta três bombas pequenas, a duas, três e quatro casas à frente.', ac: '#eeb065', btn: 'BOMBAS', col: '#d08a3c', cd: 14, k: 13 },
+  { name: 'Camaleoa', tag: 'Mina invisível', say: 'Cuidado onde pisa', desc: 'Planta até duas minas que os adversários não enxergam. Elas estouram quando alguém pisa.', ac: '#4be08f', btn: 'MINA', col: '#3ddc84', cd: 5, k: 8 },
+  { name: 'Prisma', tag: 'Raio', say: 'Carregou, disparou', desc: 'Carrega por um instante e dispara um raio até 5 casas à frente. Também quebra a primeira caixa. Já começa mais rápida.', ac: '#ff7be3', btn: 'RAIO', col: '#ff4fd8', cd: 10, k: 12 },
+  { name: 'Ás', tag: 'Bombardeio', say: 'Chuva de bombas à frente', desc: 'Um avião solta três bombas pequenas, a duas, três e quatro casas à frente.', ac: '#eeb065', btn: 'BOMBAS', col: '#d08a3c', cd: 11, k: 13 },
   { name: 'Relâmpago', tag: 'Ricochete', say: 'A bomba que volta', desc: 'Dispara uma bomba que bate na parede e volta. Quica duas vezes antes de explodir.', ac: '#ffd42e', btn: 'QUICAR', col: '#2b3350', cd: 8, k: 18, fam: 1 },
   { name: 'Aurora', tag: 'Engolir bomba', say: 'Engole e devolve', desc: 'Engole a bomba à frente ou embaixo dela e, no segundo toque, cospe longe. Cospe sozinha em 4 segundos.', ac: '#ff6f5e', btn: 'ENGOLIR', col: '#d9281e', cd: 5, k: 16, fam: 1 },
   { name: 'Vupt', tag: 'Clone-bomba', say: 'Dois é melhor que um', desc: 'Solta um clone que anda reto e explode ao encostar em alguém ou num obstáculo.', ac: '#6cc8ff', btn: 'CLONE', col: '#8fa3c4', cd: 9, k: 15, fam: 1 },
@@ -47,7 +47,7 @@ const isLane = y => !!LANES[V.map] && LANES[V.map].some(l => l.y === y);
 const NMAP = MAPS.length;
 const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão', 'Casca de banana', 'Bomba saltitante na próxima!', 'Estrela! Encoste nos bichos!'];
 const DIFFS = ['Fácil', 'Normal', 'Difícil'];
-const EMOTES = ['👍', '😂', '😱', '💣', '😈', '🤣'];   // o último (risada maléfica) só fica disponível logo depois de eliminar alguém
+const EMOTES = ['joia', 'riso', 'susto', 'bomba', 'maldade', 'gargalhada'];   // o último (risada maléfica) só fica disponível logo depois de eliminar alguém
 
 function mapTiles(m) {
   const t = { conv: [], spk: [], tele: [], slow: [], convAt: new Int8Array(N).fill(-1), spkAt: new Uint8Array(N), teleTo: new Int16Array(N).fill(-1), slowAt: new Uint8Array(N), special: new Uint8Array(N), iceAt: new Uint8Array(N), ice: [] };
@@ -90,7 +90,7 @@ const SPIRAL = spiralOrder();
 // Estado do mundo (o anfitrião escreve direto; convidados preenchem a partir do snapshot)
 const V = { ph: 'idle', rnd: 0, epoch: 0, map: 0, t: ROUND_T, el: 0, c: 0, grid: new Uint8Array(N), slots: [], bombs: [], flames: [], pus: [], feed: [], tiles: mapTiles(0), ld: null, wn: WINS, pz: false, teams: false, revOn: false, win: -1, mwin: -1, sh: 0, diff: 1, mode: 0, soft: 0, nl: 0, pot: null, mons: [], boss: null, door: null, lv: 0, res: 0, med: null };
 // modos de jogo: 0 clássico, 1 batata quente, 2 família contra o chefão, 3 aventura (só para uma pessoa)
-const MODES = ['Clássico', 'Batata quente', 'Contra o chefão', 'Aventura'];
+const MODES = ['Clássico', 'Batata quente', 'Contra o chefão', 'Missão'];
 function mkMd() { return { self: 0, run: 0, blk: 0, it: 0, first: 0, ven: 0, near: 0, pass: 0, hold: 0, pop: 0, rev: 0, dmg: 0, down: 0, bug: 0 }; }   // o que cada um aprontou na partida (vira medalha no fim)
 function mkSlot(i) { return { i, st: [0, 0, 0], bnc: 0, tm: i & 1, pq: 0, px: 0, py: 0, kl: 0, sw: 0, ink: 0, rd: 0, k: '-', peer: null, nm: '', ch: i, w: 0, al: 0, x: SPAWNS[i][0], y: SPAWNS[i][1], d: 0, m: 0, maxB: 1, range: 2, spd: 0, shield: 0, kick: 0, pierce: 0, inv: 0, cd: 0, glove: 0, stun: 0, away: 0, _stunT: 0, curse: 0, punch: 0, ice: 0, rev: 0, _curT: 0, _shT: 0, _revT: 0, _curX: 0, tsh: 0, e: [0, 0], dashT: 0, dashDir: 0, tl: 0, lim: 0, dn: 0, hot: 0, md: mkMd(), nem: -1, _cdT: 0, _invT: 0, _lastQ: 0, _eSeq: 0, bot: null }; }
 V.slots = [0, 1, 2, 3, 4, 5].map(mkSlot);

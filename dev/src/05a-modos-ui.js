@@ -1,9 +1,23 @@
 // ===================== TELAS DOS MODOS: escolha, avisos, aventura, chefão, medalhas =====================
+const IL = d => `<svg class="im" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+// carinhas próprias: rosto liso na cor do humor, olhos e boca escuros
+const CARA = (c, d, x = '') => `<svg class="cara" viewBox="0 0 32 32">${x}<circle cx="16" cy="17" r="12.500" fill="${c}"/><path d="M6 13a12 12 0 0 1 9-8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/><g fill="none" stroke="#14161c" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`;
+const BOCA = 'M9.500 19h13c0 4-2.800 6.500-6.500 6.500S9.500 23 9.500 19z';
+const CARAS = {
+  oi: CARA('#ffd23d', '<path d="M11.500 13.500v2M20.500 13.500v2"/><path d="M10.500 20c2.500 3.800 8.500 3.800 11 0"/>'),
+  ok: `<svg class="cara" viewBox="0 0 32 32"><path d="M6 14h5v13H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" fill="#4fc3ff"/><path d="M12 14l5-10c2.500 0 3.500 2 3 4.500L19.500 12H26c1.800 0 3 1.600 2.600 3.300l-2 9C26.200 26 25 27 23.300 27H12z" fill="#ffd23d"/></svg>`,
+  ri: CARA('#ffd23d', '<path d="M8.500 15l3-2.500 3 2.500M17.500 15l3-2.500 3 2.500"/><path d="' + BOCA + '" fill="#14161c"/><path d="M12.500 24c2-1.600 5-1.600 7 0" stroke="#ff6b6b"/>'),
+  ui: CARA('#7fd4ff', '<circle cx="11.500" cy="14" r="2.600" fill="#fff"/><circle cx="20.500" cy="14" r="2.600" fill="#fff"/><path d="M11.500 14h.010M20.500 14h.010"/><ellipse cx="16" cy="22.500" rx="3" ry="3.800" fill="#14161c"/>'),
+  bo: '<svg class="cara" viewBox="0 0 32 32"><circle cx="14" cy="19" r="10.500" fill="#23262f"/><path d="M8 16a7 7 0 0 1 4.500-4.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".8"/><path d="M20.500 11.500l2-2.500c1.500-1.800 3.500-1 4-3" fill="none" stroke="#c98d3a" stroke-width="2.400" stroke-linecap="round"/><path d="M27 1.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z" fill="#ffd23d"/></svg>',
+  ma: CARA('#b36bff', '<path d="M8.500 11.500l4.500 2.500M23.500 11.500L19 14"/><path d="M11.500 16h.010M20.500 16h.010" stroke-width="3"/><path d="M9.500 20.500c3.500 3 9.500 3 13 0-1 3.500-3.500 5-6.500 5s-5.500-1.500-6.500-5z" fill="#14161c"/>', '<path d="M5 10L4 2l7 4M27 10l1-8-7 4" fill="#7a35c9"/>'),
+  ha: CARA('#ffb23d', '<path d="M8.500 12.500l4 2-4 2M23.500 12.500l-4 2 4 2"/><path d="' + BOCA + '" fill="#14161c"/><path d="M12.500 24c2-1.600 5-1.600 7 0" stroke="#ff6b6b"/>', '<path d="M3 15c-2 3-2 5 0 5s2-2 0-5zM29 15c2 3 2 5 0 5s-2-2 0-5z" fill="#4fc3ff"/>'),
+};
+const EMOI = ['ok', 'ri', 'ui', 'bo', 'ma', 'ha'].map(k => CARAS[k]);
 const MODE_TX = [
-  { n: 'Clássico', s: 'O último de pé vence', i: '💣' },
-  { n: 'Batata quente', s: 'Encoste e passe adiante', i: '🥔' },
-  { n: 'Contra o chefão', s: 'Todos juntos contra o robô', i: '🤖' },
-  { n: 'Missão', s: 'Equipe contra os bichos, 24 fases', i: '🚩' },
+  { n: 'Clássico', s: 'O último de pé vence' },
+  { n: 'Batata quente', s: 'Encoste e passe adiante' },
+  { n: 'Contra o chefão', s: 'Todos juntos contra o robô' },
+  { n: 'Missão', s: 'Equipe contra os bichos, 24 fases' },
 ];
 const MINTRO = {
   m1: ['Novo modo', 'Batata quente', ['Está com a batata? <b>Encoste em alguém</b> para passar.', 'Ela explode em <b>15 segundos</b>. Quem estiver com ela sai.', 'Aqui ninguém tem bomba nem poder: é correr. O último vence.']],
@@ -38,17 +52,17 @@ try { if (localStorage.getItem('boom.adv2') == null) { localStorage.removeItem('
 // ---------- missão: progresso guardado neste aparelho, um para o Normal e outro para o Difícil ----------
 const Adv = {
   D: [null, null], hd: 0,
-  load() { let o = null; try { o = JSON.parse(localStorage.getItem('boom.adv2') || 'null'); } catch (e) { } const f = o => { o = o && typeof o === 'object' ? o : {}; const A = v => Array.isArray(v) ? v : []; return { u: clamp(o.u | 0, 0, NW * NP - 1), s: A(o.s), pw: A(o.pw), win: o.win | 0, b: A(o.b) }; }; this.D = [f(o), f(o && o.h)]; this.hd = o && o.hd && this.D[0].win ? 1 : 0; return this; },
-  save() { try { localStorage.setItem('boom.adv2', JSON.stringify(Object.assign({}, this.D[0], { h: this.D[1], hd: this.hd }))); } catch (e) { } },
+  load() { let o = null; try { o = JSON.parse(localStorage.getItem('boom.adv2') || 'null'); } catch (e) { } const f = o => { o = o && typeof o === 'object' ? o : {}; const A = v => Array.isArray(v) ? v : []; return { u: clamp(o.u | 0, 0, NW * NP - 1), s: A(o.s), pw: A(o.pw), win: o.win | 0, b: A(o.b) }; }; this.D = [f(o), f(o && o.h)]; if (o && !o.e5) for (const d of this.D) d.s = d.s.map(v => [0, 1, 3, 4][v | 0] || 0);   /* antes eram 3 estrelas */ this.hd = o && o.hd && this.D[0].win ? 1 : 0; return this; },
+  save() { try { localStorage.setItem('boom.adv2', JSON.stringify(Object.assign({}, this.D[0], { h: this.D[1], hd: this.hd, e5: 1 }))); } catch (e) { } },
   tag: k => ((k / NP) | 0) + 1 + '-' + (k % NP + 1),
 };
 for (const k of ['u', 's', 'pw', 'win', 'b']) Object.defineProperty(Adv, k, { get() { return this.D[this.hd][k]; }, set(v) { this.D[this.hd][k] = v; } });
 function advOpen() { UI.pick = 0; Adv.load(); show('adv', true); advRender(); advSee(); monLoad([0, 1, 2, 8, 9, 3, 4, 5, 6, 7, 10]); UI.eat = performance.now() + 250; }
 function advSee() { const b = $('adv-l').querySelector('.now'); if (b) try { b.closest('.aw').scrollIntoView({ block: 'center' }); } catch (e) { } else $('adv').querySelector('.scroll').scrollTop = 0; }
 function advRender() {
-  const tot = Adv.s.reduce((a, v) => a + (v | 0), 0), lk = !Adv.D[0].win; $('adv-n').innerHTML = STAR(1) + tot + '/' + NW * NP * 3;
+  const tot = Adv.s.reduce((a, v) => a + (v | 0), 0), lk = !Adv.D[0].win; $('adv-n').innerHTML = STAR(1) + tot + '/' + NW * NP * 5;
   $('adv-h').innerHTML = `<button data-h="0" class="${Adv.hd ? '' : 'on'}">Normal</button><button data-h="1" class="${Adv.hd ? 'on' : ''}${lk ? ' lk' : ''}">${lk ? CADE : ''}Difícil</button>`;
-  $('adv-l').innerHTML = ADV.map((A, w) => { const open = Adv.u >= w * NP, L = [...new Set(A.ph.flatMap(f => (f.b == null ? [] : [f.b]).concat(f.l)))].filter(t => open && mst('boom.in.b' + t)).map(t => MON[t].n); return `<div class="aw${open ? '' : ' lk'}"><s class="m${A.m}"></s><div class="aw-h"><b>${w + 1}. ${MAPS[A.m]}</b><small>${open ? (L.length ? uiLista(L.slice(0, 3)) : 'Quem mora aqui? Descubra') : 'Vença o mundo ' + w + ' para abrir'}</small></div><div class="aw-p">${A.ph.map((f, p) => { const k = w * NP + p, ok = k <= Adv.u, st = Adv.s[k] | 0; return `<button data-k="${k}" class="${ok ? '' : 'lk'}${k === Adv.u && !st ? ' now' : ''}${p === 3 ? ' boss' : ''}" ${ok ? '' : 'disabled'} aria-label="Fase ${Adv.tag(k)}"><b>${ok ? (p === 3 ? CORO : p + 1) : CADE}</b><span>${[1, 2, 3].map(i => STAR(st >= i)).join('')}</span></button>`; }).join('')}</div></div>`; }).join('');
+  $('adv-l').innerHTML = ADV.map((A, w) => { const open = Adv.u >= w * NP, L = [...new Set(A.ph.flatMap(f => (f.b == null ? [] : [f.b]).concat(f.l)))].filter(t => open && mst('boom.in.b' + t)).map(t => MON[t].n); return `<div class="aw${open ? '' : ' lk'}"><s class="m${A.m}"></s><div class="aw-h"><b>${w + 1}. ${MAPS[A.m]}</b><small>${open ? (L.length ? uiLista(L.slice(0, 3)) : 'Quem mora aqui? Descubra') : 'Vença o mundo ' + w + ' para abrir'}</small></div><div class="aw-p">${A.ph.map((f, p) => { const k = w * NP + p, ok = k <= Adv.u, st = Adv.s[k] | 0; return `<button data-k="${k}" class="${ok ? '' : 'lk'}${k === Adv.u && !st ? ' now' : ''}${p === 3 ? ' boss' : ''}" ${ok ? '' : 'disabled'} aria-label="Fase ${Adv.tag(k)}"><b>${ok ? (p === 3 ? CORO : p + 1) : CADE}</b><span>${[1, 2, 3, 4, 5].map(i => STAR(st >= i)).join('')}</span></button>`; }).join('')}</div></div>`; }).join('');
   const k = Adv.u; $('b-advgo').textContent = Adv.win && Adv.s[NW * NP - 1] ? 'Jogar o chefão de novo' : k ? 'Continuar da fase ' + Adv.tag(k) : Adv.hd ? 'Começar no Difícil' : 'Começar a missão'; if (UI.pick) $('b-advgo').textContent = 'Jogar a fase ' + Adv.tag(k); show('b-advfam', !UI.pick); advSub();
 }
 function advSub() { $('b-adv-s').textContent = Adv.hd ? 'Difícil · fase ' + Adv.tag(Adv.u) : Adv.win ? 'Desafio Difícil liberado' : 'Fase ' + Adv.tag(Adv.u) + ' de 24 fases'; }
@@ -73,16 +87,16 @@ function advEnd() {
   const A = V.adv, Q = V.ar; if (!A || !Q) { UI.arWt = 1; return; } UI.arWt = 0; if (!Adv.D[0]) Adv.load();
   const k = UI.advK = A.w * NP + A.p, w = A.w, p = A.p, win = V.res === 1, last = k === NW * NP - 1, F = ADV[w].ph[p], P = Adv.D[A.h], ok = k <= P.u && (!A.h || Adv.D[0].win), best = P.b[k] | 0, rec = win && Q.tot > best; UI.arU = win && last && !A.h && !P.win && ok; arStop(); UI.fcs = null;
   if (win && ok) { const nw = !(P.s[k] > 0), mi = myIdx(); P.s[k] = Math.max(P.s[k] | 0, Q.st); if (rec) P.b[k] = Q.tot; if (!last) { const o = P.pw[k + 1]; if (mi >= 0) { const q = pwOf(V.slots[mi]); if (o && !nw) for (const z in q) q[z] = Math.max(q[z], o[z] | 0); P.pw[k + 1] = q; } P.u = Math.max(P.u, k + 1); } else P.win = 1; for (let i = 0; i < P.s.length; i++) P.s[i] = P.s[i] | 0; Adv.save(); }
-  UI.arW = win ? 1 : 0; UI.arR = ''; V.mons.length = 0; V.pus.length = 0; V.bombs.length = 0; for (let y = 3; y < GH; y++) for (let x = 3; x < 10; x++) if (V.grid[idx(x, y)] === BLOCK) V.grid[idx(x, y)] = EMPTY;
+  UI.arW = win ? 1 : 0; V.mons.length = 0; V.pus.length = 0; V.bombs.length = 0; for (let y = 3; y < GH; y++) for (let x = 3; x < 10; x++) if (V.grid[idx(x, y)] === BLOCK) V.grid[idx(x, y)] = EMPTY;
   const why = A.n > 1 ? 'Todos ficaram sem vidas' : !UI.dead || UI.dead === 'Você perdeu uma vida' ? 'As vidas acabaram' : UI.dead, tip = F.robo ? 'Espere o peito dele abrir para soltar as bombas.' : ['Solte a bomba no caminho do bicho e saia de perto.', 'Junte vários bichos numa explosão só: vale combo e solta itens.', 'Não deixe o fogo pegar na porta: ela acorda mais bichos.'][k % 3];
-  $('ar-tag').textContent = `Fase ${Adv.tag(k)} · ${MAPS[V.map]}${A.h ? ' · Difícil' : ''}`; $('ar-rec').className = ''; $('ar-st').innerHTML = win ? [1, 2, 3].map(i => STAR(false)).join('') : ''; $('ar-n').textContent = '0'; $('ar-b').textContent = ''; $('ar-tx').textContent = win ? (UI.arU ? 'Missão completa! O Difícil foi liberado.' : last ? 'Missão completa!' : '') : why + '. ' + tip; $('advr').className = win ? 'w' : 'l'; $('ar-h').textContent = win ? '' : 'Quase!';
+  $('ar-tag').textContent = `Fase ${Adv.tag(k)} · ${MAPS[V.map]}${A.h ? ' · Difícil' : ''}`; $('ar-rec').className = ''; $('ar-st').innerHTML = win ? [1, 2, 3, 4, 5].map(i => STAR(false)).join('') : ''; $('ar-n').textContent = '0'; $('ar-b').textContent = ''; $('ar-tx').textContent = win ? (UI.arU ? 'Missão completa! O Difícil foi liberado.' : last ? 'Missão completa!' : '') : why + '. ' + tip; $('advr').className = win ? 'w' : 'l'; $('ar-h').textContent = win ? '' : 'Quase!';
   $('ar-pl').innerHTML = A.n > 1 ? V.slots.filter(s => s.k !== '-').sort((a, b) => (b.md.bug | 0) - (a.md.bug | 0)).map(s => `<span>${avatar(s.ch, colOf(s.i), 'sm')}${s.md.bug | 0}</span>`).join('') : ''; arBtn(); confetti(false); Au.play(win ? 'win' : 'lose');
   // roteiro: cada bônus aparece sozinho e soma; toque pula para o fim
   const L = Q.L.filter(q => win || q[0] !== 'Tempo'), T0 = 0.55, S = 0.52, tF = T0 + L.length * S, o = UI.arE = { t0: performance.now(), i: -1, end: 0 }; let sum = L.reduce((a, q) => a + q[1], 0) || 1;
   const fin = () => {
     if (o.end) return; o.end = 1; $('ar-n').textContent = nf(Q.tot); $('ar-n').classList.add('ok'); $('ar-b').textContent = ''; $('ar-b').className = ''; if (!win) return;
-    UI.arR = Q.rk; Au.play('boomS'); Au.buzz(40); G.shake = 0.35; [...$('ar-st').children].forEach((e, i) => { if (i < Q.st) setTimeout(() => { if (UI.arE !== o) return; e.outerHTML = STAR(true).replace('class="str"', 'class="str in"'); Au.play('spark'); Au.buzz(15); }, 260 + i * 230); }); if (rec) setTimeout(() => { if (UI.arE === o) { $('ar-rec').textContent = best ? 'Novo recorde' : Q.rk === 'S' ? 'Nota máxima' : 'Fase vencida'; $('ar-rec').className = 'on'; Au.play('streak'); } }, 420 + Q.st * 230); else { $('ar-rec').textContent = 'Recorde ' + nf(best); $('ar-rec').className = 'on q'; }
-    if (w * 0 === 0 && (Q.rk === 'S' || last)) { confetti(true); $('confetti2').innerHTML = $('confetti').innerHTML; confetti(false); }
+    Au.play('boomS'); Au.buzz(40); G.shake = 0.35; [...$('ar-st').children].forEach((e, i) => { if (i < Q.st) setTimeout(() => { if (UI.arE !== o) return; e.outerHTML = STAR(true).replace('class="str"', 'class="str in"'); Au.play('spark'); Au.buzz(15); }, 180 + i * 200); }); if (rec) setTimeout(() => { if (UI.arE === o) { $('ar-rec').textContent = best ? 'Novo recorde' : Q.st === 5 ? '5 estrelas' : 'Fase vencida'; $('ar-rec').className = 'on'; Au.play('streak'); } }, 320 + Q.st * 200); else { $('ar-rec').textContent = 'Recorde ' + nf(best); $('ar-rec').className = 'on q'; }
+    if (w * 0 === 0 && (Q.st === 5 || last)) { confetti(true); $('confetti2').innerHTML = $('confetti').innerHTML; confetti(false); }
   };
   $('confetti2').innerHTML = ''; o.fin = fin; if (FX_RM.matches) return void fin();
   const step = () => {
@@ -93,7 +107,12 @@ function advEnd() {
 function advQuit() { arStop(); goHome(); advOpen(); }
 function arRoom() { arStop(); if (!isSim()) return goHome(); clearWorld(); V.ph = 'lobby'; }
 // ---------- pontos subindo de onde o bicho caiu, e o combo ----------
+function doorArrow() {   // porta aberta fora da vista: seta na borda da tela
+  const D = V.door, e = $('darr'), me = myIdx(), on = V.mode === 3 && V.ph === 'play' && D && D.on && D.open && me >= 0 && V.slots[me].al; let sh = false; if (on) { _v.set(wx(D.x), 0.8, wz(D.y)).project(cam); const X = (_v.x * 0.5 + 0.5) * G.w, Y = (0.5 - _v.y * 0.5) * G.h, L = G.w > G.h, x = clamp(X, L ? 130 : 34, G.w - (L ? 130 : 34)), y = clamp(Y, 128, G.h - (L ? 50 : 250)); if (Math.abs(X - x) + Math.abs(Y - y) > 12) { sh = true; e.style.transform = `translate(${x}px,${y}px) rotate(${Math.atan2(Y - y, X - x)}rad)`; } }
+  if (sh !== UI.daS) { UI.daS = sh; show('darr', sh); }
+}
 function popTick(dt) {
+  doorArrow();
   if (UI.arWt && V.ph === 'mend' && V.mode === 3 && V.ar) advEnd();
   if (V.mode !== 3 || (V.ph !== 'play' && V.ph !== 'count')) { if (UI.cbC) { UI.cbC = 0; show('mcb', false); } return; } const S = { c: V.cb | 0 };
   for (const q of V.pops || []) if (q.id > (UI.popId | 0)) { UI.popId = q.id; const e = document.createElement('div'); _v.set(wx(q.x), 1.1, wz(q.y)).project(cam); e.className = 'ptp' + (q.c > 1 ? ' c' : ''); e.textContent = '+' + nf(q.v); e.style.left = clamp((_v.x * 0.5 + 0.5) * G.w, 34, G.w - 34) + 'px'; e.style.top = clamp((0.5 - _v.y * 0.5) * G.h, 70, G.h - 40) + 'px'; $('pops').appendChild(e); setTimeout(() => e.remove(), 1000); }
@@ -122,7 +141,7 @@ function UI_modeTick(dt, mi) {
   if (bb !== S.bb) { const op = bb && g.o && !/\|1$/.test(S.bb || ''); S.bb = bb; show('bbar', !!bb); if (bb) { const e = $('bbar'); e.className = 'r' + g.r + (g.o ? ' op' : '') + (m === 3 ? ' m3' : '') + (g.dr ? ' dr' : ''); e.innerHTML = `<b>${g.o ? 'PEITO ABERTO!' : esc(g.n)}</b><i><u style="width:${Math.max(0, g.h / g.m * 100)}%"></u></i>`; } if (op) { Au.buzz(40); } }
   if (V.boss && V.ph === 'play') { if (V.boss.st === 9 && UI.bsSt !== 9) banner(V.boss.rg === 2 ? 'AGORA ELE ENLOUQUECEU!' : 'O ROBÔ FICOU BRAVO!', 1700, 'Mais rápido e com mais golpes', 'ks'); UI.bsSt = V.boss.st; }
   if (V.mode === 3 && V.ph === 'play' && V.door) {
-    const D = V.door, k = (D.on ? 1 : 0) + (D.open ? 2 : 0); if ((D.sp | 0) !== (UI.dsp | 0)) { UI.dsp = D.sp | 0; if (UI.dsp) { banner('O FOGO ACORDOU MAIS!', 1300, 'Cuidado com a porta', 'ks'); Au.play('alarm', 0.6); } } if (k !== UI.drK) { UI.drK = k; if (k === 1) toast('Achou a porta! Ela só abre quando não sobrar nenhum bicho.', 3400); if (k === 2) toast('Sem bichos! Agora ache a porta escondida embaixo de uma caixa.', 3600); if (k === 3) { banner('A PORTA ABRIU!', 1500, V.adv && V.adv.n > 1 ? 'Todos precisam entrar nela' : 'Entre nela para vencer a fase'); } if (D.open) Au.play('streak'); }
+    const D = V.door, k = (D.on ? 1 : 0) + (D.open ? 2 : 0); if ((D.sp | 0) !== (UI.dsp | 0)) { UI.dsp = D.sp | 0; if (UI.dsp) { banner('O FOGO ACORDOU MAIS!', 1300, 'Cuidado com a porta', 'ks'); Au.play('alarm', 0.6); } } if (k !== UI.drK) { UI.drK = k; if (k === 1) toast('Achou a porta! Ela só abre quando não sobrar nenhum bicho.', 3400); if (k === 2) toast('Sem bichos! Agora ache a porta escondida embaixo de uma caixa.', 3600); if (k === 3) { banner('A PORTA ABRIU!', 1700, V.adv && V.adv.n > 1 ? 'Todos precisam entrar nela' : 'Entre nela para vencer a fase', 'tp'); } if (D.open) Au.play('streak'); }
   } else if (V.ph !== 'play') UI.drK = 0;
   if (m >= 2 && V.ph === 'play' && V.t < 30 && !UI.mhur) { UI.mhur = 1; banner('CORRE!', 1300, 'Faltam 30 segundos'); Au.play('alarm'); } if (V.t > 31) UI.mhur = 0;
 }
@@ -132,10 +151,12 @@ function modeRend() {
   bannerSet(`<b>${w ? (V.lv ? 'VOCÊ VENCEU!' : 'VOCÊS VENCERAM!') : 'O ROBÔ VENCEU'}</b><span>${w ? 'O robô virou sucata' : V.t <= 0 ? 'O tempo acabou' : 'Todo mundo caiu'}</span>`, 5000); Au.play(w ? 'win' : 'lose');
 }
 function medalHtml() {
-  const L = Array.isArray(V.med) ? V.med : [], h = L.map(q => { const s = V.slots[q[0]], M = MEDALS[q[1]]; if (!s || s.k === '-' || !M) return ''; return `<div class="hl med" style="--sc:${colOf(s.i)}">${avatar(s.ch, colOf(s.i))}<b>${MEDIC[q[1]] || '🏅'}</b><span><em>${M.t}</em><i>${esc(s.nm)}</i><u>${M.d(q[2] | 0)}</u></span></div>`; }).join('');
+  const L = Array.isArray(V.med) ? V.med : [], h = L.map(q => { const s = V.slots[q[0]], M = MEDALS[q[1]]; if (!s || s.k === '-' || !M) return ''; return `<div class="hl med" style="--sc:${colOf(s.i)}">${avatar(s.ch, colOf(s.i))}<b>${MEDIC[q[1]] || MEDIC.near}</b><span><em>${M.t}</em><i>${esc(s.nm)}</i><u>${M.d(q[2] | 0)}</u></span></div>`; }).join('');
   return h ? '<h3>Medalhas da partida</h3><div class="hls">' + h + '</div>' : '';
 }
-const MEDIC = { car: '🚚', self: '💥', ven: '😈', near: '😅', kl: '🎯', blk: '🔨', it: '🍰', first: '🐌', many: '💣', few: '🏃', tour: '📸', pop: '🥔', pass: '📦', hold: '🤗', soap: '🧼', rev: '😇', dmg: '🔧', down: '🛌', bug: '⚙️' };
+const MEDIC = {
+  car: IL('<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6.500" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/>'), self: IL('<path d="M12 2l2 5 5-2-2 5 5 2-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-2-2-5 5 2z"/>'), ven: IL('<path d="M5 9L3 3l6 3M19 9l2-6-6 3M4 13a8 8 0 0 0 16 0c0-4-3.500-7-8-7s-8 3-8 7zM8.500 12l2 1M15.500 12l-2 1M9 16.500c2 1.300 4 1.300 6 0"/>'), near: IL('<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>'), kl: IL('<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.500"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>'), blk: IL('<path d="M14 4l6 6-3 3-6-6zM12.500 8.500L4 17l3 3 8.500-8.500"/>'), it: IL('<path d="M4 9h16v4H4zM5.500 13h13v8h-13zM12 9v12M12 9C9 3 5 5 7 8c1 1 3 1 5 1zM12 9c3-6 7-4 5-1-1 1-3 1-5 1z"/>'), first: IL('<path d="M3 19h14c3 0 4-2 4-4v-4M21 11V8M18.500 11V8"/><circle cx="10" cy="13" r="5.500"/><path d="M10 13c2 0 2-2.500 0-2.500S7 13 9 15"/>'), many: IL('<circle cx="10.500" cy="14.500" r="7"/><path d="M15.500 9.500l2-2c1-1 2.500-.500 3-2"/>'), few: IL('<circle cx="14.500" cy="4" r="2"/><path d="M7 9l4-2 4 2-2 5 3 3-1 5M13 14l-3 3-5 1M15 9l2 2h3"/>'), tour: IL('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>'), pop: IL('<path d="M12 22c4 0 7-2.500 7-6.500 0-3-2-4.500-3-7-1 1.500-1.500 2-2.500 2C14 7 12 4 9.500 2c.500 4-4.500 7-4.500 13 0 4 3 7 7 7z"/>'), pass: IL('<path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/>'), hold: IL('<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>'), soap: IL('<circle cx="9" cy="14" r="6"/><circle cx="17.500" cy="7" r="3.500"/><circle cx="19" cy="17" r="1.800"/><path d="M6 13a3 3 0 0 1 2.500-2.500"/>'), rev: IL('<path d="M12 21v-9M8 16l4-4 4 4M5 9a7 3 0 1 0 14 0A7 3 0 1 0 5 9z"/>'), dmg: IL('<path d="M20 6a5 5 0 0 1-6.500 6.500L6 20l-3-3 7.500-7.500A5 5 0 0 1 17 3l-3 3 1 3 3 1z"/>'), down: IL('<path d="M3 19V6M3 16h18v3M21 16v-3c0-2-1-3-3-3H9v6"/><circle cx="6" cy="12" r="1.500"/>'), bug: IL('<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M9 13v1M15 13v1M2 12v4M22 12v4"/>'),
+};
 function modeEndTop() {
   const w = V.res === 1; $('end-top').innerHTML = '<div id="ab-pod"></div>' + `<small class="${w ? '' : 'lost'}">${w ? (V.lv ? 'Vitória!' : 'Vitória da família!') : 'Desta vez não deu'}</small><h2>${w ? 'O robô virou sucata' : 'O robô gigante venceu'}</h2><p>${w ? (V.lv ? 'Você derrotou' : 'Vocês derrotaram') + ' o chefão em ' + Math.floor(V.el / 60) + ' min e ' + Math.round(V.el % 60) + ' s.' : V.boss ? 'Faltou tirar ' + Math.ceil(V.boss.hp / V.boss.mh * 100) + '% da vida dele. Bora de novo?' : 'Bora de novo?'}</p>`;
   $('end-sub').textContent = ''; $('end-list').innerHTML = V.slots.filter(s => s.k !== '-').sort((a, b) => (b.md.dmg | 0) - (a.md.dmg | 0)).map((s, j) => `<div class="erow${s.i === myIdx() ? ' me' : ''}" style="--sc:${colOf(s.i)}"><em>${j + 1}</em>${avatar(s.ch, colOf(s.i))}<div><b>${esc(s.nm)}</b><i>${CHARS[s.ch].name}</i></div><span class="st"><strong>${s.md.dmg | 0}</strong>no robô</span><span class="st"><strong>${s.md.rev | 0}</strong>resgates</span></div>`).join('');

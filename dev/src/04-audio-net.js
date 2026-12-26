@@ -410,7 +410,7 @@ function advApply(a) {
   const A = a[0] || [], D = a[4], n = v => v | 0; V.adv = { w: clamp(n(A[0]), 0, NW - 1), p: clamp(n(A[1]), 0, NP - 1), h: A[2] ? 1 : 0, n: n(A[3]), lv: n(A[4]) }; V.nl = V.adv.p === 0 || V.adv.p === 3 ? 1 : 0; V.sc = n(a[1]); V.wv = n(a[2]); V.cb = n(a[3]);
   if (Array.isArray(D) && inb(n(D[0]), n(D[1]))) { const o = V.door || {}; V.door = Object.assign(o, { x: n(D[0]), y: n(D[1]), c: idx(n(D[0]), n(D[1])), on: n(D[2]), open: n(D[3]), hint: n(D[4]), sp: n(D[5]), by: n(D[6]) }); } else V.door = null;
   V.pops = Array.isArray(a[5]) ? a[5].filter(Array.isArray).map(q => ({ id: n(q[0]), x: num(q[1]) / 10, y: num(q[2]) / 10, v: n(q[3]), c: n(q[4]) })) : []; for (let i = 0; i < NS; i++) { V.slots[i].stL = Array.isArray(a[6]) ? num(a[6][i]) / 10 : 0; const f = Array.isArray(a[7]) ? n(a[7][i]) : 0; V.slots[i]._rt = f & 1; V.slots[i].ent = f >> 1 & 1; V.slots[i].lv = f >> 2; } { const me = myIdx(); if (me >= 0) V.lv = V.slots[me].lv; }
-  const q = a[8]; V.ar = q && typeof q === 'object' ? { tot: num(q.tot), r: num(q.r), st: clamp(n(q.st), 0, 3), rk: /^[SABC]$/.test(q.rk) ? q.rk : '', L: Array.isArray(q.L) ? q.L.filter(Array.isArray).slice(0, 6).map(v => [String(v[0]).slice(0, 24), num(v[1])]) : [] } : null;
+  const q = a[8]; V.ar = q && typeof q === 'object' ? { tot: num(q.tot), r: num(q.r), st: clamp(n(q.st), 0, 5), L: Array.isArray(q.L) ? q.L.filter(Array.isArray).slice(0, 6).map(v => [String(v[0]).slice(0, 24), num(v[1])]) : [] } : null;
 }
 function modeApply(x) {
   x = x && typeof x === 'object' ? x : {}; const p = x.p, b = x.b;
