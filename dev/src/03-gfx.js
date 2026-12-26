@@ -878,7 +878,7 @@ function fxAtlas2(x) {
 }
 const rnd2 = r => (r() - 0.5) * 2;
 // ---------- ícones ----------
-const PU_BG = ['#3a3f4f', '#c0271d', '#b08a00', '#0e5ea8', '#1f7a3c', '#7a22b5', '#c2185b', '#2a1a3a', '#d9541e', '#3a4a00', '#3b2a6b', '#0d6b7a', '#7a5a00', '#7a5a00', '#1f6b3a'];
+const PU_BG = ['#3a3f4f', '#c0271d', '#b08a00', '#0e5ea8', '#1f7a3c', '#7a22b5', '#c2185b', '#2a1a3a', '#d9541e', '#3a4a00', '#3b2a6b', '#0d6b7a', '#7a5a00', '#7a5a00', '#1f6b3a', '#5a2a8a'];
 function drawIcon(x, t) {
   x.lineJoin = 'round'; x.lineCap = 'round';
   const circ = (a, b, r) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
@@ -893,6 +893,7 @@ function drawIcon(x, t) {
   if (t === 11) { x.fillStyle = '#0a0a12'; circ(0, 2, 27); for (let k = 0; k < 9; k++) { const a = k * 0.698 + 0.2, r = 30 + (k % 3) * 9; circ(Math.cos(a) * r, 2 + Math.sin(a) * r, 8 - (k % 3) * 1.6); x.lineWidth = 9; x.strokeStyle = '#0a0a12'; x.beginPath(); x.moveTo(0, 2); x.lineTo(Math.cos(a) * r, 2 + Math.sin(a) * r); x.stroke(); } x.fillStyle = 'rgba(255,255,255,.55)'; circ(-9, -8, 6); }
   if (t === 12) { x.save(); x.rotate(-0.5); x.fillStyle = '#ffd23d'; x.beginPath(); x.arc(0, -8, 36, 0.35, Math.PI - 0.35); x.arc(0, 4, 48, Math.PI - 0.5, 0.5, true); x.closePath(); x.fill(); x.fillStyle = '#b8860b'; x.beginPath(); x.arc(33, -16, 6, 0, 7); x.fill(); x.beginPath(); x.arc(-33, -16, 6, 0, 7); x.fill(); x.strokeStyle = '#9a7a1a'; x.lineWidth = 3; x.beginPath(); x.arc(0, -4, 40, 0.6, Math.PI - 0.6); x.stroke(); x.restore(); }
   if (t === 14) { x.strokeStyle = '#d8dde8'; x.lineWidth = 6; x.beginPath(); for (let k = 0; k <= 12; k++) { const yy = 44 - k * 3.2, xx = (k & 1 ? 1 : -1) * 16; x[k ? 'lineTo' : 'moveTo'](k === 0 || k === 12 ? 0 : xx, yy); } x.stroke(); x.fillStyle = '#14161c'; circ(0, -16, 24); x.fillStyle = 'rgba(255,255,255,.6)'; circ(-9, -25, 6); x.fillStyle = '#ffd23d'; circ(14, -40, 6); x.strokeStyle = '#ffffff'; x.lineWidth = 4; for (const sx of [-1, 1]) { x.beginPath(); x.arc(sx * 40, 20, 10, sx > 0 ? -1.2 : Math.PI - 0.4, sx > 0 ? 0.4 : Math.PI + 1.2); x.stroke(); } }
+  if (t === 15) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k & 1 ? 21 : 46; x[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, 3 + Math.sin(a) * r); } x.closePath(); x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = '#ffd23d'; x.stroke(); x.fillStyle = '#ffd23d'; x.fill(); x.fillStyle = '#fff3b8'; x.beginPath(); x.ellipse(-9, -10, 8, 13, 0.5, 0, 7); x.fill(); }
   if (t === 13) { x.fillStyle = '#ffe275'; for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.78; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(Math.cos(a - 0.5) * 34, Math.sin(a - 0.5) * 34, Math.cos(a) * 46, Math.sin(a) * 46); x.quadraticCurveTo(Math.cos(a + 0.5) * 34, Math.sin(a + 0.5) * 34, 0, 0); x.fill(); } x.fillStyle = '#f7f3d0'; x.beginPath(); x.arc(0, 0, 13, 0, 7); x.fill(); x.fillStyle = '#c9a22a'; for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.78; x.beginPath(); x.arc(Math.cos(a) * 42, Math.sin(a) * 42, 4.5, 0, 7); x.fill(); } }
   if (t === 10) { x.fillStyle = '#14151b'; x.beginPath(); x.moveTo(-44, -14); x.quadraticCurveTo(0, -30, 44, -14); x.quadraticCurveTo(40, 14, 14, 12); x.quadraticCurveTo(0, 2, -14, 12); x.quadraticCurveTo(-40, 14, -44, -14); x.fill(); x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(-22, -5, 11, 7, 0.15, 0, 7); x.fill(); x.beginPath(); x.ellipse(22, -5, 11, 7, -0.15, 0, 7); x.fill(); x.strokeStyle = '#ffd23d'; x.lineWidth = 7; x.beginPath(); x.moveTo(-18, 34); x.lineTo(18, 34); x.moveTo(8, 24); x.lineTo(20, 34); x.lineTo(8, 44); x.stroke(); }
   if (t === 6) { x.fillStyle = '#fff'; x.strokeStyle = '#3a2030'; x.lineWidth = 5; const rr = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); x.fill(); x.stroke(); }; rr(-26, 14, 52, 26, 8); rr(-30, -30, 60, 52, 18); rr(-46, -8, 24, 34, 11); x.beginPath(); for (const q of [-10, 6]) { x.moveTo(q, -26); x.lineTo(q, -6); } x.stroke(); }
@@ -1601,7 +1602,7 @@ function abPortraitTick() {
   const L = AB.pq; if (!L) return; if (AB.phase === 'abre' && L.length < NCH && AB.t < 1.1) return;   // não disputa quadros com a animação de abertura
   const i = L.shift(); abPortrait(i); UI.abPic(i); if (!L.length) { AB.pq = null; UI.renderChars(); UI.sig.lobby = ''; UI.sig.chips = ''; }
 }
-function makeIcons() { for (let t = 0; t < 15; t++) G.icons[t] = iconCanvas(t, 64, false).toDataURL(); }
+function makeIcons() { for (let t = 0; t < 16; t++) G.icons[t] = iconCanvas(t, 64, false).toDataURL(); }
 
 // ---------- efeitos: partículas, brilhos, sombras de contato e anéis em 2 draw calls + chamas em 1 ----------
 // Q.A = quads aditivos (fogo, faíscas, brilhos); Q.N = quads normais (sombras, queimado, anéis, fumaça, pétalas)
@@ -1870,7 +1871,7 @@ function setQuality(q) {
   gfxResize();
 }
 function gfxResize() {
-  const w = G.w = Math.max(1, innerWidth), h = G.h = Math.max(1, innerHeight);
+  const w = G.w = Math.max(1, innerWidth), h = G.h = Math.max(1, innerHeight + gapFix());
   ren.setPixelRatio(G.dprNow); ren.setSize(w, h, false); if (G.comp) { G.comp.setPixelRatio(G.dprNow); G.comp.setSize(w, h); }
   cam.aspect = w / h; cam.updateProjectionMatrix(); fitCamera();
 }
@@ -1921,11 +1922,13 @@ function camUpdate(dt) {
   const mi = myIdx(), small = Math.min(G.w, G.h) < 700, follow = G.inGame && (Game.cam === 2 || (Game.cam === 0 && small)) && mi >= 0 && (V.mode >= 2 || (V.slots[mi].al && V.ph !== 'rend'));
   const cover = Math.max(0.5, Math.min(G.fitX || 1, G.fitY || 1)), Z = follow ? (Game.cam === 2 ? Math.min(cover, 0.6) : V.boss ? Math.min(1, cover * 1.22) : cover) : 1; G.fz += (Z - G.fz) * Math.min(1, dt * 4);
   if (G.fz < 0.999) { d *= G.fz; const F = followFit(d), p = rpos(mi >= 0 ? mi : 0), k = Math.min(1, dt * 6); if (!G.folOn) { G.folOn = true; G.fx0 = tx; G.fy0 = tz; } G.fx0 += (clamp(wx(p.x), F.x0, F.x1) - G.fx0) * k; G.fy0 += (clamp(wz(p.y) - F.uC, F.z0, F.z1) - G.fy0) * k; tx = G.fx0; tz = G.fy0; } else G.folOn = false;
+  // missão: a câmera voa até o bicho novo na abertura e até a porta na saída
+  { const F = UI.fcs, on = F && (V.ph === 'count' || V.ph === 'rend') ? 1 : 0; G.fk = (G.fk || 0) + (on - (G.fk || 0)) * Math.min(1, dt * (on ? 5 : 6)); if (F) { let q = F; if (F.id) q = V.mons.find(m => m.id === F.id) || F; G.fq = [wx(q.x), wz(q.y), F.k || 0.36]; } if (G.fk > 0.004 && G.fq) { const k = G.fk, cn = V.ph === 'count'; d = lerp(d, G.camD * G.fq[2], k); tx = lerp(tx, G.fq[0] - (cn && G.w > G.h ? d * 0.17 : 0), k); tz = lerp(tz, G.fq[1] + (cn && G.h > G.w ? d * 0.13 : 0.15), k); } }
   // fim de rodada: replay em câmera lenta no local da última eliminação, depois close no vencedor dançando
   const rp = !!G.replay, wn = V.ph === 'rend' && !rp && V.win >= 0 && Game.mode !== 'attract', zt = (rp && V.ld) || wn ? 1 : 0; G.zoom += (zt - G.zoom) * Math.min(1, dt * (rp ? 5 : 3));
   if (zt) { const q = wn ? rpos(V.win) : null; G.zx = q ? wx(q.x) : wx(V.ld[0]); G.zz = (q ? wz(q.y) : wz(V.ld[1])) + 0.4; G.zd = rp ? 0.46 : 0.5; }
   if (G.zoom > 0.002 && G.zx != null) { tx = lerp(tx, G.zx, G.zoom * 0.85); tz = lerp(tz, G.zz, G.zoom * 0.85); d = lerp(d, G.camD * (G.zd || 0.55), G.zoom); if (rp) az += ((G.replayP || 0) - 0.5) * 0.7 * G.zoom; else if (wn) az += Math.sin(G.time * 0.9) * 0.25 * G.zoom; }
-  G.winK = (G.winK || 0) + ((wn ? 1 : 0) - (G.winK || 0)) * Math.min(1, dt * 2.5); const el = lerp(G.elev, Math.min(G.elev, 0.74), G.winK), ly = 0.55 * G.winK;   // close da vitória: a câmera desce para mostrar o rosto do campeão
+  G.winK = (G.winK || 0) + ((wn ? 1 : 0) - (G.winK || 0)) * Math.min(1, dt * 2.5); const el = lerp(lerp(G.elev, Math.min(G.elev, 0.74), G.winK), 0.62, (G.fk || 0) * 0.9), ly = 0.55 * G.winK;   // close da vitória: a câmera desce para mostrar o rosto do campeão
   G.shake = Math.min(G.shake, 0.55) * Math.exp(-dt * 7); const sT = G.time, sA = G.shake * (FX_RM.matches ? 0.15 : 1), s1 = sA * (Math.sin(sT * 71) * 0.62 + Math.sin(sT * 113 + 1.3) * 0.38), s2 = sA * (Math.sin(sT * 83 + 2.1) * 0.62 + Math.sin(sT * 127) * 0.38); G.punch = (G.punch || 0) * Math.exp(-dt * 9); d *= 1 - 0.06 * G.punch;
   cam.position.set(tx + Math.sin(az) * Math.cos(el) * d + s1, ly + Math.sin(el) * d + s2, tz + Math.cos(az) * Math.cos(el) * d + s2 * 0.5); cam.lookAt(tx, ly, tz);
   if (scene.fog) { scene.fog.near = d + 16; scene.fog.far = d + 120; }
@@ -1935,7 +1938,7 @@ function camUpdate(dt) {
 // cada tela tem um elemento vazio que diz onde o herói deve aparecer; a câmera se ajusta a ele em qualquer formato de tela
 const AB = { on: false, end: false, id: '', ch: [null, null, null], pod: null, s: 0, cx: 0, cy: 0, ry: 0, phase: 'espera', t: 0, load: 0, ges: 5, bomb: null, still: false }, AB_Y = 1.02;
 const AB_GES = { 0: 'Interact', 1: 'Throw', 5: 'Block', 6: 'Jump_Full_Short', 8: 'Interact', 12: 'Spellcast_Shoot', 13: 'Throw', 18: 'Unarmed_Melee_Attack_Kick', 16: 'Use_Item', 19: 'Throw', 15: 'Interact', 20: 'PickUp', 21: 'Spellcast_Shoot' };
-function abStageId() { if (G.inGame) return ''; const v = id => !$(id).classList.contains('hide'); return v('heroes') ? 'hs-pic' : v('end') ? 'ab-pod' : v('home') ? 'ab-hero' : ''; }
+function abStageId() { if (G.inGame) return ''; const v = id => !$(id).classList.contains('hide'); return v('heroes') ? 'hs-pic' : v('end') ? 'ab-pod' : v('home') ? 'ab-hero' : v('advr') ? 'ab-adv' : ''; }
 function abPodium() {
   if (AB.pod) return AB.pod;
   const c = cv(256, 128), x = c.getContext('2d'); x.fillStyle = '#1a1c23'; x.fillRect(0, 0, 256, 128);
@@ -1949,17 +1952,18 @@ function abFree() { for (let i = 0; i < 3; i++) { charFree(AB.ch[i]); AB.ch[i] =
 function abCast(id) {
   if (id === 'hs-pic') return Vit.run ? [] : [[Game.ch, 0, AB_Y, 0, 0, AB_Y]];
   if (id === 'ab-hero') { const f = k => (Game.ch + k) % NCH; return [[Game.ch, 0, AB_Y, 0, 0, AB_Y], [f(AB.k1 || (AB.k1 = 2 + (Math.random() * 4 | 0))), -1, 0.86, -2, 0.3, 0], [f(AB.k2 || (AB.k2 = 6 + (Math.random() * 4 | 0))), 1, 0.86, -2, -0.3, 0]]; }
+  if (id === 'ab-adv') return [[Game.ch, UI.arW ? 0.52 : 0, AB_Y, 0, UI.arW ? -0.2 : 0, AB_Y, UI.arW]];
   const L = UI.abRank ? UI.abRank() : []; return L.slice(0, 3).map((s, i) => { const h = s.top ? 1.02 : i === 1 ? 0.66 : 0.4; return [s.ch, [0, -1.36, 1.36][i], h, i ? 0.25 : 0, [0, 0.22, -0.22][i], h, s.top]; });
 }
 function abStageSync(dt, t) {
-  const id = abStageId(); if (id !== AB.id) { if (!id || (id === 'ab-pod') !== AB.end || !AB.on) { abFree(); AB.s = 0; } AB.id = id; document.body.classList.toggle('ab-h', id === 'hs-pic'); AB.on = !!id; AB.end = id === 'ab-pod'; AB.ges = 2.5; if (AB.end) AB.et = 0; shadowDirty(0.3); }
+  const id = abStageId(); if (id !== AB.id) { if (!id || (id === 'ab-pod') !== AB.end || !AB.on) { abFree(); AB.s = 0; } AB.id = id; document.body.classList.toggle('ab-h', id === 'hs-pic'); AB.on = !!id; AB.end = id === 'ab-pod' || (id === 'ab-adv' && UI.arW); AB.ges = 2.5; if (AB.end) AB.et = 0; shadowDirty(0.3); }
   if (!AB.on) return;
   if (AB.sun !== G.epoch) { AB.sun = G.epoch; sun.position.z = Math.abs(sun.position.z) * 0.9; hemi.intensity *= 1.15; shadowDirty(0.3); }   // luz de frente no rosto do herói; a próxima arena montada devolve o sol dela
   { const n = performance.now(); AB.t += Math.min(0.5, (n - (AB.n0 || n)) / 1000); AB.n0 = n; }   // relógio de verdade: aparelho lento perde quadros, não espera mais
   if (!AB.phase && AB.bomb) { bombFree(AB.bomb); AB.bomb = null; }
   if (AB.fl) { const u = (AB.t - AB.boom) / 0.75; if (u < 1) flPush(AB.fl, u < 0.14 ? u / 0.14 : Math.pow(1 - (u - 0.14) / 0.86, 0.55), u); else AB.fl = null; }
   const wait = AB.phase === 'espera' || (AB.phase === 'abre' && AB.t < AB.boom), P0 = abPodium(), L = abCast(id);
-  if (AB.end) { for (const c of G.chars) if (c) c.g.visible = false; if (G.trophy && G.trophy.visible) G.trophy.visible = false; }
+  if (AB.end || id === 'ab-adv') { for (const c of G.chars) if (c) c.g.visible = false; if (G.trophy && G.trophy.visible) G.trophy.visible = false; }
   if (V.ph !== 'play') G.shake *= 0.9;
   for (let i = 0; i < 3; i++) {
     const q = L[i], p = P0[i]; let c = AB.ch[i]; const ped = !!(q && q[5]); if (p.visible !== ped) { p.visible = ped; shadowDirty(0.2); } if (ped) { p.position.set(q[1], q[5] - 0.8, q[3]); }
@@ -1994,23 +1998,23 @@ function abStageSync(dt, t) {
 }
 // nome gigante atrás do herói: um letreiro na cena, encaixado no retângulo que a tela reservou para ele
 function ttlDraw(dt, d) {
-  const hs = AB.id === 'hs-pic', el = hs ? $('hs-name') : AB.id === 'ab-hero' ? $('ab-ttl') : null, wait = AB.phase === 'espera' || (AB.phase === 'abre' && AB.t < AB.boom); if (!el || wait) { if (AB.ttl) AB.ttl.visible = false; AB.tl = 0; return; }
+  const av = AB.id === 'ab-adv', hs = AB.id === 'hs-pic' || av, el = av ? (UI.arR ? $('ab-adv') : null) : hs ? $('hs-name') : AB.id === 'ab-hero' ? $('ab-ttl') : null, wait = AB.phase === 'espera' || (AB.phase === 'abre' && AB.t < AB.boom); if (!el || wait) { if (AB.ttl) AB.ttl.visible = false; AB.tl = 0; return; }
   if (!AB.ttl) { AB.ttl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, fog: false, alphaTest: 0.3 })); AB.ttl.renderOrder = -1; scene.add(AB.ttl); }
-  const m = AB.ttl, tx = hs ? CHARS[Game.ch].name : 'Boom Arena', fo = !document.fonts || document.fonts.check('800 40px "Saira Condensed"'), key = tx + fo + hs;
+  const m = AB.ttl, tx = av ? UI.arR : hs ? CHARS[Game.ch].name : 'Boom Arena', fo = !document.fonts || document.fonts.check('800 40px "Saira Condensed"'), key = tx + fo + hs;
   if (m.key !== key) {
     m.key = key; if (!fo) document.fonts.load('800 40px "Saira Condensed"').catch(() => { }); const c = cv(8, 8); let x = c.getContext('2d'); const f = '800 260px "Saira Condensed","Arial Narrow",sans-serif', T = tx.toUpperCase(); x.font = f; if ('letterSpacing' in x) x.letterSpacing = '-5px'; const q = x.measureText(T), up = q.actualBoundingBoxAscent + 8, dn = q.actualBoundingBoxDescent + 8; c.width = Math.ceil(q.width) + 16; c.height = Math.ceil(up + dn); x = c.getContext('2d'); x.font = f; if ('letterSpacing' in x) x.letterSpacing = '-5px'; x.fillStyle = '#fff'; x.fillText(T, 8, up);
-    if (m.material.map) m.material.map.dispose(); const t = ctex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; m.material.map = t; m.material.needsUpdate = true; m.asp = c.width / c.height; m.material.color.set(hs ? CHARS[Game.ch].ac : 0xffffff); if (hs || !AB.tl) AB.tl = 0;
+    if (m.material.map) m.material.map.dispose(); const t = ctex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; m.material.map = t; m.material.needsUpdate = true; m.asp = c.width / c.height; m.material.color.set(av ? { S: 0xffd23d, A: 0x5dea8c, B: 0x4fc3ff, C: 0xc3c7d3 }[UI.arR] : hs ? CHARS[Game.ch].ac : 0xffffff); if (hs || !AB.tl) AB.tl = 0;
   }
-  AB.tl = AB.still ? 1 : Math.min(1, (AB.tl || 0) + dt * (hs ? 4 : 2.4)); const u = 1 - Math.pow(1 - AB.tl, 3), r = el.getBoundingClientRect(), h = Math.min(r.height, r.width / m.asp), D = d + (hs ? 1.5 + Vit.z * 1.2 : 1.35), up = 2 * Math.tan(cam.fov * Math.PI / 360) * D / G.h;
-  cam.updateMatrixWorld(); _v.set((r.left + r.width / 2) / G.w * 2 - 1, 1 - (r.top + r.height / 2) / G.h * 2, 0.5).unproject(cam).sub(cam.position); const fw = cam.getWorldDirection(m.fw || (m.fw = new THREE.Vector3())); _v.multiplyScalar(D / _v.dot(fw)); m.position.copy(cam.position).add(_v); m.quaternion.copy(cam.quaternion); const k = h * up * (1 + 0.18 * (1 - u)); m.scale.set(k * m.asp, k, 1); m.material.opacity = u; m.visible = true;
+  AB.tl = AB.still ? 1 : Math.min(1, (AB.tl || 0) + dt * (hs ? 4 : 2.4)); const u = 1 - Math.pow(1 - AB.tl, 3), r = el.getBoundingClientRect(), h = av ? Math.min(r.height * 0.72, r.width * 0.56 / m.asp) : Math.min(r.height, r.width / m.asp), D = d + (av ? 1.5 : hs ? 1.5 + Vit.z * 1.2 : 1.35), up = 2 * Math.tan(cam.fov * Math.PI / 360) * D / G.h;
+  cam.updateMatrixWorld(); _v.set((r.left + r.width * (av ? 0.27 : 0.5)) / G.w * 2 - 1, 1 - (r.top + r.height / 2) / G.h * 2, 0.5).unproject(cam).sub(cam.position); const fw = cam.getWorldDirection(m.fw || (m.fw = new THREE.Vector3())); _v.multiplyScalar(D / _v.dot(fw)); m.position.copy(cam.position).add(_v); m.quaternion.copy(cam.quaternion); const k = h * up * (1 + (av ? 1.6 : 0.18) * (1 - u)); m.scale.set(k * m.asp, k, 1); m.material.opacity = u; m.visible = true;
   if (!AB.veu) { const c = cv(4, 256), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(11,12,16,.86)'); g.addColorStop(0.2, 'rgba(11,12,16,.6)'); g.addColorStop(0.42, 'rgba(11,12,16,.12)'); g.addColorStop(0.55, 'rgba(11,12,16,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); AB.veu = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ctex(c), transparent: true, toneMapped: false, fog: false, depthWrite: false })); AB.veu.material.map.wrapS = AB.veu.material.map.wrapT = THREE.ClampToEdgeWrapping; AB.veu.renderOrder = -3; m.add(AB.veu); }
   { const D2 = 1.04, W2 = G.w * up * D2 * 1.12, H2 = G.h * up * D2 * 1.06, cx = (G.w / 2 - r.left - r.width / 2) * up * D2, cy = -(G.h / 2 - r.top - r.height / 2) * up * D2; AB.veu.scale.set(W2 / m.scale.x, H2 / m.scale.y, 1); AB.veu.position.set(cx / m.scale.x, cy / m.scale.y, -D * (D2 - 1)); }   // escurece só o fundo, atrás das letras
 }
 function abStageCam(dt) {
-  if (AB.ttl && AB.id !== 'ab-hero' && AB.id !== 'hs-pic') AB.ttl.visible = false;
+  if (AB.ttl && AB.id !== 'ab-hero' && AB.id !== 'hs-pic' && AB.id !== 'ab-adv') AB.ttl.visible = false;
   if (!AB.on || !AB.id) { if (AB.vo) { AB.vo = false; cam.clearViewOffset(); G.fol = null; } return false; }
   const r = $(AB.id).getBoundingClientRect(); if (r.width < 8 || r.height < 8) return AB.s > 0;
-  const E = AB.end, H = E ? 3.05 : Vit.run ? 1.95 + Vit.z * 0.9 : 2.15, W = E ? 3.7 : Vit.run ? 1.7 + Vit.z * 5.6 : 2.1, s = Math.min(r.height / H, r.width / W), cx = r.left + r.width / 2, cy = r.top + r.height / 2, k = AB.s && !AB.still && AB.rw === G.w ? 1 - Math.exp(-dt * 8) : 1;
+  const E = AB.end && AB.id === 'ab-pod', H = E ? 3.05 : AB.id === 'ab-adv' && UI.arW ? 2.5 : Vit.run ? 1.95 + Vit.z * 0.9 : 2.15, W = E ? 3.7 : Vit.run ? 1.7 + Vit.z * 5.6 : 2.1, s = Math.min(r.height / H, r.width / W), cx = r.left + r.width / 2, cy = r.top + r.height / 2, k = AB.s && !AB.still && AB.rw === G.w ? 1 - Math.exp(-dt * 8) : 1;
   AB.rw = G.w; AB.s += (s - AB.s) * k; AB.cx += (cx - AB.cx) * k; AB.cy += (cy - AB.cy) * k;
   const d = G.h / (AB.s * 2 * Math.tan(cam.fov * Math.PI / 360)), el = E ? 0.2 : Vit.run ? 0.23 + Vit.z * 0.24 : 0.23, az = AB.still ? 0 : Math.sin(G.time * 0.21) * 0.1, y = E ? H / 2 - 0.02 : (Vit.run ? 0 : AB_Y) - 0.14 + H / 2, sh = G.shake; G.shake *= Math.exp(-dt * 7); G.punch = 0; G.zoom = 0; G.fz = 1;
   let fl = 0; if (AB.phase === 'espera') fl = 1; else if (AB.phase === 'abre' && !AB.still) fl = 1 - smooth(clamp(AB.t / (AB.boom + 0.1), 0, 1));   /* a câmera chega voando por cima da arena */
@@ -2090,7 +2094,7 @@ function henAnim(o, b, t, dt) {
 }
 function cloneGet(b) { const sl = V.slots[b.o] || V.slots[0], c = buildChar(sl.ch, b.o); if (c.ring) c.ring.visible = false; if (c.tag) c.tag.visible = false; scene.add(c.g); if (c.mixer) setAnim(c, 'Running_A', 0); return { g: c.g, ch: c, ty: 7, mat: null, sq: 1, fl: false, mv: false }; }   // clone-bomba: um boneco igual ao dono, correndo
 function puGet(ty) {
-  if (!G.puMats) { G.puPool = []; G.puMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(i => { const tx = ctex(iconCanvas(i, 128, true)); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; return new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2 }); }); }
+  if (!G.puMats) { G.puPool = []; G.puMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(i => { const tx = ctex(iconCanvas(i, 128, true)); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; return new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2 }); }); }
   let m = G.puPool.pop(); if (!m) { m = new THREE.Mesh(GEO.pu, G.puMats[ty]); m.rotation.order = 'YXZ'; scene.add(m); G.warm.push(m); } m.material = G.puMats[ty]; m.visible = true; return m;
 }
 function puFree(m) { m.visible = false; G.puPool.push(m); }
@@ -2289,7 +2293,7 @@ function fxBlood(X, Y, Z, n, pow) {   // sem sangue: so poeira e estrelinhas do 
 function fxStain() {}
 // ---------- efeitos dos poderes, das bombas em movimento e dos itens ----------
 // cor do brilho no chão de cada item (a mesma família de cor do cartão); caveira roxa e pulsando rápido
-const PU_GL = [[0.7, 0.8, 1], [1, 0.4, 0.2], [1, 0.85, 0.25], [0.3, 0.75, 1], [0.35, 1, 0.5], [0.8, 0.4, 1], [1, 0.4, 0.7], [0.6, 0.15, 0.9], [1, 0.55, 0.25], [0.85, 1, 0.2], [1, 0.85, 0.3], [0.3, 0.9, 1], [1, 0.85, 0.2], [1, 0.85, 0.2], [0.4, 1, 0.6]];
+const PU_GL = [[0.7, 0.8, 1], [1, 0.4, 0.2], [1, 0.85, 0.25], [0.3, 0.75, 1], [0.35, 1, 0.5], [0.8, 0.4, 1], [1, 0.4, 0.7], [0.6, 0.15, 0.9], [1, 0.55, 0.25], [0.85, 1, 0.2], [1, 0.85, 0.3], [0.3, 0.9, 1], [1, 0.85, 0.2], [1, 0.85, 0.2], [0.4, 1, 0.6], [1, 0.8, 0.25]];
 function fxPlant(b) { const X = wx(b.x), Z = wz(b.y); if (b.type === 3) fxRing(X, Z, 1.2, 3, 0.3, 1, 0.5); else if (b.type === 5) fxRing(X, Z, 2, 2.6, 0.9, 1, 0.2); for (let q = fxN(3); q > 0; q--) pSpawn(1, X + rnd(0.3), 0.08, Z + rnd(0.3), rnd(0.9), 0.3, rnd(0.9), 0.4, 0.1, 0.22, 0.4); }
 // bomba correndo no chão: risco de poeira e faísca; quando inverte o sentido (ricochete), estala na parede
 function fxSlide(o, b, hid, dt) {
@@ -2428,7 +2432,7 @@ function gfxSync(dt) {
   for (const p of V.pus) {
     const key = p.x + p.y * 16 + p.type * 256; seen.add(key); let m = G.pus.get(key);
     if (!m) { m = puGet(p.type); m.userData.born = t; m.userData.x = p.x; m.userData.y = p.y; m.userData.type = p.type; G.pus.set(key, m); if (t - G.arenaT > 0.5) Au.play('spark', 0.7); }
-    const ag = Math.min(1, (t - m.userData.born) * 3.2), s = ag < 1 ? 1 - Math.pow(1 - ag, 3) * Math.cos(ag * 9) : 1, X = wx(p.x), Z = wz(p.y), sp = p.type >= 9 && p.type < 13 || p.type === 14, bad = p.type === 7, hc = PU_GL[p.type];   // nasce com um pulinho elástico
+    const ag = Math.min(1, (t - m.userData.born) * 3.2), s = ag < 1 ? 1 - Math.pow(1 - ag, 3) * Math.cos(ag * 9) : 1, X = wx(p.x), Z = wz(p.y), sp = p.type >= 9 && p.type < 13 || p.type >= 14, bad = p.type === 7, hc = PU_GL[p.type];   // nasce com um pulinho elástico
     if (p.type === 13) { m.scale.setScalar(s * 1.15); m.position.set(X, 0.085, Z); m.rotation.set(-Math.PI / 2, 0, 0.6); qN(X, 0.02, Z, 0.8, 0, 0, 0, 0.3, 0, 0, 0); continue; }   // casca de banana fica deitada no chao
     m.scale.setScalar(s); m.position.set(X, 0.52 + Math.sin(t * 3 + p.x) * 0.06 + Math.sin(ag * Math.PI) * 0.55 * (ag < 1 ? 1 : 0), Z); m.rotation.set(-0.78, Math.sin(t * 2.2 + p.x * 1.3 + p.y) * 0.6, 0);   // balança de frente para a câmera: girando por inteiro, metade do tempo ficava de perfil e não dava para ler o ícone
     qN(X, 0.02, Z, 0.9, 0, 0, 0, 0.4, 0, 0, 0); const pl = 0.5 + 0.5 * Math.sin(t * (bad ? 9 : 4) + p.x); qA(X, 0.04, Z, sp ? 2.3 : 1.75, hc[0], hc[1], hc[2], ((sp ? 0.7 : 0.45) + pl * 0.2) * (0.4 + 0.6 * fxGlow()), 0, 0, 0); if (sp) { qN(X, 0.03, Z, 1.0 + pl * 0.12, 1, 0.82, 0.2, 0.9, 0, 1, 0); const a = t * 2.4 + p.x; qA(X + Math.cos(a) * 0.42, 0.55 + Math.sin(a * 1.7) * 0.2, Z + Math.sin(a) * 0.2, 0.34 + pl * 0.12, 1, 0.9, 0.45, 1, a, 7, 1); } else if (bad) { if (fxRate(fdt, 4)) pSpawn(4, X + rnd(0.2), 0.3, Z + rnd(0.2), 0, 0.7, 0, 0.9, 0.25, 0.6, [0.55, 0.2, 0.8, 0.45]); }

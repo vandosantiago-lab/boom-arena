@@ -319,6 +319,7 @@ function reqAbility(i, type, cx, cy, dir) {
 function applyPU(s, t) {
   if (t === 0) s.maxB = Math.min(6, s.maxB + 1); else if (t === 1) s.range = Math.min(7, s.range + 1);
   else if (t === 2) s.spd = Math.min(6, s.spd + 1); else if (t === 3) { s.shield = 1; s.tsh = 0; } else if (t === 4) s.kick = 1; else if (t === 5) s.pierce = 1; else if (t === 6) s.glove = 1; else if (t === 7) { s.curse = 1 + ((Math.random() * 4) | 0); s._curT = Sim.time + 10; s._curX = Sim.time + 1; } else if (t === 8) s.punch = 1; else if (t === 9) s.ice = 1;
+  else if (t === 15) { s.star = Sim.time + 8; s._invT = Math.max(s._invT, s.star); }   // estrela (só na missão): nada machuca e encostar elimina
   else if (t === 14) s.bnc = 1;   // bomba saltitante: a proxima bomba pula 3 vezes
   else if (t === 12) { const px = clamp(Math.round(s.x), 0, GW - 1), py = clamp(Math.round(s.y), 0, GH - 1); if (!V.pus.some(q => q.type === 13 && q.x === px && q.y === py)) V.pus.push({ x: px, y: py, type: 13, o: s.i, fresh: 1.1 }); }   // casca de banana fica no chao, visivel para todos
   else if (t === 11) { for (const q of V.slots) if (q.al && q.i !== s.i && teamOf(q.i) !== teamOf(s.i)) q._inkT = Sim.time + 3; }   // bomba de tinta: suja a tela de todos os adversários
@@ -327,7 +328,7 @@ function applyPU(s, t) {
     if (o) { if (o.maxB > 1) { o.maxB--; s.maxB = Math.min(6, s.maxB + 1); } if (o.range > 2) { o.range--; s.range = Math.min(7, s.range + 1); } if (o.spd > 0) { o.spd--; s.spd = Math.min(6, s.spd + 1); } for (const f of ['kick', 'pierce', 'glove', 'punch', 'ice', 'bnc']) if (o[f]) { o[f] = 0; s[f] = 1; } if (o.shield && !o.tsh) { o.shield = 0; s.shield = 1; s.tsh = 0; } }
   }
 }
-function killSlot(s, by) { by = by == null ? -1 : by; s.sw = 0; s._sw = null; s.st[1]++; if (by === s.i) { s.st[2]++; s.md.self++; } if (!Sim.fst) { Sim.fst = 1; s.md.first++; } if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) { if (V.slots[by].nem === s.i) { V.slots[by].md.ven++; V.slots[by].nem = -1; } s.nem = by; } if (V.mode >= 2) { s.md.down++; if (V.mode === 2) s.dn = 0.01; } V.feed.push({ id: Sim.nextId++, k: by, v: s.i }); if (V.feed.length > 6) V.feed.shift(); if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) V.slots[by].kl = (V.slots[by].kl | 0) + 1; s.al = 0; s.m = 0; s.dashT = 0; s.curse = 0; s.stun = 0; V.ld = [s.x, s.y]; if (V.revOn && s.k === 'h' && s.i === (Game.li | 0) && Game.mode !== 'client') { perimStart(s); s.rv = 1; } s._revT = Sim.time + 1.5; }
+function killSlot(s, by) { by = by == null ? -1 : by; s.sw = 0; s._sw = null; s.st[1]++; if (by === s.i) { s.st[2]++; s.md.self++; } if (!Sim.fst) { Sim.fst = 1; s.md.first++; } if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) { if (V.slots[by].nem === s.i) { V.slots[by].md.ven++; V.slots[by].nem = -1; } s.nem = by; } if (V.mode >= 2) { s.md.down++; if (V.mode === 2 || (V.mode === 3 && advN() > 1 && V.lv <= 0)) s.dn = 0.01; } V.feed.push({ id: Sim.nextId++, k: by, v: s.i }); if (V.feed.length > 6) V.feed.shift(); if (by >= 0 && by !== s.i && V.slots[by] && teamOf(by) !== teamOf(s.i)) V.slots[by].kl = (V.slots[by].kl | 0) + 1; s.al = 0; s.m = 0; s.dashT = 0; s.curse = 0; s.stun = 0; V.ld = [s.x, s.y]; if (V.revOn && s.k === 'h' && s.i === (Game.li | 0) && Game.mode !== 'client') { perimStart(s); s.rv = 1; } s._revT = Sim.time + 1.5; }
 
 function hurtSlot(s, by) { if (Sim.time < s._invT || !s.al) return false; if (s.shield) { s.shield = 0; s.tsh = 0; s._invT = Sim.time + 1.6; return false; } killSlot(s, by); return true; }
 function endRound(w) {
@@ -388,7 +389,7 @@ function simTick(dt) {
       applyPU(s, p.type); V.pus.splice(k, 1); s.md.it++; }
     if (V.grid[c] === SOLID) { killSlot(s); continue; }
     const hitCar = laneHit(s.x, cy, V.el);
-    const lethal = (Sim.flameGrid[c] && !(Sim.flameGrid[c] === 2 && Sim.flameOwn[c] === s.i) && !(V.mode === 2 && Sim.flameOwn[c] >= 0 && Sim.flameOwn[c] !== s.i)) || hitCar || (V.tiles.spkAt[c] && spikeState(cx, cy, V.el) === 2);
+    const lethal = (Sim.flameGrid[c] && !(Sim.flameGrid[c] === 2 && Sim.flameOwn[c] === s.i) && !(V.mode >= 2 && Sim.flameOwn[c] >= 0 && Sim.flameOwn[c] !== s.i)) || hitCar || (V.tiles.spkAt[c] && spikeState(cx, cy, V.el) === 2);
     if (lethal && Sim.time >= s._invT && !(V.mode === 1 && !hitCar)) { if (hitCar && !Sim.flameGrid[c] && !s.shield) s.md.run++; hurtSlot(s, Sim.flameGrid[c] ? Sim.flameOwn[c] : -1); }
   }
   if (V.mode) { modeEnd(dt); return; }

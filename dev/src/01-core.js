@@ -32,6 +32,8 @@ const MAPS = ['Fábrica', 'Praia', 'Jardim', 'Deserto', 'Castelo', 'Estádio', '
 const MAPLIST = [0, 1, 3, 5, 6, 7];   // mapas em uso (Jardim e Castelo sairam do jogo)
 const CAR_Y = 4, CAR_T = 14;
 // o que atravessa cada arena: fileira (y), sentido (d: 1 = da esquerda para a direita), velocidade, alcance na frente (f) e atras (b); alt = troca de lado a cada passagem
+// iPhone com o app instalado: em alguns aparelhos a página termina antes do fim da tela e sobra uma faixa preta. Mede a sobra e estica o desenho até lá
+function gapFix() { let g = 0; try { if (navigator.standalone === true) { const p = innerHeight > innerWidth, H = p ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); g = H - innerHeight; if (!(g >= 8 && g <= 130)) g = 0; } document.documentElement.style.setProperty('--gap', g + 'px'); document.documentElement.classList.toggle('gap', g > 0); } catch (e) { g = 0; } return g; }
 const LANES = {
   0: [{ y: 6, d: 1, v: 8, f: 1.0, b: 0.9 }],                                            // Fabrica: empilhadeira
   1: [{ y: 4, d: 1, v: 9, f: 0.85, b: 0.85 }],                                          // Praia: bugue
@@ -43,7 +45,7 @@ const LANES = {
 const LANE = {}; for (const m in LANES) LANE[m] = LANES[m][0].y;
 const isLane = y => !!LANES[V.map] && LANES[V.map].some(l => l.y === y);
 const NMAP = MAPS.length;
-const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão', 'Casca de banana', 'Bomba saltitante na próxima!'];
+const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão', 'Casca de banana', 'Bomba saltitante na próxima!', 'Estrela! Encoste nos bichos!'];
 const DIFFS = ['Fácil', 'Normal', 'Difícil'];
 const EMOTES = ['👍', '😂', '😱', '💣', '😈', '🤣'];   // o último (risada maléfica) só fica disponível logo depois de eliminar alguém
 

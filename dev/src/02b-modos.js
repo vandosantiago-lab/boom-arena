@@ -4,30 +4,33 @@ const POT_T = 15, REVIVE_T = 3;
 const COOP_PU = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5, 6, 8, 14];   // sem caveira, ladrão, tinta e banana: aqui todo mundo é do mesmo lado
 function rollCoop() { return COOP_PU[(Math.random() * COOP_PU.length) | 0]; }
 // adversários de um jogador: gente do outro time e bichos (o Fantasminha sumido não conta)
-function foesOf(me) { const L = []; for (const o of V.slots) if (o.al && o.k !== '-' && teamOf(o.i) !== teamOf(me)) L.push(o); for (const m of V.mons) if (m.st !== 4) L.push(m); return L; }
+function foesOf(me) { const L = []; for (const o of V.slots) if (o.al && o.k !== '-' && teamOf(o.i) !== teamOf(me)) L.push(o); for (const m of V.mons) if (m.st !== 4 && m.st !== 7) L.push(m); return L; }
 function foeAt(x, y, me) { for (const o of V.slots) if (o.al && o.k !== '-' && teamOf(o.i) !== teamOf(me) && Math.round(o.x) === x && Math.round(o.y) === y) return o; for (const m of V.mons) if (m.st !== 4 && Math.round(m.x) === x && Math.round(m.y) === y) return m; return null; }
 
 // ---------- bichos ----------
-// 0 Gosminha, 1 Caranguejo, 2 Morcego, 3 Tatu-bola, 4 Sapo comilão, 5 Gosmona, 6 Fantasminha, 7 Robozinho
+// 0 Gosminha, 1 Caranguejo, 2 Morcego, 3 Ouriço, 4 Bocão, 5 Gosmona, 6 Fantasminha, 7 Robozinho, 8 Abelhuda, 9 Cogumelo, 10 Dragãozinho
+// pt = pontos; pu = item que ele mais costuma deixar cair
 const MON = [
-  { n: 'Gosminha', N: 'Gosmão', sp: 1.3 }, { n: 'Caranguejo', N: 'Caranguejão', sp: 1.9 }, { n: 'Morcego', N: 'Morcegão', sp: 1.7 }, { n: 'Tatu-bola', N: 'Tatuzão', sp: 1.3 },
-  { n: 'Sapo comilão', N: 'Sapão', sp: 3.2 }, { n: 'Gosmona', N: 'Rainha Gosma', sp: 1.0 }, { n: 'Fantasminha', N: 'Fantasmão', sp: 1.25 }, { n: 'Robozinho', N: 'Robozão', sp: 1.5 },
+  { n: 'Gosminha', N: 'Gosmão', sp: 1.3, pt: 100, pu: 0 }, { n: 'Caranguejo', N: 'Caranguejão', sp: 1.9, pt: 150, pu: 2 }, { n: 'Morcego', N: 'Morcegão', sp: 1.7, pt: 200, pu: 4 }, { n: 'Ouriço', N: 'Ourição', sp: 1.3, pt: 300, pu: 8 },
+  { n: 'Bocão', N: 'Bocarrão', sp: 3.2, pt: 300, pu: 6 }, { n: 'Gosmona', N: 'Rainha Gosma', sp: 1.0, pt: 200, pu: 1 }, { n: 'Fantasminha', N: 'Fantasmão', sp: 1.25, pt: 350, pu: 5 }, { n: 'Robozinho', N: 'Robozão', sp: 1.5, pt: 200, pu: 3 },
+  { n: 'Abelhuda', N: 'Abelha-rainha', sp: 1.6, pt: 250, pu: 2 }, { n: 'Cogumelo', N: 'Cogumelão', sp: 0.95, pt: 250, pu: 3 }, { n: 'Dragãozinho', N: 'Dragão', sp: 1.2, pt: 400, pu: 5 },
 ];
-const BIG_HP = [3, 3, 4, 4, 5, 5, 5, 5];
-// mundos da aventura: a arena e os bichos de cada fase (o último de cada mundo tem o bichão; na Cidade é o robô gigante)
+const BIG_HP = [3, 3, 4, 4, 5, 5, 5, 5, 4, 5, 5], monFly = t => t === 2 || t === 8;
+// mundos da missão: a arena, os bichos do começo (l), os que chegam depois (w) e o bichão da última fase (b); na Cidade é o robô gigante
 const ADV = [
-  { m: 1, ph: [{ l: [0, 0, 0], d: 0.46 }, { l: [0, 0, 1, 1] }, { l: [0, 0, 1, 1, 1] }, { b: 1, l: [0, 0] }], it: 4 },
-  { m: 0, ph: [{ l: [2, 2, 0, 0] }, { l: [2, 2, 1, 0, 0] }, { l: [2, 2, 2, 1, 1] }, { b: 2, l: [2, 0] }], it: 8 },
-  { m: 3, ph: [{ l: [3, 0, 0, 1] }, { l: [3, 3, 1, 0] }, { l: [3, 3, 2, 1, 1] }, { b: 3, l: [3, 1] }], it: 5 },
-  { m: 5, ph: [{ l: [4, 0, 1, 0] }, { l: [4, 4, 1, 2] }, { l: [4, 4, 3, 2, 1] }, { b: 4, l: [4, 2] }], it: 6 },
-  { m: 6, ph: [{ l: [5, 0, 1, 1] }, { l: [5, 5, 2, 1] }, { l: [5, 5, 3, 2, 4] }, { b: 5, l: [5, 2] }], it: 3 },
-  { m: 7, ph: [{ l: [6, 6, 1, 0] }, { l: [6, 6, 2, 3] }, { l: [6, 6, 6, 4, 3, 5] }, { robo: 1, l: [] }], it: 14 },
+  { m: 1, ph: [{ l: [0, 0, 0, 1], w: [0, 0], d: 0.46 }, { l: [0, 0, 1, 1], w: [0, 0, 1] }, { l: [0, 0, 1, 1, 9], w: [1, 0, 9] }, { b: 1, l: [0, 0, 1], w: [0, 9] }], it: 4 },
+  { m: 0, ph: [{ l: [2, 2, 0, 0, 9], w: [2, 0] }, { l: [2, 2, 1, 0, 9], w: [2, 1, 1] }, { l: [2, 2, 2, 1, 1], w: [8, 2, 9] }, { b: 2, l: [2, 0], w: [8, 0] }], it: 8 },
+  { m: 3, ph: [{ l: [3, 0, 0, 1, 8], w: [3, 0] }, { l: [3, 3, 1, 0, 8], w: [3, 1, 8] }, { l: [3, 3, 2, 1, 9], w: [3, 8, 2] }, { b: 3, l: [3, 1, 8], w: [3, 9] }], it: 5 },
+  { m: 5, ph: [{ l: [4, 0, 1, 0, 8], w: [4, 1] }, { l: [4, 4, 1, 2, 9], w: [4, 8, 2] }, { l: [4, 4, 3, 2, 8], w: [4, 3, 9] }, { b: 4, l: [4, 2, 8], w: [4, 3] }], it: 6 },
+  { m: 6, ph: [{ l: [5, 0, 1, 1, 10], w: [5, 8] }, { l: [5, 5, 2, 1, 10], w: [3, 8, 10] }, { l: [5, 5, 3, 2, 4], w: [10, 8, 5] }, { b: 5, l: [5, 2, 10], w: [10, 8] }], it: 3 },
+  { m: 7, ph: [{ l: [6, 6, 1, 0, 10], w: [6, 8] }, { l: [6, 6, 2, 3, 10], w: [6, 4, 8] }, { l: [6, 6, 6, 4, 3, 5], w: [10, 8, 6] }, { robo: 1, l: [] }], it: 14 },
 ];
 const NW = ADV.length, NP = 4;
-const advTime = (w, p) => p === 3 ? 260 : w === 0 && p === 0 ? 240 : 200;
-const advPar = (w, p) => ADV[w].ph[p].robo ? 150 : p === 3 ? 110 : 80 + w * 6;
+const advHd = () => V.mode === 3 && Sim.adv ? Sim.adv.h | 0 : 0, advN = () => V.mode === 3 && Sim.adv ? Math.max(1, Sim.adv.n | 0) : 1, advSp = () => V.mode === 3 && Sim.adv ? 1.12 + Sim.adv.w * 0.055 + advHd() * 0.2 + (advN() - 1) * 0.045 : 1, advWit = () => V.mode === 3 && Sim.adv ? Math.min(0.9, 0.2 + Sim.adv.w * 0.09 + advHd() * 0.35 + (advN() - 1) * 0.06) : 0;   // dificuldade: passo dos bichos e quantos deles são espertos
+const advTime = (w, p) => p === 3 ? 270 : w === 0 && p === 0 ? 250 : 225;
+const advPar = (w, p) => ADV[w].ph[p].robo ? 170 : p === 3 ? 135 : 105 + w * 7;
 function mkMon(t, x, y, big) { return { id: Sim.nextId++, t, x, y, d: (Math.random() * 4) | 0, hp: big ? BIG_HP[t] : 1, mh: big ? BIG_HP[t] : 1, big: big ? 1 : 0, st: 0, tm: 0, gx: x, gy: y, inv: Sim.time + 0.4, eat: 0 }; }
-function monFree(m, x, y) { if (!inb(x, y)) return false; const g = V.grid[idx(x, y)]; if (m.t === 2) return g !== PILLAR && g !== SOLID; return g === EMPTY && !bombAtCell(x, y); }
+function monFree(m, x, y) { if (!inb(x, y)) return false; const g = V.grid[idx(x, y)]; if (monFly(m.t)) return g !== PILLAR && g !== SOLID; return g === EMPTY && !bombAtCell(x, y); }
 function monBfs(m, goal) {   // próximo passo pelo caminho mais curto até o jogador mais próximo
   const s0 = idx(m.gx, m.gy), P = new Int16Array(N).fill(-1), Q = [s0]; P[s0] = s0;
   for (let h = 0; h < Q.length; h++) { const c = Q[h], x = c % GW, y = (c / GW) | 0; if (c !== s0 && goal(x, y)) { let k = c; while (P[k] !== s0) k = P[k]; return k; } for (let d = 0; d < 4; d++) { const nx = x + DX[d], ny = y + DY[d]; if (!inb(nx, ny)) continue; const n = idx(nx, ny); if (P[n] >= 0 || !monFree(m, nx, ny)) continue; P[n] = c; Q.push(n); } }
@@ -36,18 +39,33 @@ function monBfs(m, goal) {   // próximo passo pelo caminho mais curto até o jo
 const heroAt = (x, y) => { for (const s of V.slots) if (s.al && Math.round(s.x) === x && Math.round(s.y) === y) return s; return null; };
 function monGo(m, d) { const x = m.gx + DX[d], y = m.gy + DY[d]; if (!monFree(m, x, y)) return false; m.d = d; m.gx = x; m.gy = y; return true; }
 function monTurn(m, L) { const o = L.filter(d => monFree(m, m.gx + DX[d], m.gy + DY[d])); return o.length ? monGo(m, o[(Math.random() * o.length) | 0]) : false; }
-function monSee(m) {   // jogador na mesma linha, sem nada no meio
-  for (let d = 0; d < 4; d++) for (let k = 1; k <= 8; k++) { const x = m.gx + DX[d] * k, y = m.gy + DY[d] * k; if (!inb(x, y) || V.grid[idx(x, y)] !== EMPTY || bombAtCell(x, y)) break; const h = heroAt(x, y); if (h) return Sim.time >= h._invT ? d : -1; }
+function monSee(m, far = 8) {   // jogador na mesma linha, sem nada no meio (quem voa enxerga por cima das caixas)
+  for (let d = 0; d < 4; d++) for (let k = 1; k <= far; k++) { const x = m.gx + DX[d] * k, y = m.gy + DY[d] * k; if (!monFree(m, x, y)) break; const h = heroAt(x, y); if (h) return Sim.time >= h._invT ? d : -1; }
   return -1;
+}
+function monSafe(m, c) { if (Sim.dgT !== Sim.time) { Sim.dgT = Sim.time; Sim.dg = dangerMap(); } return !(Sim.dg[c] < 1.7); }
+// esperto: percebe a bomba e sai do caminho; se o jogador está perto, vai atrás. Devolve true se já resolveu o passo
+function monWit(m) {
+  if (m.wi == null) m.wi = !m.big && Math.random() < advWit() ? 1 : 0; if (!m.wi || !V.bombs.length && Math.random() < 0.3) return false;
+  const c = idx(m.gx, m.gy), ok = d => monFree(m, m.gx + DX[d], m.gy + DY[d]);
+  if (!monSafe(m, c)) { const n = monBfs(m, (x, y) => monSafe(m, idx(x, y))); if (n >= 0) { const x = n % GW, y = (n / GW) | 0; if (monGo(m, x > m.gx ? 3 : x < m.gx ? 1 : y > m.gy ? 0 : 2)) return true; } return false; }
+  const L = [0, 1, 2, 3].filter(ok), S = L.filter(d => monSafe(m, idx(m.gx + DX[d], m.gy + DY[d]))); if (L.length && !S.length) { m.tm = 0.25; return true; }   // espera a explosão passar
+  let h = null; for (const o of V.slots) if (o.al && Sim.time >= o._invT && Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < 5 + advHd() * 3) h = o; if (h && Math.random() < 0.6 + advHd() * 0.2) { const n = monBfs(m, (x, y) => !!heroAt(x, y)); if (n >= 0 && monSafe(m, n)) { const x = n % GW, y = (n / GW) | 0; return monGo(m, x > m.gx ? 3 : x < m.gx ? 1 : y > m.gy ? 0 : 2); } }
+  if (S.length < L.length) { const f = S.includes(m.d) ? m.d : S[(Math.random() * S.length) | 0]; return monGo(m, f); }
+  return false;
 }
 function monThink(m) {   // chegou no centro da casa: escolhe a próxima
   const back = (m.d + 2) & 3, sides = [(m.d + 1) & 3, (m.d + 3) & 3];
   if (m.t === 3 && m.st === 2) { if (!monGo(m, m.d)) { m.st = 3; m.tm = 1.5; } return; }
   if (m.t === 3 && m.st === 0 && Sim.time > m.eat) { const d = monSee(m); if (d >= 0) { m.st = 1; m.d = d; m.tm = m.big ? 0.65 : 0.55; return; } }
-  if (m.t === 6 || m.t === 7 || (m.big && Math.random() < 0.55)) { const n = monBfs(m, (x, y) => !!heroAt(x, y)); if (n >= 0 && (m.t !== 7 || Math.random() < 0.85)) { const x = n % GW, y = (n / GW) | 0; if (monGo(m, x > m.gx ? 3 : x < m.gx ? 1 : y > m.gy ? 0 : 2)) return; } }
+  if (m.t === 8 && m.st === 2) { if (--m.dash <= 0 || !monGo(m, m.d)) { m.st = 0; m.eat = Sim.time + 3.2; m.tm = 0.5; } return; }
+  if (m.t === 8 && Sim.time > m.eat) { const d = monSee(m, 5); if (d >= 0) { m.st = 1; m.d = d; m.tm = 0.6; m.dash = 5; return; } }   // para no ar, mira e dá o bote
+  if (m.t === 10 && Sim.time > m.eat) { const d = monSee(m, 4); if (d >= 0) { const C = [], n = m.big ? 5 : 3; for (let k = 1; k <= n; k++) { const x = m.gx + DX[d] * k, y = m.gy + DY[d] * k; if (!inb(x, y) || V.grid[idx(x, y)] === PILLAR || V.grid[idx(x, y)] === SOLID) break; C.push([x, y]); if (V.grid[idx(x, y)] === BLOCK) break; } if (C.length) { m.st = 6; m.d = d; m.tm = 0.95; m.fc = C; warn(m.gx, m.gy, C, 0.95, 13); return; } } }
+  if (V.mode === 3 && !m.st && monWit(m)) return;
+  if (m.t === 6 || m.t === 7 || (m.t === 9 && m.hp < m.mh) || (m.big && Math.random() < 0.55)) { const n = monBfs(m, (x, y) => !!heroAt(x, y)); if (n >= 0 && (m.t !== 7 || Math.random() < 0.85)) { const x = n % GW, y = (n / GW) | 0; if (monGo(m, x > m.gx ? 3 : x < m.gx ? 1 : y > m.gy ? 0 : 2)) return; } }
   if (m.t === 1 && !m.big) { if (!(m.d & 1)) m.d = Math.random() < 0.5 ? 1 : 3; if (!monGo(m, m.d) && !monGo(m, (m.d + 2) & 3)) m.tm = 0.4; return; }
   if (m.t === 0) { if (monGo(m, m.d)) return; if (monGo(m, back)) return; monTurn(m, sides); return; }
-  if (Math.random() < (m.t === 2 ? 0.35 : 0.25) && monTurn(m, sides)) return;
+  if (Math.random() < (monFly(m.t) ? 0.35 : 0.25) && monTurn(m, sides)) return;
   if (monGo(m, m.d)) return; if (monTurn(m, sides)) return; monGo(m, back);
 }
 function monTick(dt) {
@@ -58,7 +76,9 @@ function monTick(dt) {
     if (m.tm > 0) {
       m.tm -= dt;
       if (m.tm <= 0) {
-        if (m.st === 1 && m.t === 7) m.st = 0;
+        if ((m.st === 1 && m.t === 7) || m.st === 7) { m.st = 0; m.inv = Sim.time + 0.15; }
+        else if (m.st === 6) { m.st = 0; m.eat = Sim.time + 3; m.tm = 0.45; m.at = Sim.time; if (m.fc) { bossBurn(m.fc); V.flames.push({ id: Sim.nextId++, x: m.fc[0][0], y: m.fc[0][1], cells: m.fc, ttl: 0.5, o: -1 }); for (const c of m.fc) { Sim.flameGrid[idx(c[0], c[1])] = 1; Sim.flameOwn[idx(c[0], c[1])] = -1; } m.fc = null; } }
+        else if (m.st === 1 && m.t === 8) { m.st = 2; if (!monGo(m, m.d)) { m.st = 0; m.eat = Sim.time + 2; } }
         else if (m.st === 1) { m.st = 2; if (!monGo(m, m.d)) { m.st = 3; m.tm = 1.5; } }
         else if (m.st === 3) { m.st = 0; m.eat = Sim.time + 1.2; }
         else if (m.st === 5) {   // cospe a bomba 3 ou 4 casas para o lado
@@ -70,36 +90,80 @@ function monTick(dt) {
       }
     }
     if (!(m.tm > 0)) {
-      let left = (m.st === 2 ? 6.5 : D.sp * (m.big ? (m.hp < 2 ? 1.2 : m.t === 1 ? 0.8 : m.t === 2 ? 0.68 : 1) : 1)) * dt, g = 0;
+      let left = (m.st === 2 ? (m.t === 8 ? 5.2 : 6.5) : (m.t === 9 && m.hp < m.mh ? 2 : D.sp) * (m.big ? (m.hp < 2 ? 1.2 : m.t === 1 ? 0.8 : monFly(m.t) ? 0.68 : 1) : 1)) * (m.st === 2 ? 1 : m.sm ? 1 : advSp()) * dt, g = 0;
       while (left > 1e-6 && g++ < 4) {
         const dx = m.gx - m.x, dy = m.gy - m.y, a = Math.abs(dx) + Math.abs(dy);
         if (a > 1e-4) {
-          if (m.t !== 2 && a > 0.55 && !monFree(m, m.gx, m.gy)) { m.gx = Math.round(m.x); m.gy = Math.round(m.y); if (m.st === 2) { m.st = 3; m.tm = 1.5; } continue; }   // puseram uma bomba na frente dele no meio do passo
+          if (!monFly(m.t) && a > 0.55 && !monFree(m, m.gx, m.gy)) { m.gx = Math.round(m.x); m.gy = Math.round(m.y); if (m.st === 2) { m.st = 3; m.tm = 1.5; } continue; }   // puseram uma bomba na frente dele no meio do passo
           const q = Math.min(a, left); if (Math.abs(dx) > 1e-4) m.x += Math.sign(dx) * q; else m.y += Math.sign(dy) * q; left -= q; if (a - q > 1e-4) break; m.x = m.gx; m.y = m.gy;
-          if (m.t === 4) { m.tm = 0.55; break; }
+          if (m.t === 4) { m.tm = 0.55 / advSp(); break; }
         } else { const gx = m.gx, gy = m.gy; monThink(m); if (m.tm > 0 || (m.gx === gx && m.gy === gy)) break; }
       }
     }
     const c = cellOf(m), car = laneHit(m.x, Math.round(m.y), V.el);
+    if (m.st === 7) continue;   // ainda saindo do chão: não encosta nem é atingido
     if (m.st !== 4 && Sim.time >= m.inv && (Sim.flameGrid[c] || car)) { monHit(m, car && !Sim.flameGrid[c] ? -1 : Sim.flameOwn[c]); if (!V.mons.includes(m)) continue; }
+    if (m.st !== 4) { let hit = 0; for (const s of V.slots) if (s.al && s.star > Sim.time && Sim.time >= m.inv && Math.abs(s.x - m.x) + Math.abs(s.y - m.y) < (m.big ? 1 : 0.8)) { monHit(m, s.i); hit = 1; break; } if (hit) continue; }   // com a estrela, quem encosta é que perde
     if (m.st !== 4 && m.st !== 3) for (const s of V.slots) if (s.al && Sim.time >= s._invT && Math.abs(s.x - m.x) + Math.abs(s.y - m.y) < (m.big ? 0.85 : 0.6)) { if (hurtSlot(s, -1)) Sim.lastMon = m.t + (m.big ? 10 : 0); }
   }
 }
 function monHit(m, by) {
   m.hp--; m.inv = Sim.time + (m.big ? 1.3 : 0.5); if (by >= 0 && V.slots[by]) V.slots[by].md.bug++;
-  if (m.hp > 0) { if (m.st === 1 || m.st === 2) { m.st = 0; m.tm = 0; m.gx = Math.round(m.x); m.gy = Math.round(m.y); } if (m.big && m.t === 5 && m.hp % 2 === 0) monSplit(m, 1); return; }
-  V.mons.splice(V.mons.indexOf(m), 1);
+  if (m.hp > 0) { scAdd(m.big ? 100 : 50, m.x, m.y); if (m.st === 1 || m.st === 2) { m.st = 0; m.tm = 0; m.gx = Math.round(m.x); m.gy = Math.round(m.y); } if (m.big && m.t === 5 && m.hp % 2 === 0) monSplit(m, 1); return; }
+  V.mons.splice(V.mons.indexOf(m), 1); monDrop(m);
   if (m.t === 5) monSplit(m, 2, m.big ? 5 : 0);
 }
 function monSplit(m, n, t = 0) {
   const x = clamp(Math.round(m.x), 0, GW - 1), y = clamp(Math.round(m.y), 0, GH - 1), F = [[x, y]]; for (let d = 0; d < 4; d++) if (monFree({ t: 0 }, x + DX[d], y + DY[d])) F.push([x + DX[d], y + DY[d]]);
-  for (let k = 0; k < n; k++) { const q = F[(k + 1) % F.length], e = mkMon(t, q[0], q[1], 0); e.inv = Sim.time + 0.9; e.sm = 1; V.mons.push(e); }
+  for (let k = 0; k < n; k++) { const q = F[(k + 1) % F.length], e = mkMon(t, q[0], q[1], 0); e.inv = Sim.time + 0.9; e.sm = 1; e.kid = 1; V.mons.push(e); }
+}
+// ---------- pontos, combos e itens que os bichos soltam ----------
+const COMBO_T = 3.6;   // segundos para emendar a próxima eliminação no combo
+function scNew() { return { p: 0, k: 0, kb: 0, cb: 0, bx: 0, it: 0, c: 0, ct: -9, mx: 0, dry: 0, i0: 0, b0: 0 }; }
+function scAdd(v, x, y, c) { const S = Sim.sc; if (!S || V.mode !== 3) return; S.p += v; Sim.popN = (Sim.popN | 0) + 1; V.pops.push({ id: Sim.popN, x, y, v, c: c || 0 }); if (V.pops.length > 8) V.pops.shift(); }
+function monDrop(m) {
+  const S = Sim.sc; if (V.mode !== 3 || !S) return;
+  S.c = Sim.time - S.ct < COMBO_T ? S.c + 1 : 1; S.ct = Sim.time; S.mx = Math.max(S.mx, S.c); S.k++;
+  const b = MON[m.t].pt * (m.big ? 8 : m.sp || m.kid ? 0.5 : 1), mu = Math.min(S.c, 8); S.kb += b; S.cb += b * (mu - 1); scAdd(b * mu, m.x, m.y, S.c);
+  const x = clamp(Math.round(m.x), 0, GW - 1), y = clamp(Math.round(m.y), 0, GH - 1), put = (t, a, c) => { if (!inb(a, c) || V.grid[idx(a, c)] !== EMPTY || V.pus.some(p => p.x === a && p.y === c) || (V.door && V.door.on && V.door.c === idx(a, c))) return 0; V.pus.push({ x: a, y: c, type: t, fresh: 0.75 }); return 1; };
+  const pick = () => Math.random() < 0.55 ? MON[m.t].pu : rollCoop();
+  if (m.big) { let n = 0; const L = [15, MON[m.t].pu, rollCoop()]; for (const [a, c] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]]) if (n < 3 && put(L[n], x + a, y + c)) n++; return; }
+  if (m.sp) return;
+  if (S.c === 4) { if (put(15, x, y)) return; }   // quatro seguidos: a estrela
+  if (++S.dry >= 3 || Math.random() < (m.kid ? 0.2 : 0.42)) { if (put(pick(), x, y)) S.dry = 0; }
+}
+// chega do chão: um segundo de aviso antes de valer
+function monRise(t, x, y, sp) { const m = mkMon(t, x, y, 0); m.st = 7; m.tm = 1.05; if (sp) m.sp = 1; V.mons.push(m); return m; }
+function waveTick() {
+  const W = Sim.wv, H = V.slots.filter(s => s.al), n0 = advN(); V.wv = W ? W.length : 0; if (!W || !W.length || V.ph !== 'play' || Sim.time < (Sim.wvT || 0)) return;
+  if (V.mons.filter(m => !m.big).length > 1 + n0) return;
+  const C = []; for (let c = 0; c < N; c++) { const x = c % GW, y = (c / GW) | 0; if (V.grid[c] !== EMPTY || Sim.flameGrid[c] || bombAtCell(x, y) || (V.door && V.door.on && V.door.c === c) || (!V.nl && isLane(y)) || H.some(h => Math.abs(x - h.x) + Math.abs(y - h.y) < (n0 > 2 ? 4 : 5))) continue; let o = 0; for (let d = 0; d < 4; d++) if (monFree({ t: 0 }, x + DX[d], y + DY[d])) o++; if (o) C.push([x, y]); }
+  if (!C.length) { Sim.wvT = Sim.time + 1; return; }
+  for (let n = 0; n < 2 + n0 && W.length && C.length; n++) { const q = C.splice((Math.random() * C.length) | 0, 1)[0]; monRise(W.shift(), q[0], q[1]); }
+  Sim.wvT = Sim.time + 4; V.wv = W.length;
+}
+// fogo na porta acorda mais bichos: até três vezes por fase
+function doorFire() {
+  const D = V.door; if (!D || !D.on || Sim.over) return; if (D.fx == null) D.fx = Sim.time + 0.45; if (Sim.time < D.fx || !Sim.flameGrid[D.c]) return; D.fx = Sim.time + 1.5; if ((D.sp | 0) >= 3) return; D.sp = (D.sp | 0) + 1;
+  const F = ADV[Sim.adv.w].ph[Sim.adv.p], L = F.l.filter(t => t !== 9); monRise(L[(Math.random() * L.length) | 0], D.x, D.y, 1); let n = 1; for (let d = 0; d < 4 && n < 2; d++) if (V.grid[idx(clamp(D.x + DX[d], 0, GW - 1), clamp(D.y + DY[d], 0, GH - 1))] === EMPTY && inb(D.x + DX[d], D.y + DY[d])) { monRise(L[(Math.random() * L.length) | 0], D.x + DX[d], D.y + DY[d], 1); n++; }
+  D.open = 0; D.hint = 0;
+}
+function scTick() {
+  const S = Sim.sc; if (!S) return; let it = 0, bk = 0; for (const s of V.slots) if (s.k !== '-') { it += s.md.it | 0; bk += s.md.blk | 0; } if (it > (S.i0 | 0)) { S.it += (it - S.i0) * 50; S.p += (it - S.i0) * 50; S.i0 = it; } if (bk > (S.b0 | 0)) { S.bx += (bk - S.b0) * 10; S.p += (bk - S.b0) * 10; S.b0 = bk; }
+  if (V.boss) { const h = V.boss.hp; if (S.bh != null && h < S.bh) { const v = (S.bh - h) * 250; S.kb += v; scAdd(v, V.boss.x, V.boss.y); } S.bh = h; } if (S.c && Sim.time - S.ct > COMBO_T) S.c = 0; V.sc = S.p; V.cb = S.c;
+}
+// conta final: o que fez na arena + tempo que sobrou + não ter caído. A nota compara com o que a fase vale
+function advScore() {
+  const S = Sim.sc || scNew(), A = Sim.adv, F = ADV[A.w].ph[A.p], win = V.res === 1, par = advPar(A.w, A.p), tb = win ? Math.max(0, Math.round((par * 1.5 - V.el) * 12 / 10) * 10) : 0, nd = win && !A.died ? 1000 : 0, rb = win && F.robo ? 3000 : 0;
+  const base = (A.tl || []).reduce((a, t) => a + MON[t].pt * (t === 5 ? 1.5 : 1), 0) + (F.b != null ? MON[F.b].pt * 8 : 0) + (F.robo ? 250 * V.boss.mh + 3000 : 0), full = base * (F.robo ? 1 : 1.75) * (1 + (advN() - 1) * 0.25) + 900 + 1000 + par * 0.45 * 12;
+  const tot = Math.round((S.p + tb + nd + rb) / 10) * 10, r = tot / full, rk = !win ? '' : r >= 1.15 && (!A.died || (advN() > 1 && r >= 1.5)) ? "S" : r >= 0.92 ? "A" : r >= 0.72 ? 'B' : 'C';
+  return { tot, rk, r, st: !win ? 0 : rk === 'S' || rk === 'A' ? 3 : rk === 'B' ? 2 : 1, full, L: [['Bichos', S.kb + rb], ['Combo x' + Math.min(8, S.mx), S.cb], ['Caixas e itens', S.bx + S.it], ['Tempo', tb], ['Sem cair', nd]].filter(q => q[1] > 0) };
 }
 
 // ---------- arenas dos modos ----------
 function modeGrid() {
   const g = V.grid, keep = new Uint8Array(N), md = V.mode, robo = md === 2 || (md === 3 && ADV[Sim.adv.w].ph[Sim.adv.p].robo), dens = md === 1 ? 0.3 : robo ? 0.62 : ADV[Sim.adv.w].ph[Sim.adv.p].d || 0.62;
-  for (const s of md === 3 ? [SPAWNS[0]] : SPAWNS) for (const d of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2]]) { const x = s[0] + d[0], y = s[1] + d[1]; if (inb(x, y) && (md === 3 || Math.abs(d[0]) + Math.abs(d[1]) < 2)) keep[idx(x, y)] = 1; }
+  for (const s of md === 3 && advN() === 1 ? [SPAWNS[0]] : SPAWNS) for (const d of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2]]) { const x = s[0] + d[0], y = s[1] + d[1]; if (inb(x, y) && (md === 3 || Math.abs(d[0]) + Math.abs(d[1]) < 2)) keep[idx(x, y)] = 1; }
   if (robo) { for (let y = 3; y <= 7; y++) for (let x = 4; x <= 8; x++) keep[idx(x, y)] = 1; for (const s of SPAWNS) for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (Math.abs(x - s[0]) + Math.abs(y - s[1]) < 4) keep[idx(x, y)] = 1; }
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const c = idx(x, y); if ((x & 1) && (y & 1)) g[c] = PILLAR; else g[c] = keep[c] || (V.tiles.special[c] && !V.nl) || (md !== 1 && V.tiles.special[c] && V.tiles.slowAt[c]) ? EMPTY : Math.random() < dens ? BLOCK : EMPTY; }
   if (robo) for (let y = 4; y <= 6; y++) for (let x = 5; x <= 7; x++) g[idx(x, y)] = PILLAR;   // a base do robô
@@ -110,36 +174,38 @@ function modeGrid() {
   if (md === 3) advFill(ADV[Sim.adv.w].ph[Sim.adv.p]);
 }
 function advFill(F) {
-  const g = V.grid, A = Sim.adv, far = c => c % GW + ((c / GW) | 0), used = [];
+  const g = V.grid, A = Sim.adv, n0 = advN(), SP = V.slots.filter(s => s.k !== '-').map(s => SPAWNS[s.i]), far = n0 === 1 ? c => c % GW + ((c / GW) | 0) : c => Math.min(...SP.map(q => Math.abs(c % GW - q[0]) + Math.abs(((c / GW) | 0) - q[1]))), nf = n0 === 1 ? (A.w ? 6 : 7) : n0 < 3 ? 6 : n0 < 5 ? 5 : 4, used = [];
   const put = (t, big) => {
-    let best = -1, bv = -1; for (let n = 0; n < 60; n++) { const x = (Math.random() * GW) | 0, y = ((Math.random() * (GH + 1) / 2) | 0) * 2, c = idx(x, Math.min(y, GH - 1)); if (g[c] === PILLAR || far(c) < (A.w ? 6 : 7) || used.some(u => u === c)) continue; let v = 99; for (const u of used) v = Math.min(v, Math.abs(u % GW - x) + Math.abs(((u / GW) | 0) - y)); v = Math.min(v, 6) + Math.random() * 2; if (v > bv) { bv = v; best = c; } }
+    let best = -1, bv = -1; for (let n = 0; n < 60; n++) { const x = (Math.random() * GW) | 0, y = ((Math.random() * (GH + 1) / 2) | 0) * 2, c = idx(x, Math.min(y, GH - 1)); if (g[c] === PILLAR || far(c) < nf || used.some(u => u === c)) continue; let v = 99; for (const u of used) v = Math.min(v, Math.abs(u % GW - x) + Math.abs(((u / GW) | 0) - y)); v = Math.min(v, 6) + Math.random() * 2; if (v > bv) { bv = v; best = c; } }
     if (best < 0) return; used.push(best); g[best] = EMPTY; const x = best % GW, y = (best / GW) | 0;
     for (const [dx, dy] of big ? [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]] : [[1, 0], [-1, 0]]) if (inb(x + dx, y + dy) && g[idx(x + dx, y + dy)] === BLOCK && far(idx(x + dx, y + dy)) > 3) g[idx(x + dx, y + dy)] = EMPTY;   // sempre tem para onde andar
     V.mons.push(mkMon(t, x, y, big));
   };
-  if (F.b != null) put(F.b, 1); for (const t of F.l) put(t, 0);
+  const hd = advHd(), all = F.l.concat(F.w || []), any = () => all[(Math.random() * all.length) | 0], L = F.l.slice(), W = (F.w || []).slice(); if (all.length) { for (let k = 0; k < (hd ? 2 : A.w > 1 ? 1 : 0) + Math.min(4, n0 - 1); k++) L.push(any()); for (let k = 0; k < (hd ? 4 : A.w > 0 ? 1 : 0) + (n0 - 1) * 3; k++) W.push(any()); }
+  if (F.b != null) put(F.b, 1); for (const t of L) put(t, 0); for (const m of V.mons) if (m.big) m.hp = m.mh = m.hp + (m.t === 2 ? 0 : 1) + hd + Math.round((n0 - 1) * 1.5); Sim.wv = W; A.tl = L.concat(W); Sim.wvT = 0; V.wv = Sim.wv.length;
   Sim.loot = new Map(); if (F.robo) return;
   let B = []; const upd = () => { B = []; for (let c = 0; c < N; c++) if (g[c] === BLOCK) B.push(c); }; upd();
   while (B.length < 14) { const c = (Math.random() * N) | 0; if (g[c] === EMPTY && far(c) > 3 && !V.tiles.special[c] && !used.some(u => Math.abs(u % GW - c % GW) + Math.abs(((u / GW) | 0) - ((c / GW) | 0)) < 2)) { g[c] = BLOCK; } upd(); }
-  const D = B.filter(c => far(c) >= 9), dc = (D.length ? D : B)[(Math.random() * (D.length || B.length)) | 0]; V.door = { c: dc, x: dc % GW, y: (dc / GW) | 0, on: 0, open: 0 };
+  const D = B.filter(c => far(c) >= (n0 === 1 ? 9 : 4)), dc = (D.length ? D : B)[(Math.random() * (D.length || B.length)) | 0]; V.door = { c: dc, x: dc % GW, y: (dc / GW) | 0, on: 0, open: 0 };
   const near = B.filter(c => c !== dc).sort((a, b) => far(a) - far(b) + (Math.random() - 0.5) * 8), items = A.p === 3 ? [1, 0, 3, ADV[A.w].it] : A.p === 0 ? [1, 0, 2, ADV[A.w].it] : [1, 0, 2];   // itens garantidos: ninguém fica sem poder por azar
+  if (n0 > 1) for (let k = 1; k < n0; k++) items.push(k & 1 ? 1 : 0, k % 3 ? 2 : 3);
   items.forEach((t, k) => { if (near[k * 2] != null) Sim.loot.set(near[k * 2], t); });
 }
 function advLoot(c) { if (V.door && V.door.c === c) return -1; if (Sim.loot && Sim.loot.has(c)) { const t = Sim.loot.get(c); Sim.loot.delete(c); return t; } return Math.random() < (V.boss ? 0.4 : 0.1) ? rollCoop() : -1; }
 const PW0 = { maxB: 1, range: 2, spd: 0, kick: 0, pierce: 0, glove: 0, punch: 0 };
 function pwOf(s) { const q = {}; for (const k in PW0) q[k] = s[k] | 0; return q; }
-function advSetup(w, p, pw, lv) {   // aventura: o jogador é sempre a vaga 1
-  Sim.adv = { w, p, nl: p === 0 || p === 3 ? 1 : 0, pw: Object.assign({}, PW0, pw || {}), lv: clamp(lv | 0 || 3, 1, 3), died: 0, t0: 0 };
+function advSetup(w, p, pw, lv, h, pws) {   // aventura: o jogador é sempre a vaga 1
+  Sim.adv = { w, p, h: h ? 1 : 0, nl: p === 0 || p === 3 ? 1 : 0, pw: Object.assign({}, PW0, pw || {}), lv: 0, n: V.slots.filter(s => s.k !== '-').length, pws: pws || null, died: 0 }; { const A = Sim.adv; A.lv = clamp(lv | 0 || 3, 1, h ? 2 : 3) + ((A.n - 1) >> 1); V.adv = { w, p, h: A.h, n: A.n, lv: A.lv }; V.ar = null; }
   simSetupMatch(ADV[w].m, 0, 600, 1, false, false, false, 3, 0); V.advW = w; V.advP = p;
 }
-function mkBoss(n) { Sim.lvl = n ? (V.soft ? 0 : V.diff ? 2 : 1) : 1; const h = Math.round((n ? 6 + 3 * n : 8) * [0.7, 1, 1.3][Sim.lvl]); Sim.drops = []; Sim.bq = []; return { x: 6, y: 5, hp: h, mh: h, rg: 0, st: 0, t: -3.5, tx: 6, ty: 5, hit: 0 }; }
+function mkBoss(n) { Sim.lvl = V.mode === 3 ? 1 + advHd() : n ? (V.soft ? 0 : V.diff ? 2 : 1) : 1; const h = Math.round((n ? 6 + 3 * n : 8) * [0.7, 1, 1.3][Sim.lvl]); Sim.drops = []; Sim.bq = []; return { x: 6, y: 5, hp: h, mh: h, rg: 0, st: 0, t: -3.5, tx: 6, ty: 5, hit: 0 }; }
 function modeStart() {
-  const on = V.slots.filter(s => s.k !== '-'); Sim.over = 0; Sim.respT = 0;
+  const on = V.slots.filter(s => s.k !== '-'); Sim.over = 0; Sim.respT = 0; Sim.sc = V.mode === 3 ? scNew() : null; V.pops = []; V.sc = 0; V.cb = 0; if (V.mode !== 3) { Sim.wv = null; V.wv = 0; } for (const s of V.slots) { s.star = 0; s._rt = 0; }
   if (V.mode === 1) { V.t = 999; V.pot = { h: -1, t: POT_T, n: 2, from: -1, imm: 0, lock: 0, last: -1 }; for (const s of on) s.spd = 2; }
   if (V.mode === 2) { V.t = 360; V.boss = mkBoss(on.length); V.lv = on.length === 1 ? 3 : 0; for (const s of on) { s.maxB = 2; s.range = 3; s.spd = 1; } }
-  if (V.mode === 3) { const A = Sim.adv; V.t = advTime(A.w, A.p); V.lv = A.lv; Object.assign(V.slots[0], A.pw); if (ADV[A.w].ph[A.p].robo) { V.boss = mkBoss(0); V.slots[0].maxB = Math.max(2, V.slots[0].maxB); V.slots[0].range = Math.max(3, V.slots[0].range); } }
+  if (V.mode === 3) { const A = Sim.adv; V.t = advTime(A.w, A.p) * (A.h ? 0.9 : 1); V.lv = A.lv; for (const s of on) { Object.assign(s, A.pws && A.pws[s.i] || A.pw); if (A.n > 1) s._invT = Sim.time + 5; } if (ADV[A.w].ph[A.p].robo) { V.boss = mkBoss(A.n > 1 ? A.n : 0); for (const s of on) { s.maxB = Math.max(2, s.maxB); s.range = Math.max(3, s.range); } } }
 }
-function modeTick(dt) { if (V.mode === 1) potTick(dt); else { if (V.boss) bossTick(dt); monTick(dt); reviveTick(dt); } }
+function modeTick(dt) { if (V.mode === 1) potTick(dt); else { if (V.boss) bossTick(dt); monTick(dt); reviveTick(dt); if (V.mode === 3) { waveTick(); scTick(); } } }
 
 // ---------- batata quente ----------
 function potTick(dt) {
@@ -222,6 +288,7 @@ function reviveTick(dt) {
     }
     return;
   }
+  if (V.mode === 3 && advN() > 1) return reviveTeam(dt);
   const s = V.slots.find(q => q.k !== '-'); if (!s || s.al || V.lv <= 0) return;
   if (!Sim.respT) { Sim.respT = Sim.time + 1.9; V.lv--; Sim.adv.died = 1; if (V.mode === 3) { const L = ['kick', 'pierce', 'glove', 'punch'].filter(k => s[k]); s.maxB = Math.max(V.boss ? 2 : 1, s.maxB - 1); s.range = Math.max(V.boss ? 3 : 2, s.range - 1); s.spd = Math.max(0, s.spd - 1); if (L.length) s[L[(Math.random() * L.length) | 0]] = 0; } }   // perde parte dos poderes, nunca todos
   if (V.lv > 0 && Sim.time >= Sim.respT) {
@@ -229,19 +296,34 @@ function reviveTick(dt) {
     standUp(s, best[0], best[1], 3); Sim.respT = 0; if (V.mode === 3 && V.t < 45) V.t = 45;
   }
 }
+// missão em equipe: as vidas são de todos. Quem cai gasta uma e volta; sem vidas, um amigo levanta encostando por 3 segundos
+function losePw(s) { const L = ['kick', 'pierce', 'glove', 'punch'].filter(k => s[k]); s.maxB = Math.max(V.boss ? 2 : 1, s.maxB - 1); s.range = Math.max(V.boss ? 3 : 2, s.range - 1); s.spd = Math.max(0, s.spd - 1); if (L.length) s[L[(Math.random() * L.length) | 0]] = 0; }
+function reviveTeam(dt) {
+  for (const s of V.slots) {
+    if (s.k === '-') continue; if (s.al) { s.dn = 0; s._rt = 0; s._dw = 0; continue; }
+    if (!s._dw) { s._dw = 1; Sim.adv.died = 1; losePw(s); if (V.lv > 0) { V.lv--; if (V.lv > 0) s._rt = Sim.time + 2.2; } }
+    if (s._rt) {
+      if (Sim.time < s._rt) continue; let best = null, bv = -99; for (const q of SPAWNS) { if (V.grid[idx(q[0], q[1])] !== EMPTY || Sim.flameGrid[idx(q[0], q[1])] || bombAtCell(q[0], q[1])) continue; let v = 9; for (const m of V.mons) v = Math.min(v, Math.abs(m.x - q[0]) + Math.abs(m.y - q[1])); let o = 0; for (let d = 0; d < 4; d++) if (!solidCell(q[0] + DX[d], q[1] + DY[d])) o++; if (!o) v -= 20; if (v > bv) { bv = v; best = q; } }
+      if (best) { standUp(s, best[0], best[1], 3); s._rt = 0; } continue;
+    }
+    const x = clamp(Math.round(s.x), 0, GW - 1), y = clamp(Math.round(s.y), 0, GH - 1); let h = null; for (const o of V.slots) if (o.al && Math.abs(o.x - s.x) + Math.abs(o.y - s.y) < 1.25) h = o;
+    if (!(s.dn > 0)) s.dn = 0.01; s.dn = h ? s.dn + dt / REVIVE_T : Math.max(0.01, s.dn - dt / 9);
+    if (s.dn >= 1) { h.md.rev++; let q = [x, y]; if (V.grid[idx(x, y)] !== EMPTY || bombAtCell(x, y)) q = [clamp(Math.round(h.x), 0, GW - 1), clamp(Math.round(h.y), 0, GH - 1)]; standUp(s, q[0], q[1], 2.5); }
+  }
+}
 function modeEnd(dt) {
   const on = V.slots.filter(s => s.k !== '-'), al = on.filter(s => s.al);
   if (V.mode === 1) { if (al.length <= 1) { Sim.endT += dt; if (Sim.endT > 0.25) { if (V.pot) V.pot.h = -1; endRound(al[0] || null); } } else Sim.endT = 0; return; }
   if (V.boss && V.boss.st === 10) { if (V.boss.t > 3.2) coopEnd(1); return; }
   if (V.door) {
-    const D = V.door; if (!V.mons.length && !D.open) { D.open = 1; D.at = Sim.time; }
+    const D = V.door; doorFire(); if (!V.mons.length && !(Sim.wv && Sim.wv.length) && !D.open) { D.open = 1; D.at = Sim.time; }
     if (D.open && !D.on && Sim.time - D.at > 9) D.hint = 1;   // não achou a porta: a caixa certa começa a brilhar
-    if (D.on && D.open && al.length && Math.abs(al[0].x - D.x) + Math.abs(al[0].y - D.y) < 0.35) return coopEnd(1);
+    if (D.on && D.open) { const h = al.find(s => Math.abs(s.x - D.x) + Math.abs(s.y - D.y) < 0.35); if (h) { D.by = h.i; return coopEnd(1); } }
   }
-  if (V.t <= 0) { if (V.mode === 2) return coopEnd(2); if (al.length) { al[0].shield = 0; al[0]._invT = 0; killSlot(al[0], -1); V.t = advTime(Sim.adv.w, Sim.adv.p); Sim.lastMon = 99; } }
+  if (V.t <= 0) { if (V.mode === 2) return coopEnd(2); if (advN() > 1) { V.lv--; if (V.lv <= 0) return coopEnd(2); Sim.adv.died = 1; V.t = 90; return; } if (al.length) { al[0].shield = 0; al[0]._invT = 0; killSlot(al[0], -1); V.t = advTime(Sim.adv.w, Sim.adv.p); Sim.lastMon = 99; } }
   if (V.mode === 2 && !V.lv && on.length > 1 ? !al.length : !al.length && V.lv <= 0) { Sim.endT += dt; if (Sim.endT > 1.2) coopEnd(2); } else Sim.endT = 0;
 }
-function coopEnd(res) { if (Sim.over) return; Sim.over = 1; V.res = res; V.win = -1; V.mwin = -2; V.ph = 'rend'; Sim.phT = res === 1 ? 4.5 : 3.5; V.flames = V.flames.filter(f => f.ice !== 3); if (V.mode === 2) V.med = medals(); }
+function coopEnd(res) { if (Sim.over) return; Sim.over = 1; V.res = res; V.win = -1; V.mwin = -2; V.ph = 'rend'; Sim.phT = V.mode === 3 ? (res === 1 ? 0.95 : 1.9) : res === 1 ? 4.5 : 3.5; V.flames = V.flames.filter(f => f.ice !== 3); if (V.mode === 3) { V.ar = advScore(); Sim.adv.nx = V.slots.map(s => s.k === '-' ? null : pwOf(s)); } if (V.mode === 2) V.med = medals(); }
 
 // ---------- medalhas ----------
 const MEDALS = {

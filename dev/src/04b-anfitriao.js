@@ -43,11 +43,11 @@ function migJoin(c, g) {   // convidado: passa para o novo anfitrião, no mesmo 
 function migHost(c, g) {   // eu assumo: monto a simulação a partir da última foto recebida e continuo de onde estava
   const old = Net.chan, hp = Net.hpid, me = Net.myI; Net.mig = null; Net.chan = c; Net.gen = g; Net.n = (Net.lastN > 0 ? Net.lastN : 0) + 100; Net.keyN = 0; Net.sig = ''; Net.sendT = 0; Net.req = []; Net.deny = {}; Net.frozen = false; Net.hpid = Net.gid;
   if (old) { if (old.hostLeft) old.leave(); else { if (Net.old) Net.old.leave(); Net.old = old; Net.oldT = performance.now(); } }
-  const o = Net.opt; if (o) { const K = ['map', 'bots', 'size', 'time', 'wins', 'shuf', 'teams', 'rev', 'mode']; K.forEach((k, i) => { if (o[i] != null) Game.opt[k] = o[i]; }); }
+  const o = Net.opt; if (o) { const K = ['map', 'bots', 'size', 'time', 'wins', 'shuf', 'teams', 'rev', 'mode', 'soft', 'fase', 'fdif']; K.forEach((k, i) => { if (o[i] != null && k !== 'soft') Game.opt[k] = o[i]; }); }
   Game.rank = {}; for (const r of Net.rk || []) if (Array.isArray(r) && typeof r[5] === 'string') Game.rank[r[5]] = { nm: cleanName(r[0]), ch: clamp(r[1] | 0, 0, NCH - 1), mw: r[2] | 0, rw: r[3] | 0, mp: r[4] | 0 };
   Game.mode = 'host'; Game.li = V.ph === 'lobby' || me < 0 ? 0 : me; UI.mode = 'host'; if (V.ph !== 'lobby') migSim(me, hp); else UI.sig.lobby = UI.sig.head = '';
   c.presence({ v: 1, host: 1, nm: Game.name, ch: Game.ch, jt: Net.jt, pid: Net.gid }); show('recon', false); UI.sig.chips = ''; Last.save();
-  toast('Agora você é o anfitrião. A partida continua!', 3400); Au.play('spark'); if (V.ph === 'mend') UI.renderEnd();
+  toast('Agora você é o anfitrião. A partida continua!', 3400); Au.play('spark'); if (V.ph === 'mend') { if (V.mode === 3) arBtn(); else UI.renderEnd(); }
 }
 function migSim(me, hp) {
   const T = Sim.time += 5, o = Net.opt || []; let id = 1;
@@ -62,11 +62,15 @@ function migSim(me, hp) {
     s.bot = s.k === 'b' ? { t: Math.random() * 0.4, path: [], goal: -1 } : null; s.md = mkMd(); const q = Net.mz && Net.mz[s.i]; if (Array.isArray(q)) mk.forEach((k, j) => { s.md[k] = num(q[j]); });
   }
   for (const b of V.bombs) { const k = b.pk | 0, sl = (k & 7) - 1; b.pierce = k & 8 ? 1 : 0; b.range = Math.max(1, k >> 4); b.sl = sl; b.slSpd = b.type === 7 ? 2 : sl >= 0 ? (b.type === 6 ? 7 : 8) : 0; if (b.type === 7) { b.cl = 1; b.born = T; } if (b.type === 9) { b.hen = 1; b.hd = 0; } if (b.type === 6 && sl >= 0) b.rc = 1; }
-  V.flames = V.flames.filter(f => f.ice !== 3 || (V.boss && f.bt >= 10)); Sim.drops = []; Sim.bq = []; Sim.jumps = 1; Sim.stomp = []; Sim.lvl = V.soft ? 0 : V.diff ? 2 : 1;
+  V.flames = V.flames.filter(f => f.ice !== 3 || (V.boss && f.bt >= 10 && f.bt < 13)); Sim.drops = []; Sim.bq = []; Sim.jumps = 1; Sim.stomp = []; Sim.lvl = V.soft ? 0 : V.diff ? 2 : 1;
   if (V.boss) { for (const f of V.flames) if (f.ice === 3) { if (f.bt === 10) Sim.drops.push({ t: T + f.ttl, x: f.x, y: f.y }); if (f.bt === 12) Sim.drops.push({ t: T + f.ttl, k: 'L', c: f.cells }); if (f.bt === 11) Sim.stomp = f.cells; } }
-  for (const m of V.mons) { m.gx = Math.round(m.x); m.gy = Math.round(m.y); m.inv = T + 0.4; m.eat = 0; m.tm = m.st === 1 ? 0.5 : 0; if (m.st === 5 || m.st === 2 || m.st === 3) m.st = 0; }
+  for (const m of V.mons) { m.gx = Math.round(m.x); m.gy = Math.round(m.y); m.inv = T + 0.4; m.eat = 0; m.tm = m.st === 1 || m.st === 7 ? 0.5 : 0; if (m.st === 6 || m.st === 5 || m.st === 2 || m.st === 3) m.st = 0; }
+  if (V.mode === 3 && V.adv) {   // missão: refaz o que o convidado não conhece (quem ainda vai chegar e o que as caixas guardam)
+    const A = V.adv, F = ADV[A.w].ph[A.p], all = F.l.concat(F.w || []); Sim.adv = { w: A.w, p: A.p, h: A.h, n: Math.max(1, A.n), lv: A.lv, nl: A.p === 0 || A.p === 3 ? 1 : 0, pw: Object.assign({}, PW0), pws: null, nx: null, died: 1, tl: all.concat(all) }; Sim.sc = scNew(); Sim.sc.p = V.sc | 0; for (const s of V.slots) if (s.k !== '-') { Sim.sc.i0 += s.md.it | 0; Sim.sc.b0 += s.md.blk | 0; }
+    Sim.wv = []; for (let k = 0; k < (V.wv | 0) && all.length; k++) Sim.wv.push(all[(Math.random() * all.length) | 0]); Sim.wvT = T + 2; Sim.loot = new Map(); Sim.popN = Math.max(0, ...(V.pops || []).map(q => q.id)); if (V.door && V.door.open) V.door.at = T; for (const s of V.slots) { s.star = s.stL > 0 ? T + s.stL : 0; if (s.star) s._invT = s.star; s._dw = s.al ? 0 : 1; s._rt = !s.al && s._rt ? T + 1.5 : 0; }
+  }
   if (V.pot) { V.pot.lock = T + 0.5; V.pot.imm = T; }
-  Sim.phT = V.ph === 'count' ? Math.max(0.6, V.c) : V.ph === 'rend' ? 3 : 0;
+  Sim.phT = V.ph === 'count' ? Math.max(0.6, V.c) : V.ph === 'rend' ? (V.mode === 3 ? 0.5 : 3) : 0;
 }
 function hostWatch() {   // anfitrião: outro celular assumiu enquanto eu estava fora? E, se fui eu que assumi, avisa o antigo quando ele aparecer
   const n = performance.now(), ch = Net.chan; if (!HOSTED || !ch) return;
@@ -83,6 +87,6 @@ async function demote(g) {   // deixo de ser o anfitrião e continuo na partida 
   Net.demo = false; Net.hold = false; if (Game.mode !== 'host' || Net.chan !== was) { if (c) c.leave(); return; } if (!c) { was.moved = 0; return; }
   const li = Game.li, s = V.slots[li], m = Game.me; m.x = s.x; m.y = s.y; m.d = s.d; m.m = 0; m.dashT = 0; m.gl = null; m.tl = 0; Net.myI = V.ph === 'lobby' ? -1 : li; Net.pk = s.pq | 0; Net.ackEp = V.epoch; Net.lastN = -1; Net.keyOk = null; Net.seenT = performance.now(); Net.seenN = -1; Net.q = []; Net.em = [0, 0]; Net.lastSent = ''; Net.hpid = ''; Net.gen = g; Net.chan = c; Net.jt = Net.jt || Date.now(); if (V.ph === 'lobby') V.epoch = -1;
   if (Net.old) { Net.old.leave(); Net.old = null; } Game.mode = 'client'; Game.li = 0; Game.ready = false; UI.mode = 'client'; UI.sig.lobby = UI.sig.head = UI.sig.chips = ''; was.leave(); Last.save();
-  c.presence({ v: 1, nm: Game.name, ch: Game.ch, jt: Net.jt, r: Net.ackEp, pid: Net.gid }); if (V.ph === 'mend') UI.renderEnd(); toast('Outro celular assumiu a sala. Você continua no seu lugar.', 3600);
+  c.presence({ v: 1, nm: Game.name, ch: Game.ch, jt: Net.jt, r: Net.ackEp, pid: Net.gid }); if (V.ph === 'mend') { if (V.mode === 3) arBtn(); else UI.renderEnd(); } toast('Outro celular assumiu a sala. Você continua no seu lugar.', 3600);
 }
 { let at = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { at = Date.now(); return; } const d = at ? Date.now() - at : 0; at = 0; if (Game.mode === 'client') { Net.seenT = performance.now(); if (Net.chan) Net.chan.hidAt = 0; } if (HOSTED && Game.mode === 'host' && d > 1800 && V.slots.some(s => s.k === 'h' && s.i !== Game.li)) hostBack(); }); }

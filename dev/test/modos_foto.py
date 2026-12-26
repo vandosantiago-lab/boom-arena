@@ -5,7 +5,7 @@ out = os.path.join(ROOT, 'test', 'shots'); os.makedirs(out, exist_ok=True); W = 
 Q = os.environ.get('Q', '2')
 with sync_playwright() as p:
     b = launch(p); logs = []
-    ctx = b.new_context(viewport={'width': 844, 'height': 390} if land else {'width': 390, 'height': 800}, has_touch=True, is_mobile=True, device_scale_factor=2); route(ctx); ctx.add_init_script("try{localStorage.setItem('boom.q','%s');localStorage.setItem('boom.ob','1');localStorage.setItem('boom.nm','Vando');for(const k of ['m1','m2','adv','b0','b1','b2','b3','b4','b5','b6'])localStorage.setItem('boom.in.'+k,'1')}catch(e){}" % Q)
+    ctx = b.new_context(viewport={'width': 844, 'height': 390} if land else {'width': 390, 'height': 800}, has_touch=True, is_mobile=True, device_scale_factor=2); route(ctx); ctx.add_init_script("try{localStorage.setItem('boom.q','%s');localStorage.setItem('boom.ob','1');localStorage.setItem('boom.nm','Vando');for(const k of ['m1','m2','adv','b7','b8','b9','b10','b0','b1','b2','b3','b4','b5','b6'])localStorage.setItem('boom.in.'+k,'1')}catch(e){}" % Q)
     pg = newpage(ctx, False, logs); pg.goto('http://localhost:8123/web'); pg.wait_for_function('window.__boomReady||window.__boomErr', timeout=150000)
     def until(c, t=120):
         t0 = time.time()
@@ -17,7 +17,7 @@ with sync_playwright() as p:
     def solo(js): pg.evaluate("window.__boom.Game.qLock=true;document.getElementById('b-solo').click()"); until("window.__boom.V.ph==='lobby'"); pg.evaluate(js); until("window.__boom.V.ph==='count'"); pg.evaluate("window.__boom.Sim.phT=0.01"); until("window.__boom.V.ph==='play'"); time.sleep(1)
     if W == 'bichos':
         solo("(()=>{const b=window.__boom;for(const s of b.V.slots)s.k=s.i?'-':'h';b.advSetup(%s,0)})()" % (sys.argv[3] if len(sys.argv) > 3 else '0'))
-        pg.evaluate("(()=>{const b=window.__boom,V=b.V;b.Game.cam=2;for(let c=0;c<143;c++)if(V.grid[c]===2)V.grid[c]=0;V.mons.length=0;V.slots[0]._invT=1e9;V.slots[0].x=6;V.slots[0].y=6;const P=[[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[9,4],[10,4]];P.forEach((q,i)=>{const m=b.mkMon(i,q[0],q[1],0);m.tm=1e9;m.d=0;V.mons.push(m)});b.Sim.time+=0;V.door={c:6+13*2,x:6,y:2,on:1,open:1}})()"); time.sleep(2.5); shot('bichos')
+        pg.evaluate("(()=>{const b=window.__boom,V=b.V;b.Game.cam=2;for(let c=0;c<143;c++)if(V.grid[c]===2)V.grid[c]=0;V.mons.length=0;V.slots[0]._invT=1e9;V.slots[0].x=6;V.slots[0].y=6;const P=[[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[9,4],[10,4],[11,4]];P.forEach((q,i)=>{const m=b.mkMon(i,q[0],q[1],0);m.tm=1e9;m.d=0;V.mons.push(m)});b.Sim.time+=0;V.door={c:6+13*2,x:6,y:2,on:1,open:1}})()"); time.sleep(2.5); shot('bichos')
         pg.evaluate("(()=>{const V=window.__boom.V,b=window.__boom;V.mons.length=0;[0,1,2,3].forEach((t,i)=>{const m=b.mkMon(t,2+i*2.6|0,4,1);m.tm=1e9;m.d=0;V.mons.push(m)});V.slots[0].x=5})()"); time.sleep(2.5); shot('grandes1')
         pg.evaluate("(()=>{const V=window.__boom.V,b=window.__boom;V.mons.length=0;[4,5,6,3].forEach((t,i)=>{const m=b.mkMon(t,2+i*2.6|0,4,i<3?1:0);m.tm=1e9;m.d=0;if(i===3)m.st=1;V.mons.push(m)})})()"); time.sleep(2.5); shot('grandes2')
     if W == 'chefao':

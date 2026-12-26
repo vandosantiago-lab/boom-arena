@@ -1,26 +1,26 @@
 // Modos novos sem tela: aventura (24 fases jogadas por um robô de teste), chefão, batata quente, medalhas e casos isolados.
 // node dev/test/modos.mjs [partidas por fase=6]
 import { load, DT } from './simlib.mjs';
-const S = load(1), { V, Sim, GW, GH, N, idx, clamp, EMPTY, BLOCK, PILLAR, SOLID, ADV, MON } = S, NP = +process.argv[2] || 6;
+const S = load(1), { V, Sim, GW, GH, N, idx, clamp, EMPTY, BLOCK, PILLAR, SOLID, ADV, MON } = S, NP = +process.argv[2] || 6, HD = +process.argv[3] || 0, NJ = +process.argv[4] || 1;
 let bad = 0; const fail = (m) => { bad++; if (bad < 30) console.log('  FALHOU ' + m); }, ok = (c, m) => { if (!c) fail(m); else console.log('  ok ' + m); };
 const slots = (n, k) => V.slots.forEach(s => { s.k = s.i < n ? k[s.i] || k[0] : '-'; s.ch = (s.i * 5 + 1) % S.CHARS.length; s.nm = 'J' + s.i; s.away = 0; s.peer = null; });
 function sane(tag) {
-  for (const m of V.mons) { if (![m.x, m.y].every(Number.isFinite) || m.x < -0.01 || m.y < -0.01 || m.x > GW - 0.99 || m.y > GH - 0.99) return fail(tag + ' bicho fora da arena ' + m.t); const g = V.grid[idx(Math.round(m.x), Math.round(m.y))]; if (m.t !== 2 && (g === PILLAR || g === SOLID || g === BLOCK)) return fail(tag + ' bicho ' + m.t + ' dentro de parede ' + m.x + ',' + m.y); }
+  for (const m of V.mons) { if (![m.x, m.y].every(Number.isFinite) || m.x < -0.01 || m.y < -0.01 || m.x > GW - 0.99 || m.y > GH - 0.99) return fail(tag + ' bicho fora da arena ' + m.t); const g = V.grid[idx(Math.round(m.x), Math.round(m.y))]; if (m.t !== 2 && m.t !== 8 && (g === PILLAR || g === SOLID || g === BLOCK)) return fail(tag + ' bicho ' + m.t + ' dentro de parede ' + m.x + ',' + m.y); }
   for (const s of V.slots) if (s.al && V.grid[S.cellOf(s)] !== EMPTY && V.ph === 'play') return fail(tag + ' jogador na parede ' + s.x + ',' + s.y);
 }
 // ---------- aventura ----------
 console.log('AVENTURA (robô de teste; mede se a fase tem fim e quanto dura)');
 for (let w = 0; w < ADV.length; w++) for (let p = 0; p < 4; p++) {
-  let win = 0, T = [], die = 0, kinds = {};
+  let win = 0, T = [], die = 0, kinds = {}, SC = [], mxM = 0;
   for (let g = 0; g < NP; g++) {
-    S.seed(w * 1000 + p * 100 + g + 7); slots(1, ['b']); const pw = { maxB: Math.min(4, 1 + w), range: Math.min(5, 2 + w), spd: Math.min(3, w) }; Sim.adv = null;
-    S.advSetup(w, p, pw, 3); V.diff = 1;
+    S.seed(w * 1000 + p * 100 + g + 7); slots(NJ, ['b']); const pw = { maxB: Math.min(4, 1 + w), range: Math.min(5, 2 + w), spd: Math.min(3, w) }; Sim.adv = null;
+    S.advSetup(w, p, pw, 3, HD); V.diff = 1;
     if (!ADV[w].ph[p].robo && (!V.door || V.grid[V.door.c] !== BLOCK)) fail(`porta ${w + 1}-${p + 1}`);
-    const nm = ADV[w].ph[p].l.length + (ADV[w].ph[p].b != null ? 1 : 0); if (V.mons.length !== nm) fail(`bichos ${w + 1}-${p + 1}: ${V.mons.length} de ${nm}`);
+    const nm = ADV[w].ph[p].l.length + (ADV[w].ph[p].b != null ? 1 : 0); if (V.mons.length < nm) fail(`bichos ${w + 1}-${p + 1}: ${V.mons.length} de ${nm}`);
     let k = 0, d0 = 0; for (; V.ph !== 'mend' && k < 60 * 1500; k++) { const al = V.slots[0].al; S.simTick(DT); if (al && !V.slots[0].al) { die++; const q = S.LOG.deaths[S.LOG.deaths.length - 1]; kinds[q.by === 0 ? 'própria bomba' : 'outro'] = (kinds[q.by === 0 ? 'própria bomba' : 'outro'] | 0) + 1; } if (k % 7 === 0) sane(`${w + 1}-${p + 1}`); }
-    if (V.ph !== 'mend') fail(`fase ${w + 1}-${p + 1} não terminou`); if (V.res === 1) { win++; T.push(V.el); }
+    if (V.ph !== 'mend') fail(`fase ${w + 1}-${p + 1} não terminou`); if (V.res === 1) { win++; T.push(V.el); const q = S.advScore(); SC.push(q.rk + Math.round(q.r * 100)); }
   }
-  console.log(`  ${w + 1}-${p + 1} venceu ${win}/${NP}, ${T.length ? Math.round(T.reduce((a, b) => a + b, 0) / T.length) : '-'} s, ${(die / NP).toFixed(1)} vidas`, JSON.stringify(kinds));
+  console.log(`  ${w + 1}-${p + 1} venceu ${win}/${NP}, ${T.length ? Math.round(T.reduce((a, b) => a + b, 0) / T.length) : '-'} s, ${(die / NP).toFixed(1)} vidas`, JSON.stringify(kinds), SC.join(' '));
 }
 // ---------- chefão ----------
 console.log('CHEFÃO');

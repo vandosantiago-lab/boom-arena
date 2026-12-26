@@ -1,5 +1,5 @@
 // ===================== JOGO, ENTRADA E INTERFACE =====================
-const Game = { li: 0, mode: 'attract', me: { x: 0, y: 0, d: 0, m: 0, dashT: 0, dashDir: 0, tl: 0, lim: 0, spd: 0 }, name: 'Jogador', ch: 0, opt: { map: -1, bots: 2, size: 4, time: 120, wins: 2, shuf: 0, teams: 0, rev: 0, mode: 0 }, joy: 0, sens: 1, tmMap: {}, tmSeen: {}, tmReq: [0, 0], rank: {}, cam: 0, dashLock: 0, kickT: 0, qLock: false, fpsT: 0, fpsN: 0 };
+const Game = { li: 0, mode: 'attract', me: { x: 0, y: 0, d: 0, m: 0, dashT: 0, dashDir: 0, tl: 0, lim: 0, spd: 0 }, name: 'Jogador', ch: 0, opt: { map: -1, bots: 2, size: 4, time: 120, wins: 2, shuf: 0, teams: 0, rev: 0, mode: 0, fase: 0, fdif: 0 }, joy: 0, sens: 1, tmMap: {}, tmSeen: {}, tmReq: [0, 0], rank: {}, cam: 0, dashLock: 0, kickT: 0, qLock: false, fpsT: 0, fpsN: 0 };
 const In = { x: 0, y: 0, bomb: false, abil: false, keys: {}, jid: null, jon: false, ox: 0, oy: 0, jx: 0, jy: 0, bT: 0, aT: 0 };
 const UI = { ph: '', ep: -1, phT: 0, c: -1, labs: [], sig: {}, bannerT: 0, toastT: 0, cdWas: 0 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,7 +188,7 @@ UI.reqs = function () {
 document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.reqcard button'); if (!b) return; e.preventDefault(); e.stopPropagation(); Au.play('click'); netAccept(b.dataset.p, b.dataset.y === '1'); }, true);
 
 // ---------- fluxo ----------
-function clearWorld() { for (const s of V.slots) { s.al = 0; s.w = 0; } V.bombs.length = 0; V.flames.length = 0; V.pus.length = 0; V.win = -1; V.mwin = -1; V.mode = 0; V.mons = []; V.boss = null; V.pot = null; V.door = null; V.nl = 0; V.res = 0; }
+function clearWorld() { for (const s of V.slots) { s.al = 0; s.w = 0; } V.bombs.length = 0; V.flames.length = 0; V.pus.length = 0; V.win = -1; V.mwin = -1; V.mode = 0; V.mons = []; V.boss = null; V.pot = null; V.door = null; V.nl = 0; V.res = 0; V.wv = 0; V.adv = null; V.ar = null; V.pops = []; UI.fcs = null; }
 function startAttract() { Game.mode = 'attract'; for (const s of V.slots) { s.k = s.i < 4 ? 'b' : '-'; s.peer = null; s.ch = s.i; s.nm = CHARS[s.i].name; } simSetupMatch(Game.abMap == null ? (Game.abMap = abHomeMap()) : Game.abMap, 1); }
 function goHome(msg) { Last.save(); Last.drop(Game.mode === 'host'); netLeave(); startAttract(); UI.backBtn(); UI.reqSeen = {}; UI.reqSig = ''; UI.reqN = 0; { const q = $('hreq'); if (q) q.innerHTML = ''; } G.inGame = false; Ink.clear(); evilSet(false); UI.setPz = false; show('emos', false); fitCamera(); show('home', true); show('lobby', false); show('hud', false); show('end', false); show('banner', false); show('settings', false); show('heroes', false); show('joinbox', false); show('adj', false); show('pause', false); show('adv', false); show('advr', false); show('mintro', false); UI.miT = 0; document.body.classList.remove('hotp'); UI.pzWas = false; UI.obOn = false; show('ob', false); $('hud').classList.remove('obon', 'ob-j', 'ob-b', 'ob-a'); document.body.classList.remove('ing'); confetti(false); if (msg) toast(msg); }
 function goSolo() { Game.mode = 'solo'; if (Game.opt.bots < 1) Game.opt.bots = 2; if (uiNovato()) Game.opt.bots = 1; /* quem nunca jogou começa contra bots fáceis */ clearWorld(); V.ph = 'lobby'; }
@@ -223,18 +223,19 @@ async function joinRoom(code, again, g0) {
   Net.chan = ch; Net.code = code; Net.gen = ch.gen | 0; Net.mig = null; Net.hpid = ''; Net.seenT = performance.now(); Net.lastN = -1; Net.lostT = 0; Net.myI = -1; V.epoch = -1; clearWorld(); V.ph = 'lobby'; Game.mode = 'client'; Last.save(); show('joinbox', false); toast('Você está na sala ' + code + '.');
 }
 function startMatch() {
-  const md = Game.opt.mode | 0; if (V.slots.filter(s => s.k !== '-').length < (md === 2 ? 1 : 2)) return toast('É preciso pelo menos 2 participantes.');
+  const md = Game.opt.mode | 0; if (V.slots.filter(s => s.k !== '-').length < (md >= 2 ? 1 : 2)) return toast('É preciso pelo menos 2 participantes.');
+  if (md === 3) { for (const s of V.slots) { s._ack = -1; s.away = 0; } return advPlay(clamp(Game.opt.fase | 0, 0, NW * NP - 1), Game.opt.fdif | 0); }
   for (const s of V.slots) { s._ack = -1; s.away = 0; }
   simSetupMatch(Game.opt.map, Math.max(0, Game.opt.bots - 2), Game.opt.time, Game.opt.wins, Game.opt.shuf, Game.opt.teams, Game.opt.rev, md, Game.opt.bots === 1);
 }
 function lobbyBuild() {
   Game.li = 0; const hs = [{ peer: Net.gid, nm: Game.name, ch: Game.ch, jt: -1 }];
   if (Game.mode === 'host') { for (const p of Net.chan.peers()) { if (p.isMe && p.sameTab) continue; const pr = p.presence; if (!pr || pr.v !== 1 || pr.host || p.stale) continue; hs.push({ peer: pidOf(p), nm: cleanName(pr.nm), ch: clamp(pr.ch | 0, 0, NCH - 1), jt: +pr.jt || 0, rd: pr.rd ? 1 : 0, tm: Array.isArray(pr.tm) ? pr.tm : null }); } hs.sort((a, b) => a.jt - b.jt); }
-  const size = clamp(Game.opt.size | 0, 2, NS), used = hs.slice(0, size).map(h => h.ch), free = CHARS.map((c, i) => i).filter(c => !used.includes(c)); let fi = 0;
+  const size = Game.opt.mode === 3 ? NS : clamp(Game.opt.size | 0, 2, NS), used = hs.slice(0, size).map(h => h.ch), free = CHARS.map((c, i) => i).filter(c => !used.includes(c)); let fi = 0;
   for (let i = 0; i < NS; i++) {
     const s = V.slots[i], h = i < size ? hs[i] : null;
     if (h) { s.k = 'h'; s.peer = h.peer; s.nm = h.nm; s.ch = h.ch; }
-    else if (i < size && Game.opt.bots > 0 && Game.opt.mode !== 2) { s.k = 'b'; s.peer = null; s.ch = free.length ? free[fi++ % free.length] : i; s.nm = CHARS[s.ch].name; }
+    else if (i < size && Game.opt.bots > 0 && !(Game.opt.mode >= 2)) { s.k = 'b'; s.peer = null; s.ch = free.length ? free[fi++ % free.length] : i; s.nm = CHARS[s.ch].name; }
     else { s.k = '-'; s.peer = null; s.nm = ''; }
     s.rd = h ? (h.rd ? 1 : 0) : 1;
     if (h && h.tm && h.tm[0] > 0 && Game.tmSeen[h.peer] !== h.tm[0]) { Game.tmSeen[h.peer] = h.tm[0]; Game.tmMap['h:' + h.peer] = h.tm[1] & 1; }   // o jogador pediu para trocar de time
@@ -288,6 +289,7 @@ let toastTimer = 0, bannerTimer = 0;
 function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
 function bannerSet(html, ms, cls = '') { const b = $('banner'); b.innerHTML = html; b.className = cls; void b.offsetWidth; b.classList.add('pop'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => show('banner', false), ms); }
 function banner(msg, ms = 900, small = '', cls = '') { bannerSet(`<b>${esc(msg)}</b>${small ? `<span>${esc(small)}</span>` : ''}`, ms, cls); }
+const nf = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 function busy(on) { for (const id of ['b-solo', 'b-create', 'b-join', 'b-go']) $(id).disabled = on; }
 function avatar(ch, col, cls = '') { const src = G.portraits[ch]; return `<span class="av ${cls}" style="border-color:${col};background:${CHARS[ch].col}">${src ? `<img src="${src}" alt="">` : esc(CHARS[ch].name[0])}</span>`; }
 
@@ -311,7 +313,7 @@ UI.init = function () {
   tap('b-ready', () => { Game.ready = !Game.ready; UI.sig.lobby = ''; });
   tap('b-leave', () => goHome()); tap('b-back', () => Last.back(Last.read())); tap('rc-try', () => { if (Net.chan && Net.chan.retry) Net.chan.retry(); toast('Tentando de novo…'); }); tap('rc-out', () => goHome());
   tap('b-pause', () => togglePause()); tap('b-resume', () => togglePause());
-  tap('b-set', () => UI.openSettings()); tap('b-opts', () => { if (isSim()) { clearWorld(); V.ph = 'lobby'; } }); tap('b-hset', () => UI.openSettings()); tap('b-lset', () => UI.openSettings()); tap('pz-set', () => UI.openSettings()); tap('pz-quit', () => { if (V.mode === 3) advQuit(); else goHome(); });
+  tap('b-set', () => UI.openSettings()); tap('b-opts', () => { if (isSim()) { clearWorld(); V.ph = 'lobby'; } }); tap('b-hset', () => UI.openSettings()); tap('b-lset', () => UI.openSettings()); tap('pz-set', () => UI.openSettings()); tap('pz-quit', () => { if (V.mode === 3 && Game.mode === 'solo') advQuit(); else goHome(); });
   tap('b-hero', () => UI.openHeroes()); tap('b-hback', () => UI.openHeroes(false)); tap('b-hok', () => UI.openHeroes(false)); tap('hs-prev', () => UI.pickChar(Game.ch - 1)); tap('hs-next', () => UI.pickChar(Game.ch + 1));
   $('hs-pic').addEventListener('click', () => vitAgain());
   { let sx = null; const st = $('hs-pic'); st.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); st.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 36) { Au.play('click'); UI.pickChar(Game.ch + (dx < 0 ? 1 : -1)); } }, { passive: true }); }
@@ -386,7 +388,7 @@ UI.init = function () {
   for (const t of ['touchend', 'click']) document.addEventListener(t, () => Au.init(), { passive: true });
   const hashJoin = () => { const m = /^#sala-([0-9]{3})$/i.exec(location.hash || ''); if (m && Game.mode === 'attract' && !Last.read(1)) { $('code').value = m[1]; UI.openJoin(true); } }; hashJoin(); addEventListener('hashchange', hashJoin);
 };
-UI.netReady = function () { const ok = !!Net.room; UI.backBtn(); if (ok && HOSTED) { const o = Last.read(1); if (o && Game.mode === 'attract') setTimeout(() => Last.back(o), 300); } $('b-create').disabled = !ok; $('b-join').disabled = !ok; $('netmsg').textContent = ok ? 'Crie uma sala e chame até 5 pessoas' : 'Não funciona nesta visualização'; };
+UI.netReady = function () { const ok = !!Net.room; UI.backBtn(); if (ok && HOSTED) { const o = Last.read(1); if (o && Game.mode === 'attract') setTimeout(() => Last.back(o), 300); } $('b-create').disabled = !ok; $('b-join').disabled = !ok; $('netmsg').textContent = ok ? 'Chame até 5 pessoas' : 'Não funciona nesta visualização'; };
 // ---------- ícones e pequenos componentes ----------
 const AB_ICONS = {
   0: '<circle cx="10" cy="15" r="6"/><path d="M13.6 10.4l2.2-2.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M17 3.2a5.4 5.4 0 0 1 3.8 3.8M16.4 6.4a2.2 2.2 0 0 1 1.3 1.3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
@@ -447,7 +449,7 @@ UI.renderSettings = function () {
   if (!UI.setBound) {
     UI.setBound = true; JT.init($('settings')); $('settings').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; Au.init(); Au.play('click');
-      if (b.id === 'set-close' || b.id === 'set-x') return UI.closeSettings(); if (b.id === 'set-quit') return V.mode === 3 ? advQuit() : goHome(); if (b.id === 'set-full') return toggleFull();
+      if (b.id === 'set-close' || b.id === 'set-x') return UI.closeSettings(); if (b.id === 'set-quit') return V.mode === 3 && Game.mode === 'solo' ? advQuit() : goHome(); if (b.id === 'set-full') return toggleFull();
       const k = b.dataset.k, v = +b.dataset.v; const save = (n, x) => { try { localStorage.setItem(n, x); } catch (e) { } };
       if (k === 'q') { Game.qLock = true; setQuality(v); save('boom.q', v); } if (k === 'snd') { Au.on = !!v; save('boom.snd', v); } if (k === 'mus') { Mu.on = !!v; save('boom.mus', v); } if (k === 'fala') { Fala.on = !!v; save('boom.fala', v); } if (k === 'cam') { Game.cam = v; save('boom.cam', v); } if (k === 'joy') { Game.joy = v; save('boom.joy2', v); } if (k === 'sens') { Game.sens = v; save('boom.sens3', v); } if (k === 'vib') { Au.vib = !!v; save('boom.vib', v); if (v) Au.buzz(40); }
       UI.renderSettings();
@@ -467,7 +469,7 @@ const uiDigs = (c, n) => '<div class="digs">' + [0, 1, 2].map(i => `<span class=
 const uiLista = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1];
 const uiNovato = () => { try { return !localStorage.getItem('boom.ob'); } catch (e) { return false; } };
 // a última partida que a pessoa montou volta pronta na próxima visita
-const OPT0 = { map: -1, bots: 2, size: 4, time: 120, wins: 2, shuf: 0, teams: 0, rev: 0, mode: 0 }, OPTV = { mode: [0, 1, 2], map: [-1, ...MAPLIST], bots: [0, 1, 2, 3], size: [2, 3, 4, 5, 6], time: [120, 180, 300, 480], wins: [1, 2, 3, 5], shuf: [0, 1], teams: [0, 1], rev: [0, 1] };
+const OPT0 = { map: -1, bots: 2, size: 4, time: 120, wins: 2, shuf: 0, teams: 0, rev: 0, mode: 0, fase: 0, fdif: 0 }, OPTV = { mode: [0, 1, 2, 3], fase: Array.from({ length: 24 }, (_, i) => i), fdif: [0, 1], map: [-1, ...MAPLIST], bots: [0, 1, 2, 3], size: [2, 3, 4, 5, 6], time: [120, 180, 300, 480], wins: [1, 2, 3, 5], shuf: [0, 1], teams: [0, 1], rev: [0, 1] };
 function uiOptLoad() { try { const o = JSON.parse(localStorage.getItem('boom.opt') || '{}'); for (const k in OPTV) if (OPTV[k].includes(o[k])) Game.opt[k] = o[k]; } catch (e) { } }
 function uiOptSave() { try { localStorage.setItem('boom.opt', JSON.stringify(Game.opt)); } catch (e) { } }
 const ABHZ = { 0: 'Uma empilhadeira cruza o corredor de setas amarelas.', 1: 'Um bugue passa voando pela trilha de pneus.', 3: 'Areia fofa deixa lento e a boiada atravessa a trilha.', 5: 'Uma bola gigante cruza o campo, uma vez de cada lado.', 6: 'Dois carrinhos de compras desgovernados, um para cada lado.', 7: 'Carro e caminhão passam pela rua.' };   // o perigo de cada mapa, em uma frase
@@ -507,6 +509,10 @@ UI.sumHtml = function (opt, size, host, online, n) {
   if (opt[7] | 0 && !md) ex.push('quem sai se vinga pela borda'); if (opt[5] | 0 && md < 2) ex.push('lugares sorteados a cada rodada');
   const nb = V.slots.filter(s => s.k === 'b').length, cap = s => s[0].toUpperCase() + s.slice(1);
   const who = !online || md === 2 ? '' : bots < 1 ? 'Sem bots. ' : nb ? `<b>${nb} ${nb === 1 ? 'bot' : 'bots'}</b> no nível ${DIFFS[bots - 1].toLowerCase()} ${nb === 1 ? 'completa' : 'completam'} a arena. ` : '';
+  if (md === 3) { const k = clamp(opt[10] | 0, 0, NW * NP - 1), w = (k / NP) | 0; return `<div class="sum"><div class="sum-m one"><s class="m${ADV[w].m}"></s><b>Fase ${Adv.tag(k)}${opt[11] | 0 ? ' · Difícil' : ''}</b></div><div class="sum-t">
+    ${host ? `<div class="mdp">${MODE_TX.map((q, i) => `<button class="${i === md ? 'sel' : ''}" data-k="mode" data-v="${i}"><i>${q.i}</i><b>${q.n}</b></button>`).join('')}</div>` : ''}
+    <p><b>Missão em equipe.</b> Todos contra os bichos, de 1 a 6 pessoas. As vidas são da equipe, e quanto mais gente, <b>mais bichos, mais rápidos e mais espertos</b>.</p>
+    ${host ? `<button class="btn" data-k="fase">Escolher a fase</button>` : ''}</div></div>`; }
   const say = md === 1 ? `<b>Batata quente.</b> Encoste em alguém para passar: em 15 segundos ela explode. Ganha quem vencer <b>${wins} ${wins === 1 ? 'rodada' : 'rodadas'}</b>. ` : md === 2 ? `<b>Todos contra o robô gigante.</b> De 1 a 6 pessoas, sem bots. Quem cai é levantado por um amigo. Força do robô: <b>${DIFFS[Math.max(0, bots - 1)].toLowerCase()}</b>. ` : `${teams ? '<b>Vermelho contra azul.</b>' : '<b>Todos contra todos.</b>'} Ganha quem vencer <b>${wins} ${wins === 1 ? 'rodada' : 'rodadas'}</b> de ${time} minutos. `;
   return `<div class="sum${online ? '' : ' solo'}"><div class="sum-m${m < 0 ? '' : ' one'}">${(m < 0 ? MAPLIST : [m]).map(v => `<s class="m${v}"></s>`).join('')}<b>${m < 0 ? 'Arena surpresa' : MAPS[m]}</b></div><div class="sum-t">
     ${host ? `<div class="mdp">${MODE_TX.map((q, i) => `<button class="${i === md ? 'sel' : ''}" data-k="mode" data-v="${i}"><i>${q.i}</i><b>${q.n}</b></button>`).join('')}</div>` : ''}
@@ -518,17 +524,17 @@ UI.sumHtml = function (opt, size, host, online, n) {
 UI.renderAdjust = function (opt, size, online) {
   const row = (t, why, key, list, cur) => `<div class="orow"><b>${t}</b><i>${why}</i><div class="chips">${list.map(q => `<button class="chip${q[0] === cur ? ' sel' : ''}" data-k="${key}" data-v="${q[0]}">${q[1]}</button>`).join('')}</div></div>`;
   const m = opt[0] | 0, bots = opt[1] | 0, teams = opt[6] | 0, rev = opt[7] | 0, shuf = opt[5] | 0, md = opt[8] | 0;
-  $('lb-opts').innerHTML = `<h4>Modo de jogo</h4><div class="mdg">${MODE_TX.map((q, i) => `<button class="${i === md ? 'sel' : ''}" data-k="mode" data-v="${i}"><i>${q.i}</i><span><b>${q.n}</b><small>${q.s}</small></span></button>`).join('')}</div><h4 class="h2">Arena</h4><div class="maps">${[-1, ...MAPLIST].map(v => `<button class="mapc ${v < 0 ? 'mR' : 'm' + v}${v === m ? ' sel' : ''}" data-k="map" data-v="${v}"><s></s><b>${v < 0 ? 'Surpresa' : MAPS[v]}</b>${v < 0 ? DADO : ''}</button>`).join('')}</div><p class="mhz">${md === 2 ? 'O robô fica no meio da arena. Aqui não passa carro nem bugue.' : m < 0 ? 'Cada rodada acontece em uma arena diferente.' : '<b>Cuidado:</b> ' + (ABHZ[m] || '')}</p>`;
-  $('lb-opts2').innerHTML = '<div class="og"><h4>Jogadores</h4>' + (md === 2 && !online ? '' : row('Lugares na arena', 'Contando você.', 'size', [2, 3, 4, 5, 6].map(v => [v, v]), size))
-    + (md === 2 ? row('Força do robô', 'Quanta vida ele tem e o tempo que você tem para fugir.', 'bots', DIFFS.map((d, i) => [i + 1, d]), Math.max(1, bots)) : row('Bots', online ? 'O computador ocupa os lugares que sobrarem.' : 'O quanto eles jogam bem.', 'bots', (online ? [[0, 'Sem bots']] : []).concat(DIFFS.map((d, i) => [i + 1, d])), bots))
+  $('lb-opts').innerHTML = `<h4>Modo de jogo</h4><div class="mdg">${MODE_TX.map((q, i) => `<button class="${i === md ? 'sel' : ''}" data-k="mode" data-v="${i}"><i>${q.i}</i><span><b>${q.n}</b><small>${q.s}</small></span></button>`).join('')}</div><h4 class="h2">Arena</h4><div class="maps">${[-1, ...MAPLIST].map(v => `<button class="mapc ${v < 0 ? 'mR' : 'm' + v}${v === m ? ' sel' : ''}" data-k="map" data-v="${v}"><s></s><b>${v < 0 ? 'Surpresa' : MAPS[v]}</b>${v < 0 ? DADO : ''}</button>`).join('')}</div><p class="mhz">${md === 3 ? 'Na missão cada mundo tem a sua arena. Escolha a fase na tela da sala.' : md === 2 ? 'O robô fica no meio da arena. Aqui não passa carro nem bugue.' : m < 0 ? 'Cada rodada acontece em uma arena diferente.' : '<b>Cuidado:</b> ' + (ABHZ[m] || '')}</p>`;
+  $('lb-opts2').innerHTML = '<div class="og"><h4>Jogadores</h4>' + (md === 3 || (md === 2 && !online) ? '' : row('Lugares na arena', 'Contando você.', 'size', [2, 3, 4, 5, 6].map(v => [v, v]), size))
+    + (md === 3 ? '' : md === 2 ? row('Força do robô', 'Quanta vida ele tem e o tempo que você tem para fugir.', 'bots', DIFFS.map((d, i) => [i + 1, d]), Math.max(1, bots)) : row('Bots', online ? 'O computador ocupa os lugares que sobrarem.' : 'O quanto eles jogam bem.', 'bots', (online ? [[0, 'Sem bots']] : []).concat(DIFFS.map((d, i) => [i + 1, d])), bots))
     + (md ? '' : row('Times', teams ? 'Vermelho contra azul. Troque os lados na lista de jogadores.' : 'Cada um por si.', 'teams', [[0, 'Todos contra todos'], [1, 'Dois times']], teams)) + '</div>'
-    + (md === 2 ? '' : '<div class="og"><h4>Duração</h4>' + row('Rodadas para ganhar', 'Quem vencer esse número de rodadas leva a partida.', 'wins', [1, 2, 3, 5].map(v => [v, v]), opt[4] || 2)
+    + (md >= 2 ? '' : '<div class="og"><h4>Duração</h4>' + row('Rodadas para ganhar', 'Quem vencer esse número de rodadas leva a partida.', 'wins', [1, 2, 3, 5].map(v => [v, v]), opt[4] || 2)
     + (md ? '' : row('Tempo da rodada', 'No último minuto a arena começa a fechar.', 'time', [[120, '2 min'], [180, '3 min'], [300, '5 min'], [480, '8 min']], opt[3] || 120)) + '</div>')
-    + (md === 2 ? '' : '<div class="og"><h4>Regras extras</h4>' + (md ? '' : row('Vingança', 'Quem foi eliminado anda pela borda e joga bombas na arena.', 'rev', [[0, 'Desligada'], [1, 'Ligada']], rev))
+    + (md >= 2 ? '' : '<div class="og"><h4>Regras extras</h4>' + (md ? '' : row('Vingança', 'Quem foi eliminado anda pela borda e joga bombas na arena.', 'rev', [[0, 'Desligada'], [1, 'Ligada']], rev))
     + row('Lugar onde cada um começa', shuf ? 'Muda a cada rodada.' : 'Sempre o mesmo canto.', 'shuf', [[0, 'Fixo'], [1, 'Sorteado']], shuf) + '</div>');
 };
 UI.renderLobby = function () {
-  const host = isSim(), online = Game.mode !== 'solo', mi = myIdx(), opt = host ? [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, Game.opt.wins, Game.opt.shuf, Game.opt.teams, Game.opt.rev, Game.opt.mode] : (Net.opt || [-1, 0, 4, 120, 2, 0, 0, 0]), size = clamp(opt[2] | 0 || 4, 2, NS), md = opt[8] | 0, teams = !!(opt[6] | 0) && !md;
+  const host = isSim(), online = Game.mode !== 'solo', mi = myIdx(), opt = host ? [Game.opt.map, Game.opt.bots, Game.opt.size, Game.opt.time, Game.opt.wins, Game.opt.shuf, Game.opt.teams, Game.opt.rev, Game.opt.mode, 0, Game.opt.fase | 0, Game.opt.fdif | 0] : (Net.opt || [-1, 0, 4, 120, 2, 0, 0, 0]), md = opt[8] | 0, size = md === 3 ? NS : clamp(opt[2] | 0 || 4, 2, NS), teams = !!(opt[6] | 0) && !md;
   if (isSim()) V.teams = !!Game.opt.teams && !md;
   const sig = JSON.stringify([Game.mode, Net.code, mi, opt, Game.ch, MD.ver, isSim() ? rankList() : Net.rk, V.slots.map(s => [s.k, s.nm, s.ch, s.peer, s.tm, s.rd]), Game.ready ? 1 : 0, UI.rdOver ? 1 : 0]); if (sig === UI.sig.lobby) return; UI.sig.lobby = sig;
   const hs = Game.mode + '|' + Net.code;
@@ -541,19 +547,19 @@ UI.renderLobby = function () {
       if (artUrl()) { try { const q = qrcode(0, 'M'); q.addData(artUrl() + '#sala-' + Net.code.toLowerCase()); q.make(); const cvs = $('qr'), x = cvs.getContext('2d'), nn = q.getModuleCount(), sz = Math.floor(124 / nn), off = (132 - sz * nn) / 2; x.fillStyle = '#fff'; x.fillRect(0, 0, 132, 132); x.fillStyle = '#000'; for (let r = 0; r < nn; r++) for (let c = 0; c < nn; c++) if (q.isDark(r, c)) x.fillRect(off + c * sz, off + r * sz, sz, sz); cvs.classList.remove('hide'); } catch (e) { } }
     }
   }
-  const n = V.slots.filter(s => s.k !== '-').length; $('lb-count').textContent = md === 2 && !online ? 'Só você' : n === size ? size + ' jogadores' : n + ' de ' + size + ' lugares'; $('lb-count').classList.toggle('full', n === size && online);
+  const n = V.slots.filter(s => s.k !== '-').length; $('lb-count').textContent = md >= 2 && !online ? 'Só você' : n === size ? size + ' jogadores' : n + ' de ' + size + ' lugares'; $('lb-count').classList.toggle('full', n === size && online);
   show('lb-hint', online && host && V.slots.filter(s => s.k === 'h').length < 2);   // a explicação some quando alguém consegue entrar
   $('lb-grid').classList.toggle('gst', !host);
   $('lb-slots').innerHTML = UI.slotsHtml(mi, size, host, online, teams);
   $('lb-slots').classList.toggle('tms', teams);
   $('lb-sum').innerHTML = UI.sumHtml(opt, size, host, online, n); if (host) UI.renderAdjust(opt, size, online);
-  $('lb-rank').innerHTML = md === 2 && !online ? '' : rankHtml();
+  $('lb-rank').innerHTML = md >= 2 && !online ? '' : rankHtml();
   const act = V.slots.filter(s => s.k !== '-'), oneTeam = teams && n >= 2 && new Set(act.map(s => s.tm)).size < 2;
   // convidados precisam confirmar "pronto" antes de o anfitrião poder começar
   const wait = online ? act.filter(s => s.k === 'h' && s.i !== 0 && !s.rd) : [];
   if (host) { if (!wait.length) { UI.rdT = 0; UI.rdOver = false; } else if (!UI.rdT) UI.rdT = performance.now(); if (wait.length && performance.now() - UI.rdT > 30000) UI.rdOver = true; }
   const hold = host && wait.length > 0 && !UI.rdOver;
-  $('b-start').classList.toggle('hide', !host); $('b-start').disabled = n < (md === 2 ? 1 : 2) || oneTeam || hold; $('b-start').textContent = !host ? '' : n < (md === 2 ? 1 : 2) ? 'Falta alguém para jogar' : oneTeam ? 'Falta gente num dos times' : hold ? (wait.length === 1 ? 'Falta 1 ficar pronto' : 'Faltam ' + wait.length + ' ficarem prontos') : wait.length ? 'Começar sem esperar' : 'Começar partida';
+  $('b-start').classList.toggle('hide', !host); $('b-start').disabled = n < (md >= 2 ? 1 : 2) || oneTeam || hold; $('b-start').textContent = !host ? '' : n < (md >= 2 ? 1 : 2) ? 'Falta alguém para jogar' : oneTeam ? 'Falta gente num dos times' : hold ? (wait.length === 1 ? 'Falta 1 ficar pronto' : 'Faltam ' + wait.length + ' ficarem prontos') : wait.length ? 'Começar sem esperar' : 'Começar partida';
   show('lb-guest', !host && mi < 0); if (!host && mi < 0) $('lb-guest').textContent = 'A sala está cheia ou no meio de uma partida. Você entra assim que der.';
   show('b-ready', !host && mi >= 0); if (!host && mi >= 0) { const b = $('b-ready'); b.textContent = Game.ready ? '✓ Você está pronto' : 'ESTOU PRONTO'; b.classList.toggle('on', !!Game.ready); }
   const hn = V.slots[0] && V.slots[0].nm || 'o anfitrião';
@@ -567,7 +573,7 @@ UI.renderLobby = function () {
     });
     const pick = e => {
       const b = e.target.closest('button'); if (!b || b.disabled || !b.dataset.k) return; Au.init(); Au.play('click'); const k = b.dataset.k, v = +b.dataset.v;
-      if (k === 'hero') UI.openHeroes(); else if (k === 'adj') UI.openAdjust(true); else if (k === 'inv') UI.share(); else if (isSim() && k in Game.opt) { Game.opt[k] = v; uiOptSave(); } UI.sig.lobby = '';
+      if (k === 'hero') UI.openHeroes(); else if (k === 'fase') advPick(); else if (k === 'adj') UI.openAdjust(true); else if (k === 'inv') UI.share(); else if (isSim() && k in Game.opt) { Game.opt[k] = v; uiOptSave(); } UI.sig.lobby = '';
     };
     $('lb-grid').addEventListener('click', pick); $('adj').addEventListener('click', pick);
   }
@@ -694,7 +700,7 @@ UI.tick = function (dt) {
   if (Game.mode === 'attract') return;
   UI.reqs(); UI.gone();
   if (V.ph === 'lobby') { UI.lbT = (UI.lbT || 0) - dt; if (UI.sig.lobby === '' || UI.lbT <= 0) { UI.lbT = 0.16; UI.renderLobby(); } return; }
-  if (V.ph === 'count' && V.c !== UI.c) { UI.c = V.c; if (UI.miT > 0) show('banner', false); else banner(String(V.c), 1150, V.mode === 3 ? 'Fase ' + Adv.tag(UI.advK | 0) + ' · ' + MAPS[V.map] : V.mode === 2 ? 'Contra o chefão' : 'Rodada ' + V.rnd + ' · ' + MAPS[V.map], 'cnt'); Au.play('beep'); }
+  if (V.ph === 'count' && V.c !== UI.c) { UI.c = V.c; if (UI.miT > 0) show('banner', false); else banner(String(V.c), 1150, V.mode === 3 ? '' : V.mode === 2 ? 'Contra o chefão' : 'Rodada ' + V.rnd + ' · ' + MAPS[V.map], 'cnt'); Au.play('beep'); }
   { const pz = !!(V.pz && G.inGame && !UI.setPz); if (pz !== UI.pzWas) { UI.pzWas = pz; show('pause', pz); if (!pz) UI.c = -1; if (pz) { const w = V.slots[V.pzBy | 0]; $('pz-who').textContent = w && w.k === 'h' ? (V.pzBy === myIdx() ? 'Você pausou a partida.' : w.nm + ' pausou a partida.') : ''; } } }
   if (!G.inGame) return;
   const hurry = V.ph === 'play' && !V.mode && V.t <= SHRINK_AT; if (hurry && !UI.hurry) { banner('DEPRESSA!', 1400, 'A arena está fechando'); Au.play('alarm'); } UI.hurry = hurry;
@@ -702,8 +708,8 @@ UI.tick = function (dt) {
   const mi = myIdx(), s = mi >= 0 ? V.slots[mi] : null, S = UI.sig;
   UI_modeTick(dt, mi); const pt = V.mode === 1 ? (V.pot && V.pot.h >= 0 ? Math.max(0, Math.ceil(V.pot.t)) : 15) : 0, tt = V.mode === 1 ? pt : Math.ceil(V.t), hot = V.mode === 1 ? (pt <= 5 ? 1 : 0) : V.t <= (V.mode ? 30 : SHRINK_AT) ? 1 : 0, hk = hot * 1000 + V.rnd + V.mode * 5000 + (V.mode === 3 ? (UI.advK | 0) * 20000 : 0);
   if (tt !== S.tt) { S.tt = tt; $('tm').textContent = Math.floor(tt / 60) + ':' + String(tt % 60).padStart(2, '0'); }
-  if (hk !== S.hk) { S.hk = hk; $('clock').classList.toggle('hot', !!hot); $('rd').textContent = V.mode === 1 ? 'Batata' : V.mode === 2 ? 'Chefão' : V.mode === 3 ? 'Fase ' + Adv.tag(UI.advK | 0) : hot ? 'Morte súbita' : 'Rodada ' + V.rnd; }
-  { const x = V.mode >= 2 ? V.lv * 100 + V.mons.length + V.mode * 10000 : 0; if (x !== S.lvx) { S.lvx = x; S.chips = ''; } }
+  if (hk !== S.hk) { S.hk = hk; $('clock').classList.toggle('hot', !!hot); $('rd').textContent = V.mode === 3 ? 'Fase ' + Adv.tag(UI.advK | 0) + (V.adv && V.adv.h ? ' · Difícil' : '') : V.mode === 1 ? 'Batata' : V.mode === 2 ? 'Chefão' : V.mode === 3 ? 'Fase ' + Adv.tag(UI.advK | 0) : hot ? 'Morte súbita' : 'Rodada ' + V.rnd; }
+  { const x = V.mode >= 2 ? V.lv * 100 + V.mons.length + (V.wv | 0) + V.mode * 10000 : 0; if (x !== S.lvx) { S.lvx = x; S.chips = ''; } }
   if (chipsDirty(mi) && V.mode >= 2) { $('chips').classList.toggle('many', V.mode === 2 && V.slots.filter(q => q.k !== '-').length > 4); $('chips').innerHTML = modeChips(mi); }
   else if (S.chips === '1' && V.mode < 2) { S.chips = '2'; const many = V.slots.filter(q => q.k !== '-').length > 4; $('chips').classList.toggle('many', many); $('chips').innerHTML = V.slots.map((q, i) => q.k === '-' ? '' : `<div class="pchip${q.al ? '' : ' dead'}${i === mi ? ' me' : ''}${q.away && q.k === 'h' ? ' off' : ''}">${avatar(q.ch, colOf(i), 'sm')}<span>${pips(q.w, V.wn)}</span></div>`).join(''); }
   UI.feedTick(dt);   // antes do aviso de eliminado, que mostra a causa
@@ -711,7 +717,7 @@ UI.tick = function (dt) {
   if (spec !== UI.specWas) { UI.specWas = spec; if (V.mode < 2) fitCamera(); }
   if (sk !== S.spec) {
     S.spec = sk; $('bt-ab').style.visibility = rv ? 'hidden' : ''; show('controls', !spec); show('stats', !spec); show('spec', spec && V.ph === 'play');
-    if (spec) $('spec').innerHTML = wt ? '<b>Pedido enviado</b>Aguarde: o anfitrião vai liberar a sua volta' : s ? `<b>${esc(UI.dead || (V.mode >= 2 ? 'Você caiu' : 'Você foi eliminado'))}</b>${V.mode >= 2 ? (V.mode === 2 && !V.lv ? 'Um amigo levanta você se encostar por 3 segundos' : V.lv > 0 ? 'Você volta já, sem parte dos poderes' : 'Acabaram as vidas') : 'Assistindo ao resto da rodada'}` : 'Assistindo. Você entra na próxima partida';
+    if (spec) $('spec').innerHTML = wt ? '<b>Pedido enviado</b>Aguarde: o anfitrião vai liberar a sua volta' : s ? `<b>${esc(UI.dead || (V.mode >= 2 ? 'Você caiu' : 'Você foi eliminado'))}</b>${V.mode >= 2 ? (!V.lv && (V.mode === 2 || V.adv && V.adv.n > 1) ? 'Um amigo levanta você se encostar por 3 segundos' : V.lv > 0 ? 'Você volta já, sem parte dos poderes' : 'Acabaram as vidas') : 'Assistindo ao resto da rodada'}` : 'Assistindo. Você entra na próxima partida';
   }
   if (spec && In.jon) UI.jend();
   if (s) {
@@ -809,6 +815,6 @@ try {
   gfxInit(); UI.init(); startAttract(); netInit(); loadModels();
   { const el = $('ver'); if (el) el.textContent = 'versão ' + BUILD; }
   $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('boom.q', '0'); } catch (x) { } $('loaderr').classList.remove('hide'); $('loaderr').firstElementChild.innerHTML = '<h2>O vídeo do aparelho foi reiniciado</h2><p>Abra a página de novo para continuar. Os gráficos voltarão no modo leve.</p>'; });
-  window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, AB, charShot, mdInfo, kill: killSlot, Vit, Wake, Fala, Au, advSetup, mkMon, simSetupMatch, MG, bossSt };
+  window.__boomReady = true; window.__boom = { V, G, Game, Net, Sim, In, UI, MD, AB, charShot, mdInfo, kill: killSlot, Vit, Wake, Fala, Au, advSetup, mkMon, simSetupMatch, MG, MB, monHit, bossSt };
   requestAnimationFrame(frame);
 } catch (e) { window.__boomErr = String(e && e.stack || e); console.error(e); }
