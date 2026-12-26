@@ -5,7 +5,7 @@ const FALAS = {
   errou: { t: 'Errou!', g: 1.7 },   // quem fala é quem escapou: o adversário mais perto de um poder de ataque que não pegou ninguém
   especial: { t: 'Você vai morrer!', g: 1.7 },   // ao soltar um poder de ataque, de vez em quando
   grito: { g: 2 },        // eliminado: na maioria das vezes, no lugar do grito de sempre
-  gritao: { g: 2 },       // grito exagerado, raro: atropelado, bomba atômica ou esmagado pela arena
+  gritao: { g: 0.6 },       // grito exagerado, raro: atropelado, bomba atômica ou esmagado pela arena
   ferrei: { t: 'Me ferrei, amigos e amigas!', g: 2 },   // morreu na própria bomba, ficou encurralado antes de explodir ou (às vezes) foi o primeiro a morrer
   risada: { g: 1.7 },     // botão de provocação, ao lado da risada maléfica
   vitoria: { g: 1.5 },    // música da dança de quem venceu a partida inteira
