@@ -509,9 +509,9 @@ UI.sumHtml = function (opt, size, host, online, n) {
   if (opt[7] | 0 && !md) ex.push('quem sai se vinga pela borda'); if (opt[5] | 0 && md < 2) ex.push('lugares sorteados a cada rodada');
   const nb = V.slots.filter(s => s.k === 'b').length, cap = s => s[0].toUpperCase() + s.slice(1);
   const who = !online || md === 2 ? '' : bots < 1 ? 'Sem bots. ' : nb ? `<b>${nb} ${nb === 1 ? 'bot' : 'bots'}</b> no nível ${DIFFS[bots - 1].toLowerCase()} ${nb === 1 ? 'completa' : 'completam'} a arena. ` : '';
-  if (md === 3) { const k = clamp(opt[10] | 0, 0, NW * NP - 1), w = (k / NP) | 0; return `<div class="sum"><div class="sum-m one"><s class="m${ADV[w].m}"></s><b>Fase ${Adv.tag(k)}${opt[11] | 0 ? ' · Difícil' : ''}</b></div><div class="sum-t">
+  if (md === 3) { const k = clamp(opt[10] | 0, 0, NW * NP - 1), w = (k / NP) | 0; return `<div class="sum"><div class="sum-m one"><s class="m${ADV[w].m}"></s><b>Fase ${Adv.tag(k)}</b></div><div class="sum-t">
     ${host ? `<div class="mdp">${MODE_TX.map((q, i) => `<button class="${i === md ? 'sel' : ''}" data-k="mode" data-v="${i}"><b>${q.n}</b></button>`).join('')}</div>` : ''}
-    <p><b>Missão em equipe.</b> Todos contra os bichos, de 1 a 6 pessoas. Cada um tem <b>${opt[11] | 0 ? 2 : 3} vidas</b>, e <b>todos precisam entrar na porta</b> para vencer. Quanto mais gente, mais bichos, mais rápidos e mais espertos.</p>
+    <p><b>Missão em equipe.</b> Todos contra os bichos, de 1 a 6 pessoas. Cada um tem <b>5 vidas</b>, e <b>todos precisam entrar na porta</b> para vencer. Caixas escondem <b>corações</b> que devolvem uma vida.</p>
     ${host ? `<button class="btn" data-k="fase">Escolher a fase</button>` : ''}</div></div>`; }
   const say = md === 1 ? `<b>Batata quente.</b> Encoste em alguém para passar: em 15 segundos ela explode. Ganha quem vencer <b>${wins} ${wins === 1 ? 'rodada' : 'rodadas'}</b>. ` : md === 2 ? `<b>Todos contra o robô gigante.</b> De 1 a 6 pessoas, sem bots. Quem cai é levantado por um amigo. Força do robô: <b>${DIFFS[Math.max(0, bots - 1)].toLowerCase()}</b>. ` : `${teams ? '<b>Vermelho contra azul.</b>' : '<b>Todos contra todos.</b>'} Ganha quem vencer <b>${wins} ${wins === 1 ? 'rodada' : 'rodadas'}</b> de ${time} minutos. `;
   return `<div class="sum${online ? '' : ' solo'}"><div class="sum-m${m < 0 ? '' : ' one'}">${(m < 0 ? MAPLIST : [m]).map(v => `<s class="m${v}"></s>`).join('')}<b>${m < 0 ? 'Arena surpresa' : MAPS[m]}</b></div><div class="sum-t">
@@ -710,7 +710,7 @@ UI.tick = function (dt) {
   const mi = myIdx(), s = mi >= 0 ? V.slots[mi] : null, S = UI.sig;
   UI_modeTick(dt, mi); const pt = V.mode === 1 ? (V.pot && V.pot.h >= 0 ? Math.max(0, Math.ceil(V.pot.t)) : 15) : 0, tt = V.mode === 1 ? pt : Math.ceil(V.t), hot = V.mode === 1 ? (pt <= 5 ? 1 : 0) : V.t <= (V.mode ? 30 : SHRINK_AT) ? 1 : 0, hk = hot * 1000 + V.rnd + V.mode * 5000 + (V.mode === 3 ? (UI.advK | 0) * 20000 : 0);
   if (tt !== S.tt) { S.tt = tt; $('tm').textContent = Math.floor(tt / 60) + ':' + String(tt % 60).padStart(2, '0'); }
-  if (hk !== S.hk) { S.hk = hk; $('clock').classList.toggle('hot', !!hot); $('rd').textContent = V.mode === 3 ? 'Fase ' + Adv.tag(UI.advK | 0) + (V.adv && V.adv.h ? ' · Difícil' : '') : V.mode === 1 ? 'Batata' : V.mode === 2 ? 'Chefão' : V.mode === 3 ? 'Fase ' + Adv.tag(UI.advK | 0) : hot ? 'Morte súbita' : 'Rodada ' + V.rnd; }
+  if (hk !== S.hk) { S.hk = hk; $('clock').classList.toggle('hot', !!hot); $('rd').textContent = V.mode === 3 ? 'Fase ' + Adv.tag(UI.advK | 0) : V.mode === 1 ? 'Batata' : V.mode === 2 ? 'Chefão' : V.mode === 3 ? 'Fase ' + Adv.tag(UI.advK | 0) : hot ? 'Morte súbita' : 'Rodada ' + V.rnd; }
   { const x = V.mode >= 2 ? V.lv * 100 + V.mons.length + (V.wv | 0) + V.mode * 10000 : 0; if (x !== S.lvx) { S.lvx = x; S.chips = ''; } }
   if (chipsDirty(mi) && V.mode >= 2) { $('chips').classList.toggle('many', V.mode === 2 && V.slots.filter(q => q.k !== '-').length > 4); $('chips').innerHTML = modeChips(mi); }
   else if (S.chips === '1' && V.mode < 2) { S.chips = '2'; const many = V.slots.filter(q => q.k !== '-').length > 4; $('chips').classList.toggle('many', many); $('chips').innerHTML = V.slots.map((q, i) => q.k === '-' ? '' : `<div class="pchip${q.al ? '' : ' dead'}${i === mi ? ' me' : ''}${q.away && q.k === 'h' ? ' off' : ''}">${avatar(q.ch, colOf(i), 'sm')}<span>${pips(q.w, V.wn)}</span></div>`).join(''); }
@@ -719,7 +719,7 @@ UI.tick = function (dt) {
   if (spec !== UI.specWas) { UI.specWas = spec; if (V.mode < 2) fitCamera(); }
   if (sk !== S.spec) {
     S.spec = sk; $('bt-ab').style.visibility = rv ? 'hidden' : ''; show('controls', !spec); show('stats', !spec); show('spec', spec && V.ph === 'play');
-    if (spec) $('spec').innerHTML = wt ? '<b>Pedido enviado</b>Aguarde: o anfitrião vai liberar a sua volta' : s && s.ent ? '<b>Você entrou!</b>Esperando os outros chegarem na porta' : s ? `<b>${esc(UI.dead || (V.mode >= 2 ? 'Você caiu' : 'Você foi eliminado'))}</b>${V.mode >= 2 ? (V.mode === 2 && !V.lv ? 'Um amigo levanta você se encostar por 3 segundos' : V.lv > 0 ? 'Você volta já, sem parte dos poderes' : V.adv && V.adv.n > 1 ? 'Suas vidas acabaram. Você volta na próxima fase' : 'Acabaram as vidas') : 'Assistindo ao resto da rodada'}` : 'Assistindo. Você entra na próxima partida';
+    if (spec) $('spec').innerHTML = wt ? '<b>Pedido enviado</b>Aguarde: o anfitrião vai liberar a sua volta' : s && s.ent ? '<b>Você entrou!</b>Esperando os outros chegarem na porta' : s ? `<b>${esc(UI.dead || (V.mode >= 2 ? 'Você caiu' : 'Você foi eliminado'))}</b>${V.mode >= 2 ? (V.mode === 2 && !V.lv ? 'Um amigo levanta você se encostar por 3 segundos' : V.lv > 0 ? V.mode === 3 ? 'Você volta já, com todos os poderes' : 'Você volta já' : V.adv && V.adv.n > 1 ? 'Suas vidas acabaram. Você volta na próxima fase' : 'Acabaram as vidas') : 'Assistindo ao resto da rodada'}` : 'Assistindo. Você entra na próxima partida';
   }
   if (spec && In.jon) UI.jend();
   if (s) {

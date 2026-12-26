@@ -45,7 +45,7 @@ const LANES = {
 const LANE = {}; for (const m in LANES) LANE[m] = LANES[m][0].y;
 const isLane = y => !!LANES[V.map] && LANES[V.map].some(l => l.y === y);
 const NMAP = MAPS.length;
-const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão', 'Casca de banana', 'Bomba saltitante na próxima!', 'Estrela! Encoste nos bichos!'];
+const PU_NAMES = ['+1 bomba', '+1 fogo', 'Velocidade', 'Escudo', 'Chute', 'Fogo perfurante', 'Luva de arremesso', 'Caveira: maldição!', 'Soco', 'Bomba atômica na próxima!', 'Ladrão: itens roubados!', 'Tinta na tela dos adversários!', 'Casca de banana no chão', 'Casca de banana', 'Bomba saltitante na próxima!', 'Estrela! Encoste nos bichos!', '+1 vida'];
 const DIFFS = ['Fácil', 'Normal', 'Difícil'];
 const EMOTES = ['joia', 'riso', 'susto', 'bomba', 'maldade', 'gargalhada'];   // o último (risada maléfica) só fica disponível logo depois de eliminar alguém
 

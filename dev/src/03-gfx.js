@@ -921,7 +921,7 @@ function fxAtlas2(x) {
 }
 const rnd2 = r => (r() - 0.5) * 2;
 // ---------- ícones ----------
-const PU_BG = ['#3a3f4f', '#c0271d', '#b08a00', '#0e5ea8', '#1f7a3c', '#7a22b5', '#c2185b', '#2a1a3a', '#d9541e', '#3a4a00', '#3b2a6b', '#0d6b7a', '#7a5a00', '#7a5a00', '#1f6b3a', '#5a2a8a'];
+const PU_BG = ['#3a3f4f', '#c0271d', '#b08a00', '#0e5ea8', '#1f7a3c', '#7a22b5', '#c2185b', '#2a1a3a', '#d9541e', '#3a4a00', '#3b2a6b', '#0d6b7a', '#7a5a00', '#7a5a00', '#1f6b3a', '#5a2a8a', '#8f1230'];
 function drawIcon(x, t) {
   x.lineJoin = 'round'; x.lineCap = 'round';
   const circ = (a, b, r) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
@@ -937,6 +937,7 @@ function drawIcon(x, t) {
   if (t === 12) { x.save(); x.rotate(-0.5); x.fillStyle = '#ffd23d'; x.beginPath(); x.arc(0, -8, 36, 0.35, Math.PI - 0.35); x.arc(0, 4, 48, Math.PI - 0.5, 0.5, true); x.closePath(); x.fill(); x.fillStyle = '#b8860b'; x.beginPath(); x.arc(33, -16, 6, 0, 7); x.fill(); x.beginPath(); x.arc(-33, -16, 6, 0, 7); x.fill(); x.strokeStyle = '#9a7a1a'; x.lineWidth = 3; x.beginPath(); x.arc(0, -4, 40, 0.6, Math.PI - 0.6); x.stroke(); x.restore(); }
   if (t === 14) { x.strokeStyle = '#d8dde8'; x.lineWidth = 6; x.beginPath(); for (let k = 0; k <= 12; k++) { const yy = 44 - k * 3.2, xx = (k & 1 ? 1 : -1) * 16; x[k ? 'lineTo' : 'moveTo'](k === 0 || k === 12 ? 0 : xx, yy); } x.stroke(); x.fillStyle = '#14161c'; circ(0, -16, 24); x.fillStyle = 'rgba(255,255,255,.6)'; circ(-9, -25, 6); x.fillStyle = '#ffd23d'; circ(14, -40, 6); x.strokeStyle = '#ffffff'; x.lineWidth = 4; for (const sx of [-1, 1]) { x.beginPath(); x.arc(sx * 40, 20, 10, sx > 0 ? -1.2 : Math.PI - 0.4, sx > 0 ? 0.4 : Math.PI + 1.2); x.stroke(); } }
   if (t === 15) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k & 1 ? 21 : 46; x[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, 3 + Math.sin(a) * r); } x.closePath(); x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = '#ffd23d'; x.stroke(); x.fillStyle = '#ffd23d'; x.fill(); x.fillStyle = '#fff3b8'; x.beginPath(); x.ellipse(-9, -10, 8, 13, 0.5, 0, 7); x.fill(); }
+  if (t === 16) { x.beginPath(); x.moveTo(0, 42); x.bezierCurveTo(-34, 16, -46, 0, -46, -16); x.bezierCurveTo(-46, -46, -10, -46, 0, -20); x.bezierCurveTo(10, -46, 46, -46, 46, -16); x.bezierCurveTo(46, 0, 34, 16, 0, 42); x.fillStyle = '#ff3d5a'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.ellipse(-22, -20, 7, 11, 0.6, 0, 7); x.fill(); }
   if (t === 13) { x.fillStyle = '#ffe275'; for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.78; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(Math.cos(a - 0.5) * 34, Math.sin(a - 0.5) * 34, Math.cos(a) * 46, Math.sin(a) * 46); x.quadraticCurveTo(Math.cos(a + 0.5) * 34, Math.sin(a + 0.5) * 34, 0, 0); x.fill(); } x.fillStyle = '#f7f3d0'; x.beginPath(); x.arc(0, 0, 13, 0, 7); x.fill(); x.fillStyle = '#c9a22a'; for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.78; x.beginPath(); x.arc(Math.cos(a) * 42, Math.sin(a) * 42, 4.5, 0, 7); x.fill(); } }
   if (t === 10) { x.fillStyle = '#14151b'; x.beginPath(); x.moveTo(-44, -14); x.quadraticCurveTo(0, -30, 44, -14); x.quadraticCurveTo(40, 14, 14, 12); x.quadraticCurveTo(0, 2, -14, 12); x.quadraticCurveTo(-40, 14, -44, -14); x.fill(); x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(-22, -5, 11, 7, 0.15, 0, 7); x.fill(); x.beginPath(); x.ellipse(22, -5, 11, 7, -0.15, 0, 7); x.fill(); x.strokeStyle = '#ffd23d'; x.lineWidth = 7; x.beginPath(); x.moveTo(-18, 34); x.lineTo(18, 34); x.moveTo(8, 24); x.lineTo(20, 34); x.lineTo(8, 44); x.stroke(); }
   if (t === 6) { x.fillStyle = '#fff'; x.strokeStyle = '#3a2030'; x.lineWidth = 5; const rr = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); x.fill(); x.stroke(); }; rr(-26, 14, 52, 26, 8); rr(-30, -30, 60, 52, 18); rr(-46, -8, 24, 34, 11); x.beginPath(); for (const q of [-10, 6]) { x.moveTo(q, -26); x.lineTo(q, -6); } x.stroke(); }
@@ -1645,7 +1646,7 @@ function abPortraitTick() {
   const L = AB.pq; if (!L) return; if (AB.phase === 'abre' && L.length < NCH && AB.t < 1.1) return;   // não disputa quadros com a animação de abertura
   const i = L.shift(); abPortrait(i); UI.abPic(i); if (!L.length) { AB.pq = null; UI.renderChars(); UI.sig.lobby = ''; UI.sig.chips = ''; }
 }
-function makeIcons() { for (let t = 0; t < 16; t++) G.icons[t] = iconCanvas(t, 64, false).toDataURL(); }
+function makeIcons() { for (let t = 0; t < PU_BG.length; t++) G.icons[t] = iconCanvas(t, 64, false).toDataURL(); }
 
 // ---------- efeitos: partículas, brilhos, sombras de contato e anéis em 2 draw calls + chamas em 1 ----------
 // Q.A = quads aditivos (fogo, faíscas, brilhos); Q.N = quads normais (sombras, queimado, anéis, fumaça, pétalas)
@@ -2136,7 +2137,7 @@ function henAnim(o, b, t, dt) {
 }
 function cloneGet(b) { const sl = V.slots[b.o] || V.slots[0], c = buildChar(sl.ch, b.o); if (c.ring) c.ring.visible = false; if (c.tag) c.tag.visible = false; scene.add(c.g); if (c.mixer) setAnim(c, 'Running_A', 0); return { g: c.g, ch: c, ty: 7, mat: null, sq: 1, fl: false, mv: false }; }   // clone-bomba: um boneco igual ao dono, correndo
 function puGet(ty) {
-  if (!G.puMats) { G.puPool = []; G.puMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(i => { const tx = ctex(iconCanvas(i, 128, true)); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; return new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2 }); }); }
+  if (!G.puMats) { G.puPool = []; G.puMats = PU_BG.map((_, i) => { const tx = ctex(iconCanvas(i, 128, true)); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; return new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.2 }); }); }
   let m = G.puPool.pop(); if (!m) { m = new THREE.Mesh(GEO.pu, G.puMats[ty]); m.rotation.order = 'YXZ'; scene.add(m); G.warm.push(m); } m.material = G.puMats[ty]; m.visible = true; return m;
 }
 function puFree(m) { m.visible = false; G.puPool.push(m); }
@@ -2335,7 +2336,7 @@ function fxBlood(X, Y, Z, n, pow) {   // sem sangue: so poeira e estrelinhas do 
 function fxStain() {}
 // ---------- efeitos dos poderes, das bombas em movimento e dos itens ----------
 // cor do brilho no chão de cada item (a mesma família de cor do cartão); caveira roxa e pulsando rápido
-const PU_GL = [[0.7, 0.8, 1], [1, 0.4, 0.2], [1, 0.85, 0.25], [0.3, 0.75, 1], [0.35, 1, 0.5], [0.8, 0.4, 1], [1, 0.4, 0.7], [0.6, 0.15, 0.9], [1, 0.55, 0.25], [0.85, 1, 0.2], [1, 0.85, 0.3], [0.3, 0.9, 1], [1, 0.85, 0.2], [1, 0.85, 0.2], [0.4, 1, 0.6], [1, 0.8, 0.25]];
+const PU_GL = [[0.7, 0.8, 1], [1, 0.4, 0.2], [1, 0.85, 0.25], [0.3, 0.75, 1], [0.35, 1, 0.5], [0.8, 0.4, 1], [1, 0.4, 0.7], [0.6, 0.15, 0.9], [1, 0.55, 0.25], [0.85, 1, 0.2], [1, 0.85, 0.3], [0.3, 0.9, 1], [1, 0.85, 0.2], [1, 0.85, 0.2], [0.4, 1, 0.6], [1, 0.8, 0.25], [1, 0.3, 0.45]];
 function fxPlant(b) { const X = wx(b.x), Z = wz(b.y); if (b.type === 3) fxRing(X, Z, 1.2, 3, 0.3, 1, 0.5); else if (b.type === 5) fxRing(X, Z, 2, 2.6, 0.9, 1, 0.2); for (let q = fxN(3); q > 0; q--) pSpawn(1, X + rnd(0.3), 0.08, Z + rnd(0.3), rnd(0.9), 0.3, rnd(0.9), 0.4, 0.1, 0.22, 0.4); }
 // bomba correndo no chão: risco de poeira e faísca; quando inverte o sentido (ricochete), estala na parede
 function fxSlide(o, b, hid, dt) {

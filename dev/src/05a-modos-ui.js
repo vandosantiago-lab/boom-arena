@@ -22,8 +22,8 @@ const MODE_TX = [
 const MINTRO = {
   m1: ['Novo modo', 'Batata quente', ['Está com a batata? <b>Encoste em alguém</b> para passar.', 'Ela explode em <b>15 segundos</b>. Quem estiver com ela sai.', 'Aqui ninguém tem bomba nem poder: é correr. O último vence.']],
   m2: ['Todos juntos', 'Contra o chefão', ['Saia das <b>casas vermelhas</b>: é ali que ele vai bater.', 'Quando o <b>peito abrir</b>, solte a bomba nas casas verdes, coladas nele.', 'Alguém caiu? <b>Encoste e espere 3 segundos</b> para levantar.']],
-  m2s: ['Último desafio', 'Robô gigante', ['Saia das <b>casas vermelhas</b>: é ali que ele vai bater.', 'Quando o <b>peito abrir</b>, solte a bomba nas casas verdes, coladas nele.', 'Você tem <b>poucas vidas</b>. Paciência vale mais que pressa.']],
-  a: ['Como funciona', 'Missão', ['Elimine <b>todos os bichos</b>. Vários de uma vez valem <b>combo</b>.', 'A saída está <b>embaixo de uma caixa</b>. Fogo nela <b>acorda mais bichos</b>.', 'Bichos soltam itens, e eles <b>seguem com você</b> na próxima fase.']],
+  m2s: ['Último desafio', 'Robô gigante', ['Saia das <b>casas vermelhas</b>: é ali que ele vai bater.', 'Quando o <b>peito abrir</b>, solte a bomba nas casas verdes, coladas nele.', 'Vá com calma: <b>paciência</b> vale mais que pressa.']],
+  a: ['Como funciona', 'Missão', ['Elimine <b>todos os bichos</b>. Vários de uma vez valem <b>combo</b>.', 'A saída está <b>embaixo de uma caixa</b>. Fogo nela <b>acorda mais bichos</b>.', 'Caixas escondem <b>corações</b>: pegue e recupere uma vida.']],
 };
 const MONTIP = ['Vai e volta em linha reta.', 'Só anda de lado. Bateu, volta.', 'Voa por cima das caixas.', 'Se te vir na mesma linha, enrola e dispara. Bateu, fica tonto.', 'Engole a bomba e cospe em outro lugar.', 'Explode e vira duas pequenas.', 'Some, aparece e vem atrás de você.', 'Vem atrás de você.', 'Para no ar, mira e dá o bote. Saia da linha!', 'Aguenta uma explosão. Aí fica bravo e corre.', 'Cospe fogo na linha dele. Fuja das casas laranja.'];
 const HEART = on => `<svg class="hrt${on ? '' : ' no'}" viewBox="0 0 24 22"><path d="M12 21C4 15 1 11 1 6.800 1 3.500 3.500 1 6.600 1 9 1 11 2.300 12 4.300 13 2.300 15 1 17.400 1 20.500 1 23 3.500 23 6.800 23 11 20 15 12 21z"/></svg>`;
@@ -37,7 +37,7 @@ function introPhase() {   // chamado na contagem da 1ª rodada
   UI.fcs = null; if (V.rnd !== 1 || Game.mode === 'attract') return; let on = false, cine = false;
   if (V.mode === 1 || V.mode === 2) { const q = MINTRO[V.mode === 2 && V.lv ? 'm2s' : 'm' + V.mode]; on = introShow('m' + V.mode, ...q); }
   if (V.mode === 3) {
-    const A = V.adv; if (!A) return; const F = ADV[A.w].ph[A.p], k = UI.advK = A.w * NP + A.p, on1 = Game.mode === 'solo', place = `Fase ${Adv.tag(k)}${A.h ? ' · Difícil' : ''}`; UI.popId = Math.max(0, ...(V.pops || []).map(q => q.id)); monLoad([...new Set((F.b == null ? [] : [F.b]).concat(F.l, F.w || [], F.robo ? [7] : []))]); on = introShow('adv', ...MINTRO.a); if (!on && F.robo) on = introShow('m2', ...MINTRO.m2s);
+    const A = V.adv; if (!A) return; const F = ADV[A.w].ph[A.p], k = UI.advK = A.w * NP + A.p, on1 = Game.mode === 'solo', place = `Fase ${Adv.tag(k)}`; UI.popId = Math.max(0, ...(V.pops || []).map(q => q.id)); monLoad([...new Set((F.b == null ? [] : [F.b]).concat(F.l, F.w || [], F.robo ? [7] : []))]); on = introShow('adv', ...MINTRO.a); if (!on && F.robo) on = introShow('m2', ...MINTRO.m2s);
     if (!on) {   // o bicho que a pessoa ainda não conhece (ou o bichão da fase) é apresentado de perto
       const lim = m => { const x = Math.round(m.x), y = Math.round(m.y) + 1; return !inb(x, y) || V.grid[idx(x, y)] === EMPTY ? 0 : V.grid[idx(x, y)] === BLOCK ? 1 : 2; }, N0 = V.mons.filter(m => !mst('boom.in.b' + m.t)), nt = N0.length ? N0[0].t : -1, m = V.mons.find(m => m.big) || N0.filter(m => m.t === nt).sort((a, b) => lim(a) - lim(b))[0]; cine = true;
       if (m && isSim()) for (let k = -1; k < 2; k++) { const x = Math.round(m.x) + k, y = Math.round(m.y) + 1; if (inb(x, y) && V.grid[idx(x, y)] === BLOCK && !(V.door && V.door.c === idx(x, y)) && !(Sim.loot && Sim.loot.has(idx(x, y)))) V.grid[idx(x, y)] = EMPTY; }   // nada tapando o bicho na apresentação
@@ -49,47 +49,47 @@ function introPhase() {   // chamado na contagem da 1ª rodada
 }
 // recomeço geral da missão (dez/2026): quem tinha progresso antigo volta para a 1-1, com os bichos apresentados de novo
 try { if (localStorage.getItem('boom.adv2') == null) { localStorage.removeItem('boom.adv'); localStorage.removeItem('boom.in.adv'); for (let t = 0; t < 11; t++) localStorage.removeItem('boom.in.b' + t); const o = JSON.parse(localStorage.getItem('boom.opt') || 'null'); if (o) { o.fase = 0; o.fdif = 0; localStorage.setItem('boom.opt', JSON.stringify(o)); } localStorage.setItem('boom.adv2', '{}'); } } catch (e) { }
-// ---------- missão: progresso guardado neste aparelho, um para o Normal e outro para o Difícil ----------
+// ---------- missão: progresso guardado neste aparelho ----------
 const Adv = {
-  D: [null, null], hd: 0,
-  load() { let o = null; try { o = JSON.parse(localStorage.getItem('boom.adv2') || 'null'); } catch (e) { } const f = o => { o = o && typeof o === 'object' ? o : {}; const A = v => Array.isArray(v) ? v : []; return { u: clamp(o.u | 0, 0, NW * NP - 1), s: A(o.s), pw: A(o.pw), win: o.win | 0, b: A(o.b) }; }; this.D = [f(o), f(o && o.h)]; if (o && !o.e5) for (const d of this.D) d.s = d.s.map(v => [0, 1, 3, 4][v | 0] || 0);   /* antes eram 3 estrelas */ this.hd = o && o.hd && this.D[0].win ? 1 : 0; return this; },
-  save() { try { localStorage.setItem('boom.adv2', JSON.stringify(Object.assign({}, this.D[0], { h: this.D[1], hd: this.hd, e5: 1 }))); } catch (e) { } },
+  u: 0, s: [], pw: [], win: 0, b: [], f: [0, 0], ok: 0,   // f: fase em que travou e quantas vezes seguidas perdeu
+  load() { let o = null; try { o = JSON.parse(localStorage.getItem('boom.adv2') || 'null'); } catch (e) { } const A = v => Array.isArray(v) ? v : []; const e5 = !o || o.e5; o = o && typeof o === 'object' ? o : {}; this.u = clamp(o.u | 0, 0, NW * NP - 1); this.s = A(o.s).map(v => e5 ? v | 0 : [0, 1, 3, 4][v | 0] || 0); this.pw = A(o.pw); this.win = o.win | 0; this.b = A(o.b); this.f = [A(o.f)[0] | 0, A(o.f)[1] | 0]; this.ok = 1; return this; },
+  save() { try { localStorage.setItem('boom.adv2', JSON.stringify({ u: this.u, s: this.s, pw: this.pw, win: this.win, b: this.b, f: this.f, e5: 1 })); } catch (e) { } },
+  ez(k) { return this.f[0] === k && this.f[1] >= 2 ? 1 : 0; },
   tag: k => ((k / NP) | 0) + 1 + '-' + (k % NP + 1),
 };
-for (const k of ['u', 's', 'pw', 'win', 'b']) Object.defineProperty(Adv, k, { get() { return this.D[this.hd][k]; }, set(v) { this.D[this.hd][k] = v; } });
 function advOpen() { UI.pick = 0; Adv.load(); show('adv', true); advRender(); advSee(); monLoad([0, 1, 2, 8, 9, 3, 4, 5, 6, 7, 10]); UI.eat = performance.now() + 250; }
 function advSee() { const b = $('adv-l').querySelector('.now'); if (b) try { b.closest('.aw').scrollIntoView({ block: 'center' }); } catch (e) { } else $('adv').querySelector('.scroll').scrollTop = 0; }
 function advRender() {
-  const tot = Adv.s.reduce((a, v) => a + (v | 0), 0), lk = !Adv.D[0].win; $('adv-n').innerHTML = STAR(1) + tot + '/' + NW * NP * 5;
-  $('adv-h').innerHTML = `<button data-h="0" class="${Adv.hd ? '' : 'on'}">Normal</button><button data-h="1" class="${Adv.hd ? 'on' : ''}${lk ? ' lk' : ''}">${lk ? CADE : ''}Difícil</button>`;
+  const tot = Adv.s.reduce((a, v) => a + (v | 0), 0); $('adv-n').innerHTML = STAR(1) + tot + '/' + NW * NP * 5;
   $('adv-l').innerHTML = ADV.map((A, w) => { const open = Adv.u >= w * NP, L = [...new Set(A.ph.flatMap(f => (f.b == null ? [] : [f.b]).concat(f.l)))].filter(t => open && mst('boom.in.b' + t)).map(t => MON[t].n); return `<div class="aw${open ? '' : ' lk'}"><s class="m${A.m}"></s><div class="aw-h"><b>${w + 1}. ${MAPS[A.m]}</b><small>${open ? (L.length ? uiLista(L.slice(0, 3)) : 'Quem mora aqui? Descubra') : 'Vença o mundo ' + w + ' para abrir'}</small></div><div class="aw-p">${A.ph.map((f, p) => { const k = w * NP + p, ok = k <= Adv.u, st = Adv.s[k] | 0; return `<button data-k="${k}" class="${ok ? '' : 'lk'}${k === Adv.u && !st ? ' now' : ''}${p === 3 ? ' boss' : ''}" ${ok ? '' : 'disabled'} aria-label="Fase ${Adv.tag(k)}"><b>${ok ? (p === 3 ? CORO : p + 1) : CADE}</b><span>${[1, 2, 3, 4, 5].map(i => STAR(st >= i)).join('')}</span></button>`; }).join('')}</div></div>`; }).join('');
-  const k = Adv.u; $('b-advgo').textContent = Adv.win && Adv.s[NW * NP - 1] ? 'Jogar o chefão de novo' : k ? 'Continuar da fase ' + Adv.tag(k) : Adv.hd ? 'Começar no Difícil' : 'Começar a missão'; if (UI.pick) $('b-advgo').textContent = 'Jogar a fase ' + Adv.tag(k); show('b-advfam', !UI.pick); advSub();
+  const k = Adv.u; $('b-advgo').textContent = Adv.win && Adv.s[NW * NP - 1] ? 'Jogar o chefão de novo' : k ? 'Continuar da fase ' + Adv.tag(k) : 'Começar a missão'; if (UI.pick) $('b-advgo').textContent = 'Jogar a fase ' + Adv.tag(k); show('b-advfam', !UI.pick); advSub();
 }
-function advSub() { $('b-adv-s').textContent = Adv.hd ? 'Difícil · fase ' + Adv.tag(Adv.u) : Adv.win ? 'Desafio Difícil liberado' : 'Fase ' + Adv.tag(Adv.u) + ' de 24 fases'; }
-function advPlay(k, hd, pws) {   // sozinho começa do zero; na sala mantém todos nos seus lugares
-  const w = (k / NP) | 0, p = k % NP, h = hd == null ? Adv.hd : hd ? 1 : 0; arStop(); 
+function advSub() { $('b-adv-s').textContent = Adv.win ? 'Missão completa. Busque 5 estrelas em todas' : 'Fase ' + Adv.tag(Adv.u) + ' de 24 fases'; }
+function advPlay(k, pws) {   // sozinho começa do zero; na sala mantém todos nos seus lugares
+  const w = (k / NP) | 0, p = k % NP; arStop(); if (!Adv.ok) Adv.load();
   if (Game.mode !== 'host') { Game.mode = 'solo'; Game.li = 0; clearWorld(); for (const s of V.slots) { s.k = s.i ? '-' : 'h'; s.peer = null; s.tm = 0; } const s = V.slots[0]; s.nm = Game.name; s.ch = Game.ch; s.peer = Net.gid; }
-  else { Game.opt.mode = 3; Game.opt.fase = k; Game.opt.fdif = h; uiOptSave(); if (Net.chan) lobbyKeep(); }
-  UI.advK = k; UI.scS = -1; show('adv', false); show('advr', false); advSetup(w, p, Adv.D[h].pw[k], 3, h, pws);
+  else { Game.opt.mode = 3; Game.opt.fase = k; uiOptSave(); if (Net.chan) lobbyKeep(); }
+  UI.advK = k; UI.scS = -1; show('adv', false); show('advr', false); advSetup(w, p, Adv.pw[k], LV0, Adv.ez(k), pws);
 }
 function lobbyKeep() { for (const s of V.slots) if (s.k === 'h' && s.away && (s._awT || 0) > 10) { s.k = '-'; s.peer = null; s.nm = ''; } }   // quem saiu há tempo não segura vaga na próxima fase
-function advPick() { Adv.load(); Adv.hd = Game.opt.fdif && Adv.D[0].win ? 1 : 0; UI.pick = 1; show('adv', true); advRender(); advSee(); monLoad([0, 1, 2]); UI.eat = performance.now() + 250; }
+function advPick() { Adv.load(); UI.pick = 1; show('adv', true); advRender(); advSee(); monLoad([0, 1, 2]); UI.eat = performance.now() + 250; }
 function advFam() {   // abre uma sala já na missão
-  if (!Net.room) return toast('Sem conexão com as salas agora. Confira a internet.'); Game.opt.mode = 3; Game.opt.fase = Adv.u; Game.opt.fdif = Adv.hd; uiOptSave(); show('adv', false); $('b-create').click();
+  if (!Net.room) return toast('Sem conexão com as salas agora. Confira a internet.'); Game.opt.mode = 3; Game.opt.fase = Adv.u; uiOptSave(); show('adv', false); $('b-create').click();
 }
 // ---------- tela de pontos: o herói dança, os pontos sobem e a nota bate atrás dele ----------
 function arStop() { if (UI.arT) cancelAnimationFrame(UI.arT); UI.arT = 0; UI.arE = null; }
 function arBtn() {   // botões conforme quem manda na sala
-  const k = UI.advK | 0, win = V.res === 1, last = k === NW * NP - 1, gst = Game.mode === 'client', room = Game.mode !== 'solo', uh = UI.arU && !room; show('b-advn', !gst); show('b-advr', win && !gst); show('ar-w', gst);
-  $('b-advn').textContent = win ? (uh ? 'Jogar no Difícil' : last ? (room ? 'Voltar para a sala' : 'Ver o mapa') : 'Próxima fase') : 'Tentar de novo'; $('b-advn').dataset.k = win ? (uh ? -2 : last ? -1 : k + 1) : k; $('b-advr').dataset.k = k; $('b-advm').textContent = gst ? 'Sair da sala' : room ? 'Sala' : 'Mapa';
+  const k = UI.advK | 0, win = V.res === 1, last = k === NW * NP - 1, gst = Game.mode === 'client', room = Game.mode !== 'solo'; show('b-advn', !gst); show('b-advr', win && !gst); show('ar-w', gst);
+  $('b-advn').textContent = win ? (last ? (room ? 'Voltar para a sala' : 'Ver o mapa') : 'Próxima fase') : 'Tentar de novo'; $('b-advn').dataset.k = win ? (last ? -1 : k + 1) : k; $('b-advr').dataset.k = k; $('b-advm').textContent = gst ? 'Sair da sala' : room ? 'Sala' : 'Mapa';
 }
 function advEnd() {
-  const A = V.adv, Q = V.ar; if (!A || !Q) { UI.arWt = 1; return; } UI.arWt = 0; if (!Adv.D[0]) Adv.load();
-  const k = UI.advK = A.w * NP + A.p, w = A.w, p = A.p, win = V.res === 1, last = k === NW * NP - 1, F = ADV[w].ph[p], P = Adv.D[A.h], ok = k <= P.u && (!A.h || Adv.D[0].win), best = P.b[k] | 0, rec = win && Q.tot > best; UI.arU = win && last && !A.h && !P.win && ok; arStop(); UI.fcs = null;
+  const A = V.adv, Q = V.ar; if (!A || !Q) { UI.arWt = 1; return; } UI.arWt = 0; if (!Adv.ok) Adv.load();
+  const k = UI.advK = A.w * NP + A.p, w = A.w, p = A.p, win = V.res === 1, last = k === NW * NP - 1, F = ADV[w].ph[p], P = Adv, ok = k <= P.u, best = P.b[k] | 0, rec = win && Q.tot > best; UI.arU = win && last && !P.win && ok; arStop(); UI.fcs = null;
   if (win && ok) { const nw = !(P.s[k] > 0), mi = myIdx(); P.s[k] = Math.max(P.s[k] | 0, Q.st); if (rec) P.b[k] = Q.tot; if (!last) { const o = P.pw[k + 1]; if (mi >= 0) { const q = pwOf(V.slots[mi]); if (o && !nw) for (const z in q) q[z] = Math.max(q[z], o[z] | 0); P.pw[k + 1] = q; } P.u = Math.max(P.u, k + 1); } else P.win = 1; for (let i = 0; i < P.s.length; i++) P.s[i] = P.s[i] | 0; Adv.save(); }
+  if (win) P.f = [0, 0]; else P.f = [k, P.f[0] === k ? P.f[1] + 1 : 1]; if (!win) P.save();
   UI.arW = win ? 1 : 0; V.mons.length = 0; V.pus.length = 0; V.bombs.length = 0; for (let y = 3; y < GH; y++) for (let x = 3; x < 10; x++) if (V.grid[idx(x, y)] === BLOCK) V.grid[idx(x, y)] = EMPTY;
-  const why = A.n > 1 ? 'Todos ficaram sem vidas' : !UI.dead || UI.dead === 'Você perdeu uma vida' ? 'As vidas acabaram' : UI.dead, tip = F.robo ? 'Espere o peito dele abrir para soltar as bombas.' : ['Solte a bomba no caminho do bicho e saia de perto.', 'Junte vários bichos numa explosão só: vale combo e solta itens.', 'Não deixe o fogo pegar na porta: ela acorda mais bichos.'][k % 3];
-  $('ar-tag').textContent = `Fase ${Adv.tag(k)} · ${MAPS[V.map]}${A.h ? ' · Difícil' : ''}`; $('ar-rec').className = ''; $('ar-st').innerHTML = win ? [1, 2, 3, 4, 5].map(i => STAR(false)).join('') : ''; $('ar-n').textContent = '0'; $('ar-b').textContent = ''; $('ar-tx').textContent = win ? (UI.arU ? 'Missão completa! O Difícil foi liberado.' : last ? 'Missão completa!' : '') : why + '. ' + tip; $('advr').className = win ? 'w' : 'l'; $('ar-h').textContent = win ? '' : 'Quase!';
+  const why = A.n > 1 ? 'Todos ficaram sem vidas' : !UI.dead || UI.dead === 'Você perdeu uma vida' ? 'As vidas acabaram' : UI.dead, tip = Game.mode !== 'client' && P.ez(k) ? 'Na próxima tentativa vêm menos bichos.' : F.robo ? 'Espere o peito dele abrir para soltar as bombas.' : ['Solte a bomba no caminho do bicho e saia de perto.', 'Junte vários bichos numa explosão só: vale combo e solta itens.', 'Não deixe o fogo pegar na porta: ela acorda mais bichos.'][k % 3];
+  $('ar-tag').textContent = `Fase ${Adv.tag(k)} · ${MAPS[V.map]}`; $('ar-rec').className = ''; $('ar-st').innerHTML = win ? [1, 2, 3, 4, 5].map(i => STAR(false)).join('') : ''; $('ar-n').textContent = '0'; $('ar-b').textContent = ''; $('ar-tx').textContent = win ? (UI.arU ? 'Missão completa! Agora busque 5 estrelas em todas as fases.' : last ? 'Missão completa!' : '') : why + '. ' + tip; $('advr').className = win ? 'w' : 'l'; $('ar-h').textContent = win ? '' : 'Quase!';
   $('ar-pl').innerHTML = A.n > 1 ? V.slots.filter(s => s.k !== '-').sort((a, b) => (b.md.bug | 0) - (a.md.bug | 0)).map(s => `<span>${avatar(s.ch, colOf(s.i), 'sm')}${s.md.bug | 0}</span>`).join('') : ''; arBtn(); confetti(false); Au.play(win ? 'win' : 'lose');
   // roteiro: cada bônus aparece sozinho e soma; toque pula para o fim
   const L = Q.L.filter(q => win || q[0] !== 'Tempo'), T0 = 0.55, S = 0.52, tF = T0 + L.length * S, o = UI.arE = { t0: performance.now(), i: -1, end: 0 }; let sum = L.reduce((a, q) => a + q[1], 0) || 1;
@@ -127,7 +127,7 @@ function modeDeath(v) {   // o que derrubou o jogador
   return V.boss ? 'O robô te acertou' : laneHit(x, Math.round(y), V.el) ? null : 'Você perdeu uma vida';
 }
 function modeChips(mi) {   // no topo: vidas e bichos que faltam (missão) ou quem está de pé (chefão)
-  if (V.mode === 3) return `<div class="hrts">${(V.adv && V.adv.lv > 3 ? `${HEART(V.lv > 0)}<b>${V.lv}</b>` : Array.from({ length: V.adv ? V.adv.lv : 3 }, (_, i) => HEART(V.lv > i)).join(''))}</div>${V.boss ? '' : `<div class="mleft"><svg viewBox="0 0 24 24"><path d="M5 9L3 3l6 3h6l6-3-2 6c1 1.500 1.500 3 1.500 5 0 4-3.500 7-8.500 7s-8.500-3-8.500-7c0-2 .500-3.500 1.500-5z" fill="#6fe04a"/><circle cx="9" cy="13" r="2.400" fill="#fff"/><circle cx="15" cy="13" r="2.400" fill="#fff"/><circle cx="9.400" cy="13.400" r="1.200" fill="#14121f"/><circle cx="14.600" cy="13.400" r="1.200" fill="#14121f"/></svg>${V.mons.length + (V.wv | 0)}</div>`}`;
+  if (V.mode === 3) return `<div class="hrts h5">${(V.adv && V.adv.lv > 5 ? `${HEART(V.lv > 0)}<b>${V.lv}</b>` : Array.from({ length: V.adv ? V.adv.lv : 5 }, (_, i) => HEART(V.lv > i)).join(''))}</div>${V.boss ? '' : `<div class="mleft"><svg viewBox="0 0 24 24"><path d="M5 9L3 3l6 3h6l6-3-2 6c1 1.500 1.500 3 1.500 5 0 4-3.500 7-8.500 7s-8.500-3-8.500-7c0-2 .500-3.500 1.500-5z" fill="#6fe04a"/><circle cx="9" cy="13" r="2.400" fill="#fff"/><circle cx="15" cy="13" r="2.400" fill="#fff"/><circle cx="9.400" cy="13.400" r="1.200" fill="#14121f"/><circle cx="14.600" cy="13.400" r="1.200" fill="#14121f"/></svg>${V.mons.length + (V.wv | 0)}</div>`}`;
   return V.slots.map((q, i) => q.k === '-' ? '' : `<div class="pchip${q.al ? '' : ' dead dn'}${i === mi ? ' me' : ''}${q.away && q.k === 'h' ? ' off' : ''}">${avatar(q.ch, colOf(i), 'sm')}</div>`).join('') + (V.lv > 0 ? `<div class="hrts">${[1, 2, 3].map(i => HEART(V.lv >= i)).join('')}</div>` : '');
 }
 function UI_modeTick(dt, mi) {
@@ -164,11 +164,10 @@ function modeEndTop() {
 }
 function modeUiInit(tap) {
   { const sc = $('end').querySelector('.scroll'); sc.addEventListener('scroll', () => $('prov').classList.toggle('sc', sc.scrollTop > 40), { passive: true }); }   // rolou para ver as medalhas: os botões de risada saem da frente
-  const pick = k => { if (!UI.pick) return advPlay(k); UI.pick = 0; Game.opt.fase = k; Game.opt.fdif = Adv.hd; uiOptSave(); show('adv', false); UI.sig.lobby = ''; if (Game.mode === 'solo') advPlay(k); };
+  const pick = k => { if (!UI.pick) return advPlay(k); UI.pick = 0; Game.opt.fase = k; uiOptSave(); show('adv', false); UI.sig.lobby = ''; if (Game.mode === 'solo') advPlay(k); };
   tap('b-adv', () => advOpen()); tap('b-advx', () => show('adv', false)); tap('b-advgo', () => pick(Adv.u)); tap('b-advfam', () => advFam()); $('adv-l').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; Au.init(); Au.play('click'); pick(+b.dataset.k); });
-  const go = e => { const k = +e.currentTarget.dataset.k, id = e.currentTarget.id; if (Game.mode === 'host') return k < 0 ? arRoom() : advPlay(k, V.adv ? V.adv.h : 0, Sim.adv && V.res === 1 && id === 'b-advn' ? Sim.adv.nx : Sim.adv ? Sim.adv.pws : null); if (k === -2) { Adv.hd = 1; Adv.save(); advQuit(); } else if (k < 0) advQuit(); else advPlay(k); }; for (const id of ['b-advn', 'b-advr']) $(id).addEventListener('click', e => { Au.init(); Au.play('click'); go(e); }); tap('b-advm', () => { if (Game.mode === 'solo') advQuit(); else arRoom(); });
+  const go = e => { const k = +e.currentTarget.dataset.k, id = e.currentTarget.id; if (Game.mode === 'host') return k < 0 ? arRoom() : advPlay(k, Sim.adv && V.res === 1 && id === 'b-advn' ? Sim.adv.nx : Sim.adv ? Sim.adv.pws : null); if (k < 0) advQuit(); else advPlay(k); }; for (const id of ['b-advn', 'b-advr']) $(id).addEventListener('click', e => { Au.init(); Au.play('click'); go(e); }); tap('b-advm', () => { if (Game.mode === 'solo') advQuit(); else arRoom(); });
   $('mintro').addEventListener('pointerdown', () => { UI.miT = 0; UI.c = -1; UI.fcs = null; show('mintro', false); if (isSim() && Game.mode === 'solo' && V.ph === 'count') Sim.phT = Math.min(Sim.phT, 3); }); $('advr').addEventListener('pointerdown', e => { if (!e.target.closest('button') && UI.arE) UI.arE.fin(); });
-  $('adv-h').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Au.play('click'); if (b.classList.contains('lk')) return toast('Vença as 24 fases do Normal para liberar o Difícil.', 2800); Adv.hd = +b.dataset.h; Adv.save(); advRender(); advSee(); });
   carInit();
   Adv.load(); advSub();
 }
