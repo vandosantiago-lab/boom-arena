@@ -1517,6 +1517,7 @@ function heroFear(c) {
 function heroState(c, s, st, i, win, dt, t) {
   st.rdt = dt; st.burn = 0; st.xx = 0; st.sw = s.sw ? 1 : 0; st.curse = s.curse; st.lose = !win && V.ph !== 'play' && V.ph !== 'count' && !G.replay && (V.ph === 'mend' || V.ph === 'rend') ? 1 : 0;
   st.tilt = Vit.run ? 0.08 : lerp(0.62, 0.12, G.winK || 0); st.hold = win && i === V.win && V.ph === 'mend' ? clamp((G.trT || 0) * 2 - 0.6, 0, 1) : 0;
+  st.pot = V.mode === 1 && V.pot && V.pot.h === i && s.al && (V.ph === 'play' || G.replay) ? 1 : 0;
   st.ice = st.moving && V.tiles.iceAt && V.tiles.iceAt[idx(clamp(Math.round(c.x), 0, GW - 1), clamp(Math.round(c.y), 0, GH - 1))] ? 1 : 0; heroFear(c);
   if (s.cd > 0.3 && (c.cdP || 0) <= 0.05 && t - G.arenaT > 0.5) heroPower(c); c.cdP = s.cd;
   if ((s.kl | 0) > (c.klN == null ? 99 : c.klN) && V.ph === 'play') heroJoy(c, 0.8); c.klN = s.kl | 0;
@@ -1527,7 +1528,7 @@ function heroSoot(c, on) {
 }
 // fim da corrida: freia, vira carvão de olhos arregalados, pisca, cai duro de costas e some numa nuvem. u = 0..1 em 1,1 s
 function heroToast(c, fl, u, dt, fdt, t) {
-  if (c.mixer) { if (!fl.soot) { fl.soot = 1; heroSoot(c, 1); c.sq[1] = -6; } _st.moving = false; _st.dash = 0; _st.win = false; _st.stun = 0; _st.lose = 0; _st.ice = 0; _st.sw = 0; _st.curse = 0; _st.burn = 0; _st.xx = u > 0.5 ? 1 : 0; _st.rdt = dt; _st.tilt = 0.5 * (1 - clamp((u - 0.42) * 6, 0, 1)); c.one = 0; c.fkT = 0; c.gzx = c.gzy = 0; c.joy = 0; animChar(c, _st, fdt, t); if (u < 0.5) heroStare(c, u); }
+  if (c.mixer) { if (!fl.soot) { fl.soot = 1; heroSoot(c, 1); c.sq[1] = -6; } _st.moving = false; _st.dash = 0; _st.win = false; _st.stun = 0; _st.lose = 0; _st.ice = 0; _st.sw = 0; _st.pot = 0; _st.curse = 0; _st.burn = 0; _st.xx = u > 0.5 ? 1 : 0; _st.rdt = dt; _st.tilt = 0.5 * (1 - clamp((u - 0.42) * 6, 0, 1)); c.one = 0; c.fkT = 0; c.gzx = c.gzy = 0; c.joy = 0; animChar(c, _st, fdt, t); if (u < 0.5) heroStare(c, u); }
   let dr = -c.g.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.g.rotation.y += dr * (1 - Math.exp(-dt * 12));
   const f = clamp((u - 0.45) / 0.2, 0, 1), fall = f * f, bn = u > 0.65 ? Math.abs(Math.sin((u - 0.65) * 18)) * Math.max(0, 0.82 - u) * 0.8 : 0, out = u > 0.88 ? (1 - u) / 0.12 : 1;
   c.rig.rotation.set(-1.35 * fall, 0, u < 0.45 ? Math.sin(t * 40) * 0.03 : 0); c.rig.position.set(0, 0.16 * fall + bn, 0.45 * fall); c.rig.scale.setScalar(c.sc * Math.max(0.01, out));
@@ -1566,6 +1567,7 @@ function heroMotion(c, st, dt, t) {
   if (c.pD > 0) { c.pT += dt; if (c.pT >= c.pD || st.win || st.burn || st.xx) c.pD = 0; else { const O = HPO; O.yaw = O.rx = O.hx = O.y = O.px = O.pz = O.hat = 0; O.sq = 1; heroPow(c, c.pT, O); pyw = O.yaw; rx += O.rx; hx += O.hx; y += O.y; px += O.px; pzz = O.pz; sq *= O.sq; htu = O.hat; } }
   if (c.shK > 0.02 && c.ch === 2) { const w = c.shK; heroArm(c, 1, 0.3, -0.05, 1, -0.9, 0.12, 0.55, w); heroRot(c, B.chest, 0, -0.22 * w, 0); sq -= 0.05 * w; }   // escudo na frente do corpo
   if (st.sw) { const o = 0.06 * S(t * 9); heroArm(c, 1, 0.8, -0.45, 0.35, -0.35, -0.35 + o, 0.85, 1); heroArm(c, -1, 0.8, -0.45, 0.35, -0.35, -0.35 - o, 0.85, 1); rz += 0.07 * S(t * 6); }   // mãos na barriga cheia
+  c.ptK = (c.ptK || 0) + ((st.pot ? 1 : 0) - (c.ptK || 0)) * E(16); if (c.ptK > 0.02) { const w = c.ptK, j = S(c.ptP || 0); for (const sg of [1, -1]) { const u = 0.5 + 0.5 * j * sg; heroArm(c, sg, 0.62, 0.7 + 0.2 * u, 0.12, -0.12 - 0.1 * u, 0.82 + 0.18 * u, 0.12, w); } heroRot(c, B.chest, -0.06 * w, 0, 0.07 * j * w); hx -= 0.16 * w; }   // batata quente: braços para o alto, jogando de uma mão para a outra
   if (st.burn) { const a = t * 23; heroArm(c, 1, 0.42 + 0.3 * S(a), 0.92, 0.1, 0.3 * S(a * 1.1 + 1), 1, 0.2 * Math.cos(a), 1); heroArm(c, -1, 0.42 + 0.3 * S(a + 2), 0.92, 0.1, 0.3 * S(a * 1.1 + 3), 1, 0.2 * Math.cos(a + 1), 1); hx -= 0.22; hy += 0.28 * S(t * 13); hz += 0.1 * S(t * 19); sq = 1 + 0.08 * S(t * 30); }   // braços para o alto, balançando
   c.dyaw = yaw; c.rig.position.set(px, y, pzz); c.rig.rotation.set(rx, pyw, rz, 'YXZ'); { const k = 1 / Math.sqrt(Math.max(0.5, sq)); c.rig.scale.set(c.sc * k, c.sc * sq, c.sc * k); }
 
@@ -1922,15 +1924,17 @@ function gfxResize() {
 // resolução adaptativa: mede o tempo de quadro suavizado; se o jogo ficar lento baixa o pixel ratio em passos de 0,1 (até 0,8)
 // e só volta a subir devagar, com espera maior a cada vez que a subida não se sustenta. Não mexe na qualidade (setQuality).
 function dprAdapt(dt) {
+  if (G.dprUp && V.ph !== 'play') { G.dprNow = G.dprUp; G.dprUp = 0; G.sclT = 0; G.sclMs = 0; ren.setPixelRatio(G.dprNow); if (G.comp) G.comp.setPixelRatio(G.dprNow); return; }   // subir a resolução só entre as rodadas: cada troca refaz a tela inteira e dava um tranco no meio do jogo
   if (!G.auto || dt > 0.1 || G.time - G.arenaT < 2 || document.hidden) return;
   const ms = dt * 1000; G.sclMs = G.sclMs ? G.sclMs + (ms - G.sclMs) * 0.06 : ms; G.sclT += dt;
   let n = G.dprNow;
   if (G.sclOff > G.time) return;
   // aparelho travado em 30 quadros (modo de economia do iPhone): baixar a resolução não acelera nada, só borra. Chegou ao piso sem ganho: devolve a nitidez
   if (G.sclMs > 21.5 && G.sclT > 1.2 && n <= 0.8 + 1e-3 && G.sclRef && G.sclMs > G.sclRef * 0.9) { n = G.dpr; G.sclOff = G.time + 90; G.sclRef = 0; }
-  else if (G.sclMs > 21.5 && G.sclT > 1.2 && n > 0.8 + 1e-3) { if (n > G.dpr - 1e-3) G.sclRef = G.sclMs; n = Math.max(0.8, n - 0.1); if (G.time - G.sclUpT < 8) G.sclHold = Math.min(60, G.sclHold * 2); }
+  else if (G.sclMs > 21.5 && G.sclT > 1.2 && n > 0.8 + 1e-3) { if (n > G.dpr - 1e-3) G.sclRef = G.sclMs; n = Math.max(0.8, n - 0.25); if (G.time - G.sclUpT < 8) G.sclHold = Math.min(60, G.sclHold * 2); }
   else if (G.sclMs < 17.6 && G.sclT > G.sclHold && n < G.dpr - 1e-3) { n = Math.min(G.dpr, n + 0.1); G.sclUpT = G.time; }
-  if (n !== G.dprNow) { G.dprNow = n; G.sclT = 0; G.sclMs = 0; ren.setPixelRatio(n); if (G.comp) G.comp.setPixelRatio(n); }
+  if (n > G.dprNow && V.ph === 'play') { G.dprUp = n; G.sclT = 0; return; }
+  if (n !== G.dprNow) { G.dprUp = 0; G.dprNow = n; G.sclT = 0; G.sclMs = 0; ren.setPixelRatio(n); if (G.comp) G.comp.setPixelRatio(n); }
 }
 const _v = new THREE.Vector3();
 function fitCamera() {
@@ -2267,7 +2271,7 @@ function laneBuild(m, li) {
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.visible = false; scene.add(g); return g;
 }
 function laneDraw(t, dt) {
-  const m = V.map, on = !V.nl && (m === 0 || m === 1 || m === 5 || m === 6) && (V.ph === 'play' || G.replay), H = G.hz = G.hz || {}; for (const k in H) for (const o of H[k]) if (o) o.visible = false; if (!on) return;
+  const m = V.map, on = !V.nl && (m === 0 || m === 1 || m === 5 || m === 6) && (V.ph === 'play' || G.replay), H = G.hz = G.hz || {}; for (const k in H) for (const o of H[k]) if (o) o.visible = false; if (!on) { if (V.ph === 'count' && !V.nl && LANES[m] && !H[m]) H[m] = LANES[m].map((l, i) => laneBuild(m, i)); return; }   // monta os veículos na contagem, para o primeiro instante da rodada não engasgar
   const S = H[m] = H[m] || LANES[m].map((l, i) => laneBuild(m, i)), p = V.el % CAR_T;
   LANES[m].forEach((l, li) => {
     const q = carState(V.el, li), g = S[li], U = g.userData, z = wz(l.y); let vis = q.on;
@@ -2547,7 +2551,7 @@ function syncPlayers(dt, fdt, t) {
         if (Math.abs(P0.x - ox) + Math.abs(P0.z - oz) > 1e-4) { let dr = Math.atan2(P0.x - ox, P0.z - oz) - c.g.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.g.rotation.y += dr * Math.min(1, fdt * 18); }
         if (fl.hop <= 0 && Math.random() < fdt * 1.6) fl.hop = 0.34; if (fl.hop > 0) fl.hop -= fdt;   // pulinho de quem queimou o traseiro
         const hop = fl.hop > 0 ? Math.sin((1 - fl.hop / 0.34) * Math.PI) : 0;
-        if (c.mixer) { _st.moving = true; _st.dash = 0; _st.win = false; _st.stun = 0; _st.lose = 0; _st.ice = 0; _st.sw = 0; _st.burn = 1; _st.xx = 0; _st.rdt = dt; _st.tilt = 0.6; _st.sp = 6; c.one = 0; heroClip(c, _st); animChar(c, _st, fdt, t); _st.burn = 0; }
+        if (c.mixer) { _st.moving = true; _st.dash = 0; _st.win = false; _st.stun = 0; _st.lose = 0; _st.ice = 0; _st.sw = 0; _st.pot = 0; _st.burn = 1; _st.xx = 0; _st.rdt = dt; _st.tilt = 0.6; _st.sp = 6; c.one = 0; heroClip(c, _st); animChar(c, _st, fdt, t); _st.burn = 0; }
         c.rig.position.y = Math.abs(Math.sin(fl.t * 19)) * 0.09 + hop * 0.75; c.rig.rotation.set(-0.2 + Math.sin(fl.t * 19) * 0.08 + hop * 0.35, 0, Math.sin(fl.t * 13) * 0.2); { const q = 1 + Math.sin(fl.t * 19) * 0.07 + hop * 0.12; c.rig.scale.set(c.sc / Math.sqrt(q), c.sc * q, c.sc / Math.sqrt(q)); }
         const ry = c.rig.position.y, bx = P0.x - Math.sin(c.g.rotation.y) * 0.22, bz = P0.z - Math.cos(c.g.rotation.y) * 0.22; fl.pa = (fl.pa || 0) + fdt * 30; const tk = Math.min(3, fl.pa | 0), nf = tk, up = Math.max(0, -Math.cos(c.g.rotation.y)), fz = 1 - 0.45 * up; fl.pa -= fl.pa | 0;
         for (let q = 0; q < nf; q++) { const a = Math.random() * 6.283; pSpawn(0, P0.x + Math.cos(a) * 0.36, ry + 0.25 + Math.random() * 0.7, P0.z - 0.12 - Math.abs(Math.sin(a)) * 0.3, rnd(0.5), 1.6 + Math.random() * 1.4, -Math.random() * 0.5, 0.3 + Math.random() * 0.16, 0.13, 0.03, 0); }   // labaredas em volta, por trás da silhueta: o boneco aparece sempre inteiro
@@ -2568,7 +2572,7 @@ function syncPlayers(dt, fdt, t) {
       const X = c.g.position.x, Z = c.g.position.z, k = c.c3, own = i === me && G.inGame; if (Vit.run) ring = tag = false;
       qN(X, 0.021, Z, gy ? 0.8 : 1.2, 0, 0, 0, gy ? 0.3 : (c.alive ? 0.62 : 0.3), 0, 0, 0);
       if (ring) { if (own) { const ph = (t * 0.9) % 1, nv = V.ph === 'count' || t - (c.rbk || -9) < 2.2; if (nv) { qA(X, 0.03, Z, 1.9, k.r, k.g, k.b, 0.45, 0, 0, 0); qN(X, 0.027, Z, 1.2 + ph * 1.1, 1, 1, 1, 0.7 * (1 - ph), 0, 1, 0); } qN(X, 0.029, Z, 1.2, 1, 1, 1, 0.8, 0, 1, 0); qN(X, 0.03, Z, 1.1, k.r, k.g, k.b, 1, 0, 1, 0); } else qN(X, 0.027, Z, 1.08, k.r, k.g, k.b, 0.95, 0, 1, 0); }
-      if (tag) { const ty = (c.tagY || 1.5) + gy + Math.sin(t * 4 + c.ch) * 0.04; if (own) { const b = Math.abs(Math.sin(t * 3.2)) * 0.14; qN(X, ty + 0.16 + b, Z, 0.56, 1, 1, 1, 1, 0, 2, 1); qN(X, ty + 0.17 + b, Z, 0.4, k.r, k.g, k.b, 1, 0, 2, 1); } else qN(X, ty, Z, 0.27, k.r, k.g, k.b, 1, 0, 2, 1); }
+      if (tag && !(V.mode === 1 && V.pot && V.pot.h === i)) { const ty = (c.tagY || 1.5) + gy + Math.sin(t * 4 + c.ch) * 0.04; if (own) { const b = Math.abs(Math.sin(t * 3.2)) * 0.14; qN(X, ty + 0.16 + b, Z, 0.56, 1, 1, 1, 1, 0, 2, 1); qN(X, ty + 0.17 + b, Z, 0.4, k.r, k.g, k.b, 1, 0, 2, 1); } else qN(X, ty, Z, 0.27, k.r, k.g, k.b, 1, 0, 2, 1); }
     }
     // rótulos
     if (s.e[0] !== G.eSeen[i]) { if (s.e[0] > G.eSeen[i]) { const ei = clamp(s.e[1] | 0, 0, EMOTES.length - 1); G.emoT[i] = ei === 4 ? 3.2 : 2.4; lab.innerHTML = EMOI[ei]; lab.className = 'lab emo'; if (ei >= 4 && t - G.arenaT > 0.5 && !(ei === 5 && Fala.snd('risada', 0.35))) Au.play('evil'); } G.eSeen[i] = s.e[0]; }
@@ -2576,7 +2580,7 @@ function syncPlayers(dt, fdt, t) {
     if (G.emoT[i] > 0) { G.emoT[i] -= dt; show = c.g.visible; }
     else if (i === me && c.alive && G.youT > 0 && G.inGame) { if (lab.textContent !== 'VOCÊ') { lab.textContent = 'VOCÊ'; lab.className = 'lab you'; } show = true; }
     else if (i !== me && c.alive && G.youT > 0 && G.inGame && s.k === 'h' && s.nm) { const nm = String(s.nm).slice(0, 12); if (lab.textContent !== nm || lab.className !== 'lab you') { lab.textContent = nm; lab.className = 'lab you'; } show = true; }   // começo da rodada: quem é quem na sala
-    if (show) { _v.set(wx(c.x), 2.0, wz(c.y)).project(cam); lab.style.display = 'block'; lab.style.transform = `translate(${((_v.x + 1) / 2 * G.w).toFixed(1)}px,${((1 - _v.y) / 2 * G.h).toFixed(1)}px) translate(-50%,-100%)`; } else lab.style.display = 'none';
+    if (show && !(V.mode === 1 && V.pot && V.pot.h === i && !(G.emoT[i] > 0))) { _v.set(wx(c.x), 2.0, wz(c.y)).project(cam); lab.style.display = 'block'; lab.style.transform = `translate(${((_v.x + 1) / 2 * G.w).toFixed(1)}px,${((1 - _v.y) / 2 * G.h).toFixed(1)}px) translate(-50%,-100%)`; } else lab.style.display = 'none';
   }
 }
 function gfxRender() { if (G.comp) G.comp.render(); else ren.render(scene, cam); }

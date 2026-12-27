@@ -206,21 +206,35 @@ function advSetup(w, p, pw, lv, ez, pws) {   // aventura: o jogador é sempre a 
 function mkBoss(n) { Sim.lvl = V.mode === 3 ? 2 - advEz() : n ? (V.soft ? 0 : V.diff ? 2 : 1) : 1; const h = Math.round((n ? 6 + 3 * n : 8) * [0.7, 1, 1.3][Sim.lvl]); Sim.drops = []; Sim.bq = []; return { x: 6, y: 5, hp: h, mh: h, rg: 0, st: 0, t: -3.5, tx: 6, ty: 5, hit: 0 }; }
 function modeStart() {
   const on = V.slots.filter(s => s.k !== '-'); Sim.over = 0; Sim.respT = 0; Sim.sc = V.mode === 3 ? scNew() : null; V.pops = []; V.sc = 0; V.cb = 0; if (V.mode !== 3) { Sim.wv = null; V.wv = 0; } for (const s of V.slots) { s.star = 0; s._rt = 0; s._dw = 0; s.ent = 0; s.lv = V.mode === 3 ? Sim.adv.lv : 0; }
-  if (V.mode === 1) { V.t = 999; V.pot = { h: -1, t: V.potT || POT_T, n: 2, from: -1, imm: 0, lock: 0, last: -1 }; for (const s of on) s.spd = 2; }
+  for (const s of V.slots) { s._pg = 0; s._ph = []; s._hr = 0; } if (V.mode === 1) { V.t = 999; V.pot = { h: -1, t: V.potT || POT_T, n: 2, from: -1, imm: 0, lock: 0, last: -1 }; for (const s of on) s.spd = 2; }
   if (V.mode === 2) { V.t = 360; V.boss = mkBoss(on.length); V.lv = on.length === 1 ? 3 : 0; for (const s of on) { s.maxB = 2; s.range = 3; s.spd = 1; } }
   if (V.mode === 3) { const A = Sim.adv; V.t = advTime(A.w, A.p); V.lv = A.lv; for (const s of on) { const sp0 = s.spd; Object.assign(s, A.pws && A.pws[s.i] || A.pw); s.spd = Math.max(s.spd, sp0); if (A.n > 1) s._invT = Sim.time + 5; } if (ADV[A.w].ph[A.p].robo) { V.boss = mkBoss(A.n > 1 ? A.n : 0); for (const s of on) { s.maxB = Math.max(2, s.maxB); s.range = Math.max(3, s.range); } } }
 }
 function modeTick(dt) { if (V.mode === 1) potTick(dt); else { if (V.boss) bossTick(dt); monTick(dt); reviveTick(dt); if (V.mode === 3) { for (const s of V.slots) if (s.away && s.k !== '-') s._invT = Math.max(s._invT, Sim.time + 0.5); waveTick(); scTick(); } } }
 
 // ---------- batata quente ----------
+const POT_R = 1.02, POT_IMM = 2, POT_LOCK = 0.55, POT_RUN = 0.9;   // alcance da mão, quanto tempo quem passou não pode receber de volta, espera para repassar e embalo de quem acabou de passar
+const potNow = () => isSim() ? Sim.time : performance.now() / 1000;
+const potHot = (p, i) => p && p.h >= 0 && (p.h === i || (p.from === i && potNow() < p.imm - POT_IMM + POT_RUN)) ? 1 : 0;   // quem passa não freia de repente: guarda o embalo por um instante e consegue fugir
+function potTouch(hi, pos, me) {   // quem está ao alcance da mão, o mais perto primeiro
+  const p = V.pot; let o = null, bd = POT_R; for (const s of V.slots) { if (s.k === '-' || !s.al || s.i === hi || potNow() < (s._pg || 0)) continue; const q = pos(s), d = Math.abs(q.x - me.x) + Math.abs(q.y - me.y); if (d < bd) { bd = d; o = s; } } return o;
+}
+function potGive(o) { const p = V.pot, h = V.slots[p.h]; h.md.pass++; p.from = h.i; p.imm = h._pg = Sim.time + POT_IMM; if (p.t < 3) { const e = Math.min(3 - p.t, 4 - (p.ex || 0)); if (e > 0) { p.t += e; p.ex = (p.ex || 0) + e; } } p.lock = Sim.time + POT_LOCK; p.ct = 0; p.h = o.i; o.hot = 1; for (const s of [o, h]) if (s.bot) { s.bot.path = []; s.bot.t = 0; } }
+function potHand(i, k) {   // pedido do celular de quem está com ela: na tela dele encostou
+  const p = V.pot, s = V.slots[i], o = V.slots[k]; if (V.mode !== 1 || V.ph !== 'play' || V.pz || !p || p.h !== i || !s || !o || i === k || o.k === '-' || !o.al || Sim.time < p.lock - 0.3 || Sim.time < (o._pg || 0) - 0.3 || !(o._ph || []).concat([[0, o.x, o.y]]).some(q => Math.abs(q[1] - s.x) + Math.abs(q[2] - s.y) < 1.7)) return false;   // a tela dele mostra o outro um pouco no passado: vale se encostou em algum ponto do último segundo
+  potGive(o); return true;
+}
 function potTick(dt) {
   const p = V.pot, al = V.slots.filter(s => s.k !== '-' && s.al); if (!p) return;
   if (p.h >= 0 && !V.slots[p.h].al) { p.last = p.h; p.h = -1; p.n = 1.5; }   // quem estava com ela foi atropelado ou saiu
-  for (const s of al) { s.hot = s.i === p.h ? 1 : 0; }
-  if (p.h < 0) { if (al.length < 2) return; p.n -= dt; if (p.n <= 0) { let L = al.filter(s => !s.away && s.i !== p.last); if (!L.length) L = al; const s = L[(Math.random() * L.length) | 0]; p.h = s.i; p.t = V.potT || POT_T; p.from = -1; p.lock = Sim.time + 0.6; } return; }
+  for (const s of al) { s.hot = potHot(p, s.i); const H = s._ph || (s._ph = []); H.push([Sim.time, s.x, s.y]); while (Sim.time - H[0][0] > 1) H.shift(); }
+  if (p.h < 0) { if (al.length < 2) return; p.n -= dt; if (p.n <= 0) { let L = al.filter(s => !s.away && s.i !== p.last); if (!L.length) L = al; const s = L[(Math.random() * L.length) | 0]; p.h = s.i; p.t = V.potT || POT_T; p.from = -1; p.imm = 0; p.ct = 0; p.ex = 0; for (const q of al) q._pg = 0; p.lock = Sim.time + 1.2; } return; }
   const h = V.slots[p.h]; h.md.hold += dt; p.t -= dt;
-  if (Sim.time > p.lock) { let o = null, bd = 0.85; for (const s of al) { if (s === h || (s.i === p.from && Sim.time < p.imm)) continue; const d = Math.abs(s.x - h.x) + Math.abs(s.y - h.y); if (d < bd) { bd = d; o = s; } } if (o) { h.md.pass++; p.from = h.i; p.imm = Sim.time + 1.5; p.lock = Sim.time + 0.45; p.h = o.i; o.hot = 1; h.hot = 0; for (const s of [o, h]) if (s.bot) { s.bot.path = []; s.bot.t = 0; } } }
-  if (p.t <= 0) {   // explodiu (o fogo é só enfeite: quem está perto não sofre nada)
+  if (Sim.time > p.lock) {
+    const o = potTouch(p.h, s => s, h);   // celular de convidado: quem decide é a tela dele (chega como pedido). Aqui só vale se o contato durar, para o caso de o pedido se perder
+    if (!o) p.ct = 0; else if (h.k === 'h' && h._rm && !h.away) { p.ct = (p.ct || 0) + dt; if (p.ct > 0.35) potGive(o); } else potGive(o);
+  }
+  if (p.t <= (V.slots[p.h].k === 'h' && V.slots[p.h]._rm && !V.slots[p.h].away ? -0.45 : 0)) {   // (convidado: espera um instante, a passada dele pode estar a caminho) explodiu (o fogo é só enfeite: quem está perto não sofre nada)
     const s = V.slots[p.h], x = clamp(Math.round(s.x), 0, GW - 1), y = clamp(Math.round(s.y), 0, GH - 1), cells = [[x, y]]; for (let d = 0; d < 4; d++) if (inb(x + DX[d], y + DY[d]) && V.grid[idx(x + DX[d], y + DY[d])] === EMPTY) cells.push([x + DX[d], y + DY[d]]);
     V.flames.push({ id: Sim.nextId++, x, y, cells, ttl: 0.6, ice: 4, o: s.i, bt: 0 }); s.md.pop++; s.shield = 0; s.hot = 0; killSlot(s, p.from); p.last = s.i; p.h = -1; p.n = 2.5;
   }
@@ -229,7 +243,7 @@ function botPotato(s) {
   const b = s.bot, cx = Math.round(s.x), cy = Math.round(s.y), c0 = idx(cx, cy), p = V.pot, sp = speedOf(s), D = dangerMap(null, s.i), R = bfs(cx, cy, D, sp, 0.25); b.path = []; b.goal = -1; if (!p) return;
   if (V.soft && Math.random() < 0.2) { b.t += 0.35; return; }
   if (p.h === s.i) {   // está com ela: corre atrás de quem estiver mais perto
-    let best = -1, bd = 1e9; for (const o of V.slots) if (o.al && o.i !== s.i && !(o.i === p.from && Sim.time < p.imm)) { const c = cellOf(o), k = R.dist[c]; if (k >= 0 && k + Math.random() * 1.5 < bd) { bd = k; best = c; } }
+    let best = -1, bd = 1e9; for (const o of V.slots) if (o.al && o.i !== s.i && !(Sim.time < (o._pg || 0))) { const c = cellOf(o), k = R.dist[c]; if (k >= 0 && k + Math.random() * 1.5 < bd) { bd = k; best = c; } }
     if (best >= 0) { b.path = pathFrom(R, c0, best).slice(0, 4); b.goal = best; if (!b.path.length) { const o = V.slots.find(q => q.al && q.i !== s.i && cellOf(q) === c0); if (o) b.path = [[clamp(Math.round(o.x + Math.sign(o.x - s.x) * 0.4), 0, GW - 1), clamp(Math.round(o.y + Math.sign(o.y - s.y) * 0.4), 0, GH - 1)]]; } return; }
   }
   const h = p.h >= 0 ? V.slots[p.h] : null, H = h ? bfs(Math.round(h.x), Math.round(h.y), new Float32Array(N).fill(Infinity), speedOf(h), 0) : null, near = h && h.i !== s.i ? H.dist[c0] : 99;

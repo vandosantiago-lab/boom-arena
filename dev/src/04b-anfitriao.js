@@ -69,7 +69,7 @@ function migSim(me, hp) {
     const A = V.adv, F = ADV[A.w].ph[A.p], all = F.l.concat(F.w || []); Sim.adv = { w: A.w, p: A.p, h: A.h, n: Math.max(1, A.n), lv: A.lv, nl: A.p === 0 || A.p === 3 ? 1 : 0, pw: Object.assign({}, PW0), pws: null, nx: null, died: 1, tl: all.concat(all) }; Sim.sc = scNew(); Sim.sc.p = V.sc | 0; for (const s of V.slots) if (s.k !== '-') { Sim.sc.i0 += s.md.it | 0; Sim.sc.b0 += s.md.blk | 0; }
     Sim.wv = []; for (let k = 0; k < (V.wv | 0) && all.length; k++) Sim.wv.push(all[(Math.random() * all.length) | 0]); Sim.wvT = T + 2; Sim.loot = new Map(); Sim.popN = Math.max(0, ...(V.pops || []).map(q => q.id)); if (V.door && V.door.open) V.door.at = T; for (const s of V.slots) { s.star = s.stL > 0 ? T + s.stL : 0; if (s.star) s._invT = s.star; s._dw = s.al ? 0 : 1; s._rt = !s.al && s._rt ? T + 1.5 : 0; }
   }
-  if (V.pot) { V.pot.lock = T + 0.5; V.pot.imm = T; }
+  if (V.pot) { V.pot.lock = T + 0.5; V.pot.imm = T; for (const s of V.slots) s._pg = 0; }
   Sim.phT = V.ph === 'count' ? Math.max(0.6, V.c) : V.ph === 'rend' ? (V.mode === 3 ? 0.5 : 3) : 0;
 }
 function hostWatch() {   // anfitrião: outro celular assumiu enquanto eu estava fora? E, se fui eu que assumi, avisa o antigo quando ele aparecer

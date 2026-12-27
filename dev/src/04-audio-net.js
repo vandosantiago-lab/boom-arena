@@ -372,7 +372,7 @@ setInterval(() => {   // indicador discreto da qualidade da conexão
   if (!ch || !ch.stats || (Game.mode !== 'host' && Game.mode !== 'client')) { el.textContent = ''; return; }
   ch.stats().then(r => { el.textContent = r ? (r.relay ? 'conexão por relé' : 'conexão direta') + (r.rtt ? ' · ' + r.rtt + ' ms' : '') : ''; el.style.color = r && (r.relay || r.rtt > 250) ? '#ffb347' : ''; });
 }, 3000);
-function netLeave() { Net.frozen = false; Net.req = []; Net.deny = {}; Net.wt = []; Net.lostS = 0; Net.keyOk = null; Net.sig = ''; Net.gen = 0; Net.mig = null; Net.hold = false; Net.hpid = ''; if (Net.old) { Net.old.leave(); Net.old = null; } Game.li = 0; try { show('recon', false); } catch (e) { } if (Net.chan) { try { Net.chan.leave(); } catch (e) { } } Net.chan = null; Net.code = ''; Net.myI = -1; Net.lastN = -1; Net.q = []; Net.lastSent = ''; }
+function netLeave() { Net.frozen = false; Net.req = []; Net.deny = {}; Net.wt = []; Net.lostS = 0; Net.keyOk = null; Net.sig = ''; Net.gen = 0; Net.mig = null; Net.hold = false; Net.hpid = ''; if (Net.old) { Net.old.leave(); Net.old = null; } Game.li = 0; try { show('recon', false); } catch (e) { } if (Net.chan) { try { Net.chan.leave(); } catch (e) { } } Net.chan = null; Net.code = ''; Net.myI = -1; Net.lastN = -1; Net.q = []; Net.potP = null; Net.lastSent = ''; }
 
 function snap() {
   let gr = ''; for (let i = 0; i < N; i++) gr += GCH[V.grid[i]];
@@ -401,7 +401,7 @@ function snap() {
 }
 function modeSnap() {   // o que só existe nos modos: a batata, os bichos, o robô e quem está caído
   const R = Math.round, p = V.pot, b = V.boss;
-  return { p: p ? [p.h, R(p.t * 10), R(p.n * 10)] : 0, m: V.mons.map(m => [m.id, m.t, R(m.x * 100), R(m.y * 100), m.d, m.st, m.big, m.hp, m.mh, m.sm ? 1 : 0]), b: b ? [b.hp, b.mh, b.rg, b.st, R(b.t * 100), b.tx, b.ty, R((b.d || 0) * 100), b.hit | 0] : 0, d: V.mode >= 2 ? V.slots.map(s => R((s.dn || 0) * 100)) : 0, a: V.mode === 3 && V.adv ? advSnap() : 0 };
+  return { p: p ? [p.h, R(p.t * 10), R(p.n * 10), p.from, R(Math.max(0, p.imm - Sim.time) * 100), R(Math.max(0, p.lock - Sim.time) * 100), V.slots.map(s => R(Math.max(0, (s._pg || 0) - Sim.time) * 10)), V.slots.map(s => s._hr | 0)] : 0, m: V.mons.map(m => [m.id, m.t, R(m.x * 100), R(m.y * 100), m.d, m.st, m.big, m.hp, m.mh, m.sm ? 1 : 0]), b: b ? [b.hp, b.mh, b.rg, b.st, R(b.t * 100), b.tx, b.ty, R((b.d || 0) * 100), b.hit | 0] : 0, d: V.mode >= 2 ? V.slots.map(s => R((s.dn || 0) * 100)) : 0, a: V.mode === 3 && V.adv ? advSnap() : 0 };
 }
 function advSnap() {   // missão em equipe: fase, porta, pontos, combo, estrelas e, no fim, o resultado
   const R = Math.round, A = V.adv, D = V.door; return [[A.w, A.p, A.h, A.n, A.lv], V.sc | 0, V.wv | 0, V.cb | 0, D ? [D.x, D.y, D.on | 0, D.open | 0, D.hint | 0, D.sp | 0, D.by | 0] : 0, (V.pops || []).slice(-5).map(q => [q.id, R(q.x * 10), R(q.y * 10), q.v, q.c]), V.slots.map(s => R(Math.max(0, (s.star || 0) - Sim.time) * 10)), V.slots.map(s => (s._rt ? 1 : 0) + (s.ent ? 2 : 0) + (s.lv | 0) * 4), (V.ph === 'rend' || V.ph === 'mend') && V.ar ? V.ar : 0];
@@ -414,10 +414,12 @@ function advApply(a) {
 }
 function modeApply(x) {
   x = x && typeof x === 'object' ? x : {}; const p = x.p, b = x.b;
-  V.pot = Array.isArray(p) ? { h: p[0] | 0, t: num(p[1]) / 10, n: num(p[2]) / 10, from: -1, imm: 0, lock: 0, last: -1 } : null; if (V.pot && V.pot.h >= NS) V.pot.h = -1;
+  V.pot = Array.isArray(p) ? { h: p[0] | 0, t: num(p[1]) / 10, n: num(p[2]) / 10, from: p[3] == null ? -1 : p[3] | 0, imm: potNow() + num(p[4]) / 100, lock: potNow() + num(p[5]) / 100, last: -1 } : null; if (V.pot && V.pot.h >= NS) V.pot.h = -1;
+  if (V.pot) for (const s of V.slots) s._pg = Array.isArray(p[6]) && num(p[6][s.i]) > 0 ? potNow() + num(p[6][s.i]) / 10 : 0;
+  { const g = Net.potP, q = V.pot; if (g) { if (!q || q.h !== g.me || potNow() > g.t || (Array.isArray(p[7]) && (p[7][g.me] | 0) === g.q)) Net.potP = null; else { q.h = g.h; q.from = g.me; q.imm = V.slots[g.me]._pg = g.imm; } } }   // já passei na minha tela: espera o anfitrião confirmar sem a batata voltar para a minha mão
   V.mons = Array.isArray(x.m) ? x.m.filter(Array.isArray).map(m => ({ id: m[0], t: clamp(m[1] | 0, 0, MON.length - 1), x: num(m[2]) / 100, y: num(m[3]) / 100, d: m[4] & 3, st: m[5] | 0, big: m[6] | 0, hp: m[7] | 0, mh: m[8] | 0, sm: m[9] | 0 })) : [];
   V.boss = Array.isArray(b) ? { x: 6, y: 5, hp: b[0] | 0, mh: Math.max(1, b[1] | 0), rg: clamp(b[2] | 0, 0, 2), st: b[3] | 0, t: num(b[4]) / 100, tx: b[5] | 0, ty: b[6] | 0, d: num(b[7]) / 100, hit: b[8] | 0 } : null;
-  for (let i = 0; i < NS; i++) { V.slots[i].dn = Array.isArray(x.d) ? num(x.d[i]) / 100 : 0; V.slots[i].hot = V.pot && V.pot.h === i ? 1 : 0; }
+  for (let i = 0; i < NS; i++) { V.slots[i].dn = Array.isArray(x.d) ? num(x.d[i]) / 100 : 0; V.slots[i].hot = potHot(V.pot, i); }
   if (Array.isArray(x.a)) advApply(x.a); else if (V.mode !== 3) { for (const s of V.slots) s.ent = 0; V.adv = null; V.door = null; V.wv = 0; }
 }
 function elSync(e) { const d = e - V.el; if (Game.mode !== 'client' || V.ph !== 'play' || Math.abs(d) > 0.25) V.el = e; else V.el += d * 0.08; }   // convidado: o relogio da rodada anda sozinho entre os pacotes (os perigos do mapa saem dele); o pacote so corrige o desvio
@@ -504,13 +506,14 @@ function netHostPoll() {
   for (const s of V.slots) {
     if (s.i === Game.li || s.k !== 'h') continue;
     const pp = peers.find(q => pidOf(q) === s.peer), pr = pp && pp.presence;
-    if (!pp || pp.stale || !pr) { s.away = 1; s.m = 0; s.dash = 0; if (V.pz && V.pzBy === s.i) V.pz = false; continue; }   // jogador em segundo plano: o boneco espera parado, sem virar bot
-    s.away = 0;
+    if (!pp || pp.stale || !pr) { s.away = 1; s.m = 0; s.dash = 0; s._rm = 0; if (V.pz && V.pzBy === s.i) V.pz = false; continue; }   // jogador em segundo plano: o boneco espera parado, sem virar bot
+    s.away = 0; s._rm = 1;
     if (pr.r !== V.epoch) { s._ack = -1; continue; }
     const q = Array.isArray(pr.q) ? pr.q : [];
     if (s._ack !== V.epoch) { s._ack = V.epoch; s._lastQ = 0; s._eSeq = -1; for (const e of q) if (Array.isArray(e) && e[0] > s._lastQ) s._lastQ = e[0]; }
     if (!s.al && s.rev && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= -1 && y >= -1 && x <= GW && y <= GH && (x <= -1 || x >= GW || y <= -1 || y >= GH)) { s.x = x; s.y = y; s.d = pr.p[2] & 3; s.m = pr.p[3] ? 1 : 0; } }
-    for (const e of q) if (Array.isArray(e) && e[0] > s._lastQ) { s._lastQ = e[0]; if (e[1] === 'z') simTogglePause(s.i); else if (e[1] === 'v') reqRevenge(s.i, e[2], e[3]); else if (e[1] === 'b') reqBomb(s.i, e[2], e[3], false, e.length > 4 ? e[4] | 0 : null); else reqAbility(s.i, e[1] === 'p' ? 'p' : 'a', e[2], e[3], e[4] | 0); }
+    if (V.mode === 1 && s.al && !s._rej && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= 0 && y >= 0 && x <= GW - 1 && y <= GH - 1) { s.x = x; s.y = y; } }   // a posição de agora vale para o pedido que veio junto
+    for (const e of q) if (Array.isArray(e) && e[0] > s._lastQ) { s._lastQ = e[0]; if (e[1] === 'z') simTogglePause(s.i); else if (e[1] === 'h') { if (!potHand(s.i, e[2] | 0)) s._hr = e[0]; } else if (e[1] === 'v') reqRevenge(s.i, e[2], e[3]); else if (e[1] === 'b') reqBomb(s.i, e[2], e[3], false, e.length > 4 ? e[4] | 0 : null); else reqAbility(s.i, e[1] === 'p' ? 'p' : 'a', e[2], e[3], e[4] | 0); }
     if (s._rej && Array.isArray(pr.p) && Math.abs(pr.p[0] / 100 - s.x) + Math.abs(pr.p[1] / 100 - s.y) < 1.5) s._rej = 0;   // acabou de receber o lugar: só obedece quando o aparelho dele já sabe onde está
     if (s.al && !s._rej && Array.isArray(pr.p)) { const x = pr.p[0] / 100, y = pr.p[1] / 100; if (x >= 0 && y >= 0 && x <= GW - 1 && y <= GH - 1) { s.x = x; s.y = y; } s.d = pr.p[2] & 3; s.m = pr.p[3] ? 1 : 0; s.dash = pr.p[4] ? 1 : 0; }
     if (Array.isArray(pr.e) && pr.e[0] !== s._eSeq) { if (s._eSeq !== undefined && s._eSeq !== -1) s.e = [s.e[0] + 1, clamp(pr.e[1] | 0, 0, EMOTES.length - 1)]; s._eSeq = pr.e[0]; }

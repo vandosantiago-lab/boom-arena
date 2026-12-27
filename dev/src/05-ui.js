@@ -124,6 +124,9 @@ function localUpdate(dt) {
   if (!In.jon) { const k = In.keys; ix = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0); iy = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0); }
   if (Game.mode === 'client') p.hot = s.hot; if (V.mode === 1) In.bomb = In.abil = false;
   const r = updateMover(p, ix, iy, dt);
+  if (V.mode === 1 && Game.mode === 'client' && V.pot && V.pot.h === mi && !Net.potP && V.pot.t > 0 && potNow() > V.pot.lock) {   // encostou na minha tela: passa na hora e avisa o anfitrião
+    const o = potTouch(mi, s => G.chars[s.i] || s, p); if (o) { const n = potNow(); Net.potP = { me: mi, h: o.i, t: n + 1.2, imm: n + POT_IMM }; V.pot.h = o.i; V.pot.from = mi; V.pot.imm = s._pg = n + POT_IMM; request('h', o.i, 0, 0); Net.potP.q = Net.qseq; for (const s of V.slots) s.hot = potHot(V.pot, s.i); }
+  }
   if (p.m) { Game.stepT = (Game.stepT || 0) - dt; if (Game.stepT <= 0) { Game.stepT = 0.26; Au.play('step'); } }
   const cx = Math.round(p.x), cy = Math.round(p.y);
   Game.kickT -= dt;
@@ -190,7 +193,7 @@ document.addEventListener('pointerdown', e => { const b = e.target.closest && e.
 // ---------- fluxo ----------
 function clearWorld() { for (const s of V.slots) { s.al = 0; s.w = 0; } V.bombs.length = 0; V.flames.length = 0; V.pus.length = 0; V.win = -1; V.mwin = -1; V.mode = 0; V.mons = []; V.boss = null; V.pot = null; V.door = null; V.nl = 0; V.res = 0; V.wv = 0; V.adv = null; V.ar = null; V.pops = []; UI.fcs = null; }
 function startAttract() { Game.mode = 'attract'; for (const s of V.slots) { s.k = s.i < 4 ? 'b' : '-'; s.peer = null; s.ch = s.i; s.nm = CHARS[s.i].name; } simSetupMatch(Game.abMap == null ? (Game.abMap = abHomeMap()) : Game.abMap, 1); }
-function goHome(msg) { Last.save(); Last.drop(Game.mode === 'host' && !V.slots.some(s => s.k === 'h' && s.i !== Game.li && !s.away)); netLeave(); startAttract(); UI.backBtn(); UI.reqSeen = {}; UI.reqSig = ''; UI.reqN = 0; { const q = $('hreq'); if (q) q.innerHTML = ''; } G.inGame = false; Ink.clear(); evilSet(false); UI.setPz = false; show('emos', false); fitCamera(); show('home', true); show('lobby', false); show('hud', false); show('end', false); show('banner', false); show('settings', false); show('heroes', false); show('joinbox', false); show('adj', false); show('pause', false); show('adv', false); show('advr', false); show('mintro', false); UI.miT = 0; document.body.classList.remove('hotp'); UI.pzWas = false; UI.obOn = false; show('ob', false); $('hud').classList.remove('obon', 'ob-j', 'ob-b', 'ob-a'); document.body.classList.remove('ing'); confetti(false); if (msg) toast(msg); }
+function goHome(msg) { Last.save(); Last.drop(Game.mode === 'host' && !V.slots.some(s => s.k === 'h' && s.i !== Game.li && !s.away)); netLeave(); startAttract(); UI.backBtn(); UI.reqSeen = {}; UI.reqSig = ''; UI.reqN = 0; { const q = $('hreq'); if (q) q.innerHTML = ''; } G.inGame = false; Ink.clear(); evilSet(false); UI.setPz = false; show('emos', false); fitCamera(); show('home', true); show('lobby', false); show('hud', false); show('end', false); show('banner', false); show('settings', false); show('heroes', false); show('joinbox', false); show('adj', false); show('pause', false); show('adv', false); show('advr', false); show('mintro', false); UI.miT = 0; (UI.hotOn = false, $('hotv').className = ''); UI.pzWas = false; UI.obOn = false; show('ob', false); $('hud').classList.remove('obon', 'ob-j', 'ob-b', 'ob-a'); document.body.classList.remove('ing'); confetti(false); if (msg) toast(msg); }
 function goSolo() { Game.mode = 'solo'; if (Game.opt.bots < 1) Game.opt.bots = 2; if (uiNovato()) Game.opt.bots = 1; /* quem nunca jogou começa contra bots fáceis */ clearWorld(); V.ph = 'lobby'; }
 async function createRoom() {
   if (!Net.room) return toast('Multiplayer indisponível nesta visualização.');
@@ -260,7 +263,7 @@ function rankHtml() {
 function distToMe(x, y) { const i = myIdx(); if (i < 0) return 99; const p = rpos(i); return Math.abs(p.x - x) + Math.abs(p.y - y); }
 function onBoom(f) { const d = distToMe(f.x, f.y), bt = f.bt | 0, at = bt === 5; Au.play(bt === 1 ? 'boomR' : bt === 3 ? 'boomM' : at ? 'boomA' : bt === 6 ? 'boomS' : 'boom', at ? 1 : clamp(1.1 - d * 0.06, 0.35, 1)); if (at) G.shake = Math.max(G.shake, 0.9); if ((d < 5 || at) && Game.mode !== 'attract') Au.buzz(at ? [90, 40, 160] : d < 2.5 ? 70 : 35); }
 function onPickup(i, type) { if (i === myIdx()) { Au.play('pick'); if (type !== 7) toast(PU_NAMES[type] || 'Item', type > 8 ? 1500 : 900); Au.buzz(20); } }   // a maldição é anunciada em syncPlayers, com o efeito sorteado
-function onDeath(i) { const nr = i === myIdx() ? 1 : clamp(1.15 - distToMe(V.slots[i].x, V.slots[i].y) * 0.12, 0.2, 1); if (nr > 0.6) G.hs = 0.16; G.shake = Math.max(G.shake, 0.4 * nr); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } if (Fala.gI !== i || performance.now() - Fala.gT > 80) Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
+function onDeath(i) { const nr = i === myIdx() ? 1 : clamp(1.15 - distToMe(V.slots[i].x, V.slots[i].y) * 0.12, 0.2, 1); if (nr > 0.6) G.hs = V.mode === 1 ? 0.05 : 0.16; G.shake = Math.max(G.shake, 0.4 * nr); const fl = $('flash'); if (fl && i === myIdx()) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); } if (Fala.gI !== i || performance.now() - Fala.gT > 80) Au.play('die'); if (i === myIdx()) Au.buzz([120, 60, 180]); }
 function evilSet(on) { Game.evilT = on ? performance.now() + 5000 : 0; const b = $('bt-emo'); if (b) { b.innerHTML = on ? CARAS.ma : CARAS.oi; b.classList.toggle('evil', !!on); } show('bt-ri', !!on); }
 // só quem venceu vê as duas risadas (replay, dança e pódio), fora da área do aviso; vale um toque por vitória: escolheu uma, somem as duas
 function provSet() {
@@ -667,7 +670,7 @@ UI.nope = function (id, msg) {
 UI.onPhase = function () {
   if (Game.mode === 'attract') return;
   const ph = V.ph, inGame = ph === 'count' || ph === 'play' || ph === 'rend';
-  show('home', false); show('ab-skip', false); show('lobby', ph === 'lobby'); show('hud', inGame); show('end', ph === 'mend' && V.mode !== 3); show('adv', false); show('advr', false); show('joinbox', false); if (!inGame) { show('mintro', false); document.body.classList.remove('hotp'); } if (ph !== 'lobby' || !isSim()) show('adj', false); if (ph !== 'lobby') show('heroes', false); if (!inGame) { show('banner', false); show('settings', false); show('emos', false); }
+  show('home', false); show('ab-skip', false); show('lobby', ph === 'lobby'); show('hud', inGame); show('end', ph === 'mend' && V.mode !== 3); show('adv', false); show('advr', false); show('joinbox', false); if (!inGame) { show('mintro', false); (UI.hotOn = false, $('hotv').className = ''); } if (ph !== 'lobby' || !isSim()) show('adj', false); if (ph !== 'lobby') show('heroes', false); if (!inGame) { show('banner', false); show('settings', false); show('emos', false); }
   provSet(); document.body.classList.toggle('ing', inGame); $('hud').classList.toggle('rend', ph === 'rend'); if (ph !== 'mend') confetti(false);
   if (G.inGame !== inGame) { G.inGame = inGame; fitCamera(); }
   if (ph === 'lobby') { UI.sig.lobby = ''; Game.ready = false; UI.rdT = 0; UI.rdOver = false; }

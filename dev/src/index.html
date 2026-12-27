@@ -409,7 +409,9 @@ h4.h2{margin-top:var(--s4)}
 .pchip.dn{animation:dnb .6s infinite alternate}
 @keyframes dnb{to{filter:drop-shadow(0 0 5px #ff3b30)}}
 
-.hotp #vig{box-shadow:inset 0 0 90px 24px rgba(255,60,10,.75);animation:hotp .5s infinite alternate}
+#hotv i{position:fixed;top:0;bottom:0;width:13%;z-index:1;pointer-events:none;opacity:0;will-change:opacity;left:0;background:linear-gradient(90deg,rgba(255,70,10,.55),rgba(255,70,10,0))}
+#hotv i+i{left:auto;right:0;transform:scaleX(-1)}
+#hotv.on i{opacity:1}
 @keyframes hotp{from{opacity:.55}to{opacity:1}}
 
 #bbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + var(--sat));width:min(300px,64vw);z-index:12;pointer-events:none;text-align:center}
@@ -808,6 +810,7 @@ s.m0,.m0>s{--img:url(models/mapa_0.webp)}s.m1,.m1>s{--img:url(models/mapa_1.webp
 <div id="mcb" class="hide"></div>
 <div id="banner" class="hide"></div>
 <div id="prov" class="hide"><button id="pv-ri" aria-label="Risada de provocação"></button><button id="pv-ev" aria-label="Risada maléfica"></button></div>
+<div id="hotv"><i></i><i></i></div>
 <div id="vig"></div>
 <div id="netq"></div>
 <div id="recon" class="hide"><div class="sheet panel"><h3>Reconectando…</h3><p id="rc-t"></p><button id="rc-try" class="btn pri">Tentar agora</button><button id="rc-out" class="btn">Sair da sala</button></div></div>
