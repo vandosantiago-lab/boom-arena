@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acerte ou Caia — Miguel x Gabriel</title>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<meta name="description" content="Jogo de perguntas e respostas em português inspirado no game show de TV Acerte ou Caia, em duas telas sincronizadas: o celular do apresentador mostra a resposta e os botões de acertou e errou; o telão (TV, notebook ou tablet) mostra a pergunta, a palavra incompleta com letras faltando, as vidas e o cronômetro com apito e sirene. Duelo entre dois jogadores com três vidas, opção de passar a pergunta gastando uma vida, queda no buraco e Desafio Final de dez perguntas em dois minutos.">
+<style>
+:root{--bg:#0b0d1a;--card:#171a2e;--ink:#f4f5ff;--mut:#9aa0c3;--acc:#ffb703;--acc2:#7c5cff;--ok:#2ecc71;--warn:#f1c40f;--bad:#ff4d4d;--rad:18px}
+@media(prefers-color-scheme:light){:root{--bg:#f3f4fb;--card:#fff;--ink:#141733;--mut:#5d6384}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px}
+h1,h2{margin:0}
+.wrap{width:100%;max-width:560px;padding:16px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0;width:100%;max-width:560px}
+.top h1{font-size:20px;letter-spacing:.5px}
+.top h1 span{color:var(--acc)}
+.pill{background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--mut)}
+.pill.live{color:var(--ok)}
+</style>
+<div class="top"><h1>🕳️ Acerte ou <span>Caia</span></h1><div class="pill" id="linkPill">sem telão</div></div>
+
+<!-- PAPEL -->
+<style>
+.card{background:var(--card);border-radius:var(--rad);padding:18px;margin-top:14px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.card h2{font-size:14px;margin-bottom:10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:1px}
+.role{display:grid;gap:12px;margin-top:14px}
+.role button{background:var(--card);color:var(--ink);padding:22px 18px;text-align:left;border:3px solid transparent;font-size:18px;font-weight:800;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.role button small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:4px}
+.role button:active{border-color:var(--acc)}
+.rules{color:var(--mut);font-size:14px;line-height:1.5;margin:0;padding-left:18px}
+.rules li{margin-bottom:4px}
+</style>
+<div class="wrap" id="screenRole">
+  <div class="role">
+    <button id="roleHost">📱 Sou o apresentador<small>Vejo a resposta, controlo o tempo e marco acertou ou errou. Os meninos não olham esta tela.</small></button>
+    <button id="roleStage">📺 Este aparelho é o telão<small>Abra o mesmo link na TV, notebook, tablet ou no celular dos jogadores. Mostra pergunta, palavra incompleta, vidas e cronômetro.</small></button>
+  </div>
+  <div class="card hidden" id="codeBox">
+    <h2>Código do telão</h2>
+    <p class="note" style="margin:0 0 10px">Digite o código de 3 dígitos que aparece no celular do apresentador.</p>
+    <div style="display:flex;gap:10px"><input id="codeIn" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="000" style="flex:1;font-size:32px;text-align:center;letter-spacing:8px;padding:12px;border-radius:14px;border:2px solid rgba(128,128,160,.4);background:transparent;color:var(--ink);font-weight:800"><button class="big" id="btnJoin" style="margin:0;width:auto;padding:12px 22px">Entrar</button></div>
+    <p class="note" id="joinMsg"></p>
+  </div>
+  <div class="card">
+    <h2>Como funciona</h2>
+    <ul class="rules">
+      <li>Os dois se alternam. A resposta aparece no telão com letras faltando e o jogador fala a resposta em voz alta dentro do tempo.</li>
+      <li>Você vê a resposta no seu celular e marca <b>Acertou</b> ou <b>Errou</b>. Errou ou estourou o tempo: perde 1 vida.</li>
+      <li><b>Passar</b> custa 1 vida e manda a pergunta pro adversário. Se ele acertar, ganha 1 vida extra; se errar, perde 1.</li>
+      <li>Quem fica sem vidas <b>cai no buraco</b>. O outro vence.</li>
+      <li>Desafio Final: 10 perguntas em 2 minutos. Acertou todas, dobra o prêmio.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- CONFIG (apresentador) -->
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:10px 14px;border-radius:999px;background:transparent;color:var(--ink);border:2px solid rgba(128,128,160,.35);font-weight:600}
+.chip.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+.big{width:100%;padding:18px;font-size:20px;font-weight:800;background:var(--acc);color:#1a1200;margin-top:18px;box-shadow:0 10px 24px rgba(255,183,3,.3)}
+.sw{flex:none;width:50px;height:28px;border-radius:999px;background:rgba(128,128,160,.35);position:relative}
+.sw.on{background:var(--ok)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on::after{left:25px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.names input{width:100%;padding:12px;border-radius:12px;border:2px solid rgba(128,128,160,.35);background:transparent;color:var(--ink);font:inherit;font-weight:700;text-align:center}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+</style>
+<div class="wrap hidden" id="screenConfig">
+  <div class="card" style="text-align:center;border:2px dashed var(--acc)"><h2>Código do telão</h2><div id="hostCode" style="font-size:56px;font-weight:900;letter-spacing:10px;color:var(--acc)">…</div><p class="note" id="hostCodeMsg">Nos outros aparelhos: abra este link, toque em "Este aparelho é o telão" e digite o código.</p></div>
+  <div class="card"><h2>Jogadores</h2><div class="names"><input id="nameA" value="Miguel" aria-label="Jogador 1"><input id="nameB" value="Gabriel" aria-label="Jogador 2"></div></div>
+  <div class="card"><h2>Tempo por pergunta</h2><div class="chips" id="timeChips"><button class="chip" data-t="15">15 s</button><button class="chip" data-t="20">20 s</button><button class="chip on" data-t="30">30 s</button></div></div>
+  <div class="card"><h2>Vidas</h2><div class="chips" id="lifeChips"><button class="chip" data-l="2">2</button><button class="chip on" data-l="3">3</button><button class="chip" data-l="5">5</button></div>
+    <div class="row"><span>Som no telão (apito e sirene)</span><button class="sw on" id="swSom" aria-label="Som"></button></div>
+    <div class="row"><span>Som também neste celular</span><button class="sw" id="swSomHost" aria-label="Som no celular"></button></div>
+    <div class="row"><span>Desafio Final para o vencedor</span><button class="sw on" id="swFinal" aria-label="Desafio final"></button></div>
+  </div>
+  <p class="note" id="stageStatus">Telão: nenhum conectado ainda. Abra este link em outro aparelho e toque em "Este aparelho é o telão". Dá pra jogar sem telão também: você lê a pergunta e as letras em voz alta.</p>
+  <button class="big" id="btnStart">Abrir o palco 🎤</button>
+</div>
+
+<!-- GAME (apresentador) -->
+<style>
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pl{background:var(--card);border-radius:16px;padding:12px;text-align:center;border:3px solid transparent;transition:transform .3s,opacity .3s}
+.pl.turn{border-color:var(--acc)}
+.pl .nm{font-weight:800;font-size:17px}
+.pl .hearts{font-size:20px;letter-spacing:2px;min-height:26px}
+.pl.fall{animation:fall 1.2s forwards}
+@keyframes fall{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(10px) rotate(-3deg)}100%{transform:translateY(600px) rotate(12deg);opacity:0}}
+.thermo{margin-top:12px;height:26px;border-radius:999px;background:rgba(128,128,160,.2);overflow:hidden;position:relative;border:2px solid rgba(128,128,160,.25)}
+.thermo .fill{height:100%;width:100%;background:var(--ok);transition:width .25s linear,background .4s}
+.thermo .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.thermo.warn .fill{background:var(--warn)}
+.thermo.danger .fill{background:var(--bad)}
+.thermo.danger{animation:pulse .5s infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 0 0 rgba(255,77,77,0)}to{box-shadow:0 0 0 8px rgba(255,77,77,.35)}}
+.qcard{text-align:center}
+.cat{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--acc2);font-weight:800}
+.who{font-size:14px;color:var(--mut);margin-top:6px}
+.who b{color:var(--acc)}
+.q{font-size:21px;font-weight:800;margin:12px 0 6px;line-height:1.3}
+.mask{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;font-weight:800;letter-spacing:2px;line-height:1.6;margin:8px 0 2px;word-break:break-word;color:var(--acc)}
+.mask .gap{color:var(--mut);opacity:.7}
+.secret{margin-top:12px;background:rgba(255,183,3,.12);border:2px dashed var(--acc);border-radius:14px;padding:10px}
+.secret small{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--acc);font-weight:800}
+.secret .a{font-size:22px;font-weight:900;color:var(--ink)}
+.secret .e{font-size:13px;color:var(--mut);margin-top:2px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.btns button,.wide{padding:15px;font-size:17px;font-weight:800;color:#fff}
+.wide{width:100%;margin-top:10px}
+.b-ok{background:var(--ok)}.b-bad{background:var(--bad)}
+.b-pass{background:transparent;border:2px solid var(--acc)!important;color:var(--acc)!important}
+.b-next{background:var(--acc);color:#1a1200!important}
+.hintbtn{background:transparent;border:2px solid rgba(128,128,160,.4)!important;color:var(--ink)!important;padding:8px 14px!important;font-size:14px!important;margin-top:6px;width:auto!important}
+.verdict{margin-top:12px;font-size:20px;font-weight:900;min-height:28px}
+.alarm{animation:shake .4s 4}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+</style>
+<div class="wrap hidden" id="screenGame">
+  <div class="players">
+    <div class="pl" id="plA"><div class="nm" id="nmA"></div><div class="hearts" id="hA"></div></div>
+    <div class="pl" id="plB"><div class="nm" id="nmB"></div><div class="hearts" id="hB"></div></div>
+  </div>
+  <div class="thermo" id="thermo"><div class="fill" id="fill"></div><div class="num" id="num"></div></div>
+  <div class="card qcard" id="qcard">
+    <div class="cat" id="cat"></div>
+    <div class="who" id="who"></div>
+    <div class="q" id="qtext"></div>
+    <div class="mask" id="mask"></div>
+    <div class="secret"><small>Resposta · só você vê</small><div class="a" id="secretA"></div><div class="e" id="secretE"></div></div>
+    <div class="verdict" id="verdict"></div>
+    <div id="phaseAsk">
+      <div class="btns"><button class="b-ok" id="btnOk">✅ Acertou</button><button class="b-bad" id="btnBad">❌ Errou</button></div>
+      <button class="wide b-pass" id="btnPass">↪️ Passar pro adversário (−1 vida)</button>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="hintbtn" id="btnHint">💡 +1 letra no telão</button><button class="hintbtn" id="btnShowAns">👁️ Mostrar resposta no telão</button></div>
+    </div>
+    <button class="wide b-next hidden" id="btnNext">Próxima ➜</button>
+  </div>
+  <button class="chip" id="btnQuit" style="margin-top:14px">✖ Encerrar</button>
+</div>
+
+<!-- FINAL (apresentador) -->
+<style>
+.fin .big-num{font-size:48px;font-weight:900;text-align:center;margin:6px 0}
+.fin .prog{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.fin .dot{width:26px;height:26px;border-radius:50%;background:rgba(128,128,160,.25);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.fin .dot.ok{background:var(--ok);color:#fff}.fin .dot.bad{background:var(--bad);color:#fff}
+</style>
+<div class="wrap hidden fin" id="screenFinal">
+  <div class="card qcard">
+    <div class="cat">Desafio Final · <span id="finWho"></span></div>
+    <div class="big-num" id="finClock">2:00</div>
+    <div class="prog" id="finDots"></div>
+    <div class="q" id="finQ"></div>
+    <div class="mask" id="finMask"></div>
+    <div class="secret"><small>Resposta · só você vê</small><div class="a" id="finSecret"></div></div>
+    <div id="finStartBox"><p class="note">10 perguntas rápidas. Pode errar, mas só dobra o prêmio acertando as 10 dentro do tempo.</p><button class="wide b-next" id="btnFinStart">▶️ Começar os 2 minutos</button></div>
+    <div id="finPlay" class="hidden"><div class="btns"><button class="b-ok" id="btnFinOk">✅ Acertou</button><button class="b-bad" id="btnFinBad">❌ Errou / pulou</button></div></div>
+  </div>
+</div>
+
+<!-- RESULT (apresentador) -->
+<style>
+.res{text-align:center}
+.res .trophy{font-size:64px;line-height:1}
+.res .title{font-size:26px;font-weight:900;margin:8px 0}
+.res .sub{color:var(--mut)}
+.list{text-align:left;margin-top:14px;font-size:14px;color:var(--mut)}
+.list div{padding:6px 0;border-top:1px solid rgba(128,128,160,.2)}
+</style>
+<div class="wrap hidden" id="screenResult">
+  <div class="card res">
+    <div class="trophy" id="resIcon">🏆</div>
+    <div class="title" id="resTitle"></div>
+    <div class="sub" id="resSub"></div>
+    <div class="list" id="resList"></div>
+    <button class="big" id="btnAgain">Jogar de novo 🔁</button>
+  </div>
+</div>
+
+<!-- TELÃO -->
+<style>
+#screenStage{max-width:1100px;padding:20px;text-align:center}
+.st-players{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.st-pl{background:var(--card);border-radius:22px;padding:18px;border:4px solid transparent;transition:transform .3s}
+.st-pl.turn{border-color:var(--acc);box-shadow:0 0 40px rgba(255,183,3,.25)}
+.st-pl .nm{font-size:clamp(22px,4vw,40px);font-weight:900}
+.st-pl .hearts{font-size:clamp(24px,4vw,40px);letter-spacing:4px;min-height:40px}
+.st-pl.fall{animation:fall 1.4s forwards}
+.st-thermo{height:36px;margin-top:18px}
+.st-thermo .num{font-size:20px}
+.st-card{margin-top:18px;padding:clamp(18px,4vw,40px)}
+.st-cat{font-size:clamp(13px,1.6vw,18px)}
+.st-q{font-size:clamp(24px,4.2vw,48px);font-weight:900;line-height:1.25;margin:16px 0}
+.st-mask{font-size:clamp(26px,5vw,60px);letter-spacing:6px;line-height:1.5}
+.st-ans{font-size:clamp(26px,5vw,56px);font-weight:900;color:var(--ok);min-height:1.2em;margin-top:10px}
+.st-verdict{font-size:clamp(22px,3.5vw,40px);font-weight:900;margin-top:14px;min-height:1.3em}
+.st-exp{color:var(--mut);font-size:clamp(14px,1.8vw,20px);margin-top:6px}
+.st-wait{font-size:clamp(20px,3vw,32px);color:var(--mut);margin-top:40px}
+.st-fin .big-num{font-size:clamp(60px,10vw,120px)}
+.st-fin .dot{width:40px;height:40px;font-size:18px}
+.st-res .trophy{font-size:120px}.st-res .title{font-size:clamp(30px,5vw,60px)}.st-res .sub{font-size:clamp(16px,2.2vw,26px)}
+</style>
+<div class="wrap hidden" id="screenStage">
+  <div class="st-wait" id="stWait">Aguardando o apresentador abrir o palco…<br><span style="font-size:16px">deixe esta tela aberta</span></div>
+  <div id="stGame" class="hidden">
+    <div class="st-players">
+      <div class="st-pl" id="stPlA"><div class="nm" id="stNmA"></div><div class="hearts" id="stHA"></div></div>
+      <div class="st-pl" id="stPlB"><div class="nm" id="stNmB"></div><div class="hearts" id="stHB"></div></div>
+    </div>
+    <div class="thermo st-thermo" id="stThermo"><div class="fill" id="stFill"></div><div class="num" id="stNum"></div></div>
+    <div class="card st-card" id="stCard">
+      <div class="cat st-cat" id="stCat"></div>
+      <div class="who" id="stWho" style="font-size:clamp(14px,2vw,22px)"></div>
+      <div class="st-q" id="stQ"></div>
+      <div class="mask st-mask" id="stMask"></div>
+      <div class="st-ans" id="stAns"></div>
+      <div class="st-exp" id="stExp"></div>
+      <div class="st-verdict" id="stVerdict"></div>
+    </div>
+  </div>
+  <div id="stFin" class="hidden st-fin">
+    <div class="card st-card">
+      <div class="cat st-cat">Desafio Final · <span id="stFinWho"></span></div>
+      <div class="big-num" id="stFinClock">2:00</div>
+      <div class="prog" id="stFinDots" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0"></div>
+      <div class="st-q" id="stFinQ"></div>
+      <div class="mask st-mask" id="stFinMask"></div>
+      <div class="st-ans" id="stFinAns"></div>
+    </div>
+  </div>
+  <div id="stRes" class="hidden st-res">
+    <div class="card res st-card"><div class="trophy" id="stResIcon">🏆</div><div class="title" id="stResTitle"></div><div class="sub" id="stResSub"></div></div>
+  </div>
+</div>
+
+<script>
+const BANK=[
+["Ciência","Como se chama quem estuda o clima e faz a previsão do tempo?","Meteorologista",""],
+["Ciência","Quais células do sangue combatem as doenças?","Glóbulos brancos",""],
+["Ciência","Que parte do olho dá a cor dele?","Íris",""],
+["Ciência","Como se chama a passagem da água de vapor para líquido?","Condensação","É o que forma as nuvens."],
+["Ciência","Como se chamam os animais que só comem plantas?","Herbívoros",""],
+["Ciência","Como se chamam os animais que comem carne e plantas?","Onívoros","Como nós."],
+["Ciência","Como se chamam os animais que têm coluna vertebral?","Vertebrados",""],
+["Ciência","Que grupo de animais vive na água quando filhote e na terra quando adulto, como o sapo?","Anfíbios",""],
+["Ciência","Como se chama o filhote do sapo?","Girino",""],
+["Ciência","Qual órgão produz a insulina?","Pâncreas",""],
+["Ciência","Como se chama o tubo que leva o ar da garganta aos pulmões?","Traqueia",""],
+["Ciência","Qual é o nome do açúcar do leite?","Lactose",""],
+["Ciência","Qual substância dá a cor verde às plantas?","Clorofila",""],
+["Ciência","Que aparelho serve para ver coisas minúsculas, como bactérias?","Microscópio",""],
+["Ciência","Qual gás é colocado em balões para eles flutuarem?","Hélio",""],
+["Ciência","Como se chama a energia gerada pelo vento?","Eólica",""],
+["Ciência","Como se chama a usina que gera energia com a força da água?","Hidrelétrica","Itaipu é a mais famosa do Brasil."],
+["Ciência","Qual foi o nome da cadela que foi ao espaço em 1957?","Laika",""],
+["Ciência","Qual missão levou o homem à Lua em 1969?","Apollo 11",""],
+["Ciência","Como se chama a camada de gases que envolve a Terra?","Atmosfera",""],
+["Ciência","Como se chama o movimento da Terra em volta do Sol, que dura um ano?","Translação","O giro em torno de si mesma é a rotação."],
+["Ciência","O golfinho é peixe ou mamífero?","Mamífero","Respira ar e amamenta os filhotes."],
+["Ciência","Qual animal muda de cor para se camuflar?","Camaleão",""],
+["Ciência","Qual é o maior peixe do mundo?","Tubarão-baleia",""],
+["Ciência","Qual ave nada, não voa e vive no gelo?","Pinguim",""],
+["Ciência","Qual é o animal terrestre mais alto?","Girafa",""],
+["Geografia","Qual é a capital do Espírito Santo?","Vitória",""],
+["Geografia","Qual é a capital da Paraíba?","João Pessoa",""],
+["Geografia","Qual é a capital do Piauí?","Teresina",""],
+["Geografia","Qual é a capital de Alagoas?","Maceió",""],
+["Geografia","Qual é a capital de Sergipe?","Aracaju",""],
+["Geografia","Qual é a capital do Mato Grosso do Sul?","Campo Grande",""],
+["Geografia","Qual é a capital do Acre?","Rio Branco",""],
+["Geografia","Qual é a capital de Roraima?","Boa Vista",""],
+["Geografia","Qual rio atravessa a cidade de São Paulo e é famoso pela poluição?","Tietê",""],
+["Geografia","Qual rio é chamado de rio da integração nacional e corta o Nordeste?","São Francisco",""],
+["Geografia","Qual baía fica no Rio de Janeiro, com a Ponte Rio-Niterói?","Guanabara",""],
+["Geografia","Qual é o ponto mais alto do Brasil?","Pico da Neblina","No Amazonas, perto da Venezuela."],
+["Geografia","Qual é a maior ilha do Brasil, na foz do Amazonas?","Marajó",""],
+["Geografia","Qual é o bioma seco do sertão nordestino?","Caatinga",""],
+["Geografia","Qual é a capital da Rússia?","Moscou",""],
+["Geografia","Qual é a capital da China?","Pequim",""],
+["Geografia","Qual é a capital da Índia?","Nova Délhi",""],
+["Geografia","Qual é a capital da Coreia do Sul?","Seul",""],
+["Geografia","Qual é a capital da Grécia?","Atenas",""],
+["Geografia","Qual é a capital da Irlanda?","Dublin",""],
+["Geografia","Qual é a capital da Suécia?","Estocolmo",""],
+["Geografia","Qual é a capital da Polônia?","Varsóvia",""],
+["Geografia","Qual é a capital da Áustria?","Viena",""],
+["Geografia","Qual é a capital de Cuba?","Havana",""],
+["Geografia","Qual é a capital da Tailândia?","Bangkok",""],
+["Geografia","Qual mar fica entre a Europa e a África?","Mediterrâneo",""],
+["Geografia","Qual canal liga o Atlântico ao Pacífico na América Central?","Canal do Panamá",""],
+["Geografia","Qual cordilheira tem o Monte Everest?","Himalaia",""],
+["Geografia","Qual país fica inteiro dentro da Itália, além do Vaticano?","San Marino",""],
+["Geografia","Qual país tem a cidade de Istambul?","Turquia",""],
+["Geografia","Qual é o maior arquipélago do mundo, na Ásia?","Indonésia",""],
+["História","Qual presidente governou o Brasil por 15 anos seguidos e criou as leis trabalhistas?","Getúlio Vargas",""],
+["História","Qual imperador governou o Brasil por quase 50 anos?","Dom Pedro II",""],
+["História","Qual foi o movimento liderado por Tiradentes?","Inconfidência Mineira",""],
+["História","Qual cidade histórica de Minas tem as igrejas do Aleijadinho?","Ouro Preto",""],
+["História","Qual evento de 1789 derrubou o rei da França?","Revolução Francesa",""],
+["História","Qual guerra aconteceu de 1914 a 1918?","Primeira Guerra Mundial",""],
+["História","Qual país lançou o primeiro satélite, o Sputnik?","União Soviética",""],
+["História","Qual rainha do Egito se envolveu com Júlio César?","Cleópatra",""],
+["História","Como se chama a escrita com desenhos dos antigos egípcios?","Hieróglifos",""],
+["História","Qual cidade romana foi enterrada pela erupção do Vesúvio?","Pompeia",""],
+["História","Qual rei da Macedônia conquistou um império até a Índia?","Alexandre, o Grande",""],
+["História","Qual cientista inglês explicou a gravidade depois de ver uma maçã cair?","Isaac Newton",""],
+["História","Qual navegador comandou a primeira viagem de volta ao mundo?","Fernão de Magalhães",""],
+["História","Qual era a capital do Império Inca?","Cusco",""],
+["História","Qual líder sul-africano ficou 27 anos preso e depois virou presidente?","Nelson Mandela",""],
+["História","Qual pastor americano fez o discurso 'Eu tenho um sonho'?","Martin Luther King",""],
+["História","Qual mulher se recusou a ceder o lugar no ônibus nos EUA em 1955?","Rosa Parks",""],
+["História","Qual é a cidade sagrada dos muçulmanos?","Meca",""],
+["História","Quem foi o líder do Quilombo dos Palmares?","Zumbi",""],
+["História","Qual povo navegador do norte da Europa usava barcos com cabeça de dragão?","Vikings",""],
+["História","Qual presidente mandou construir Brasília?","Juscelino Kubitschek",""],
+["Bíblia","Quem foi o gigante derrotado por Davi?","Golias",""],
+["Bíblia","Qual é o jardim onde Adão e Eva viveram?","Éden",""],
+["Bíblia","Em que monte Moisés recebeu os Dez Mandamentos?","Sinai",""],
+["Bíblia","Qual mar Moisés abriu para o povo passar?","Mar Vermelho",""],
+["Bíblia","Quem foi o primeiro rei de Israel?","Saul",""],
+["Bíblia","Qual apóstolo escreveu mais cartas do Novo Testamento?","Paulo",""],
+["Bíblia","Em que rio Jesus foi batizado?","Jordão",""],
+["Bíblia","Quem batizou Jesus?","João Batista",""],
+["Bíblia","Em que cidade Jesus cresceu?","Nazaré",""],
+["Bíblia","Quem foi a esposa de Abraão?","Sara",""],
+["Bíblia","Qual filho Abraão quase sacrificou?","Isaque",""],
+["Bíblia","Quem lutou com um anjo e recebeu o nome de Israel?","Jacó",""],
+["Bíblia","Qual mulher moabita é bisavó de Davi?","Rute",""],
+["Bíblia","Qual juiz venceu os midianitas com apenas 300 homens?","Gideão",""],
+["Bíblia","Qual cidade teve os muros derrubados ao som de trombetas?","Jericó",""],
+["Bíblia","Quem liderou Israel depois de Moisés?","Josué",""],
+["Bíblia","Qual profeta foi engolido por um grande peixe?","Jonas",""],
+["Bíblia","Qual profeta subiu ao céu numa carruagem de fogo?","Elias",""],
+["Bíblia","Qual rainha salvou o povo judeu da morte?","Ester",""],
+["Bíblia","Quem foi vendido pelos irmãos e virou governador do Egito?","José",""],
+["Literatura","Quem escreveu 'O Sítio do Picapau Amarelo'?","Monteiro Lobato",""],
+["Literatura","Qual é a boneca de pano falante do Sítio?","Emília",""],
+["Literatura","Quem escreveu 'Romeu e Julieta'?","Shakespeare",""],
+["Literatura","Quem escreveu a série 'Percy Jackson'?","Rick Riordan",""],
+["Literatura","Quem escreveu 'Diário de um Banana'?","Jeff Kinney",""],
+["Literatura","Qual é o nome do protagonista de 'Diário de um Banana'?","Greg Heffley",""],
+["Literatura","Quem escreveu 'O Senhor dos Anéis'?","Tolkien",""],
+["Literatura","Quem criou a Turma da Mônica?","Mauricio de Sousa",""],
+["Literatura","Qual personagem da Turma da Mônica troca o R pelo L?","Cebolinha",""],
+["Literatura","Qual personagem da Turma da Mônica adora melancia?","Magali",""],
+["Literatura","Qual é o livro mais vendido do mundo?","Bíblia",""],
+["Literatura","Que tipo de história tem animais que falam e uma moral no final?","Fábula",""],
+["Literatura","Qual é o nome do leão de 'As Crônicas de Nárnia'?","Aslan",""],
+["Literatura","Qual é o ursinho amigo do Christopher Robin?","Ursinho Pooh",""],
+["Português","Qual é o coletivo de elefantes?","Manada",""],
+["Português","Qual é o coletivo de borboletas?","Panapaná",""],
+["Português","Qual é o coletivo de porcos?","Vara",""],
+["Português","Como se chama a figura de linguagem do exagero, como 'chorei rios de lágrimas'?","Hipérbole",""],
+["Português","Qual é o superlativo de 'bom'?","Ótimo",""],
+["Português","Qual é o superlativo de 'mau'?","Péssimo",""],
+["Português","Qual é o plural de 'capitão'?","Capitães",""],
+["Português","Que classe de palavra substitui o nome, como 'ele' e 'ela'?","Pronome",""],
+["Português","Que classe de palavra liga frases, como 'e' e 'mas'?","Conjunção",""],
+["Português","Qual é o antônimo de 'ausente'?","Presente",""],
+["Português","Como se chama o poema japonês de três versos?","Haicai",""],
+["Português","Qual é o coletivo de ilhas?","Arquipélago",""],
+["Cultura pop","Qual é o nome do rei de Wakanda?","Pantera Negra","T'Challa."],
+["Cultura pop","De que metal é feito o escudo do Capitão América?","Vibranium",""],
+["Cultura pop","Quem é o irmão trapaceiro do Thor?","Loki",""],
+["Cultura pop","Qual é o nome do mordomo do Batman?","Alfred",""],
+["Cultura pop","Qual é o nome do parceiro jovem do Batman?","Robin",""],
+["Cultura pop","Qual pedra verde é a fraqueza do Superman?","Kriptonita",""],
+["Cultura pop","Qual é o nome da inteligência artificial do Homem de Ferro?","Jarvis",""],
+["Cultura pop","Qual é o nome do navio do Jack Sparrow?","Pérola Negra",""],
+["Cultura pop","Qual hobbit carrega o Um Anel até a Montanha da Perdição?","Frodo",""],
+["Cultura pop","Qual é o mago de barba cinza de O Senhor dos Anéis?","Gandalf",""],
+["Cultura pop","Qual é o nome do pai da família Simpson?","Homer",""],
+["Cultura pop","Em que cidade moram os Simpsons?","Springfield",""],
+["Cultura pop","Qual é o nome do vizinho rabugento do Bob Esponja que toca clarinete?","Lula Molusco",""],
+["Cultura pop","Qual é o nome do restaurante onde o Bob Esponja trabalha?","Siri Cascudo",""],
+["Cultura pop","Qual é o nome da estrela-do-mar amiga do Bob Esponja?","Patrick",""],
+["Cultura pop","Qual vilão minúsculo quer roubar a fórmula do hambúrguer de siri?","Plankton",""],
+["Cultura pop","Qual é o gato laranja preguiçoso que adora lasanha?","Garfield",""],
+["Cultura pop","Qual coelho dos desenhos diz 'O que é que há, velhinho?'","Pernalonga",""],
+["Cultura pop","Qual é o nome da princesa que vira ogra em Shrek?","Fiona",""],
+["Cultura pop","Qual é o nome do dragão pequeno e falante de Mulan?","Mushu",""],
+["Cultura pop","Qual é o nome do caranguejo de A Pequena Sereia?","Sebastião",""],
+["Cultura pop","Qual é a vilã polvo de A Pequena Sereia?","Úrsula",""],
+["Cultura pop","Qual é o vilão de Aladdin?","Jafar",""],
+["Cultura pop","Qual é o nome do camaleão da Rapunzel em Enrolados?","Pascal",""],
+["Cultura pop","Qual é o nome da rena do Kristoff em Frozen?","Sven",""],
+["Cultura pop","Qual é o nome da irmã da Elsa?","Anna",""],
+["Cultura pop","Qual é o nome do semideus de Moana?","Maui",""],
+["Cultura pop","Qual é o nome do monstro verde de um olho só de Monstros S.A.?","Mike Wazowski",""],
+["Cultura pop","Qual é o nome da emoção amarela de Divertida Mente?","Alegria",""],
+["Cultura pop","Qual é a nova emoção laranja de Divertida Mente 2?","Ansiedade",""],
+["Cultura pop","Qual é o nome do peixe azul esquecido de Procurando Nemo?","Dory",""],
+["Cultura pop","Qual é o nome da tartaruga surfista de Procurando Nemo?","Crush",""],
+["Cultura pop","Qual é o nome do guincho enferrujado amigo do McQueen?","Mate",""],
+["Cultura pop","Qual é a coelha policial de Zootopia?","Judy Hopps",""],
+["Cultura pop","Qual é o sobrenome da família mágica de Encanto?","Madrigal",""],
+["Cultura pop","Em Encanto, de quem 'não se fala'?","Bruno",""],
+["Cultura pop","Qual é o nome do vilão robô dos Vingadores?","Ultron",""],
+["Cultura pop","Qual professor de Poções implica com o Harry Potter?","Snape",""],
+["Cultura pop","Qual é a amiga inteligente do Harry Potter?","Hermione",""],
+["Cultura pop","Quem é 'aquele que não deve ser nomeado'?","Voldemort",""],
+["Cultura pop","Qual é o gigante amigo do Harry Potter?","Hagrid",""],
+["Cultura pop","Qual é o diretor de Hogwarts?","Dumbledore",""],
+["Cultura pop","Qual é a bolinha dourada do quadribol?","Pomo de ouro",""],
+["Cultura pop","Qual é o nome do elfo doméstico libertado com uma meia?","Dobby",""],
+["Cultura pop","Qual é o nome do palhaço do filme It?","Pennywise",""],
+["Cultura pop","Qual menino desaparece na primeira temporada de Stranger Things?","Will",""],
+["Cultura pop","Qual é o monstro da primeira temporada de Stranger Things?","Demogorgon",""],
+["Cultura pop","Qual é o vilão principal das últimas temporadas de Stranger Things?","Vecna",""],
+["Cultura pop","Qual é o nome da cidade de Stranger Things?","Hawkins",""],
+["Games","Qual é a evolução final do Charmander?","Charizard",""],
+["Games","Qual é a evolução final do Squirtle?","Blastoise",""],
+["Games","Qual Pokémon fantasma roxo vive rindo?","Gengar",""],
+["Games","Qual Pokémon lendário é um clone criado em laboratório?","Mewtwo",""],
+["Games","Qual Pokémon tem várias evoluções diferentes dependendo da pedra?","Eevee",""],
+["Games","Qual é o nome do professor da primeira geração de Pokémon?","Carvalho","Professor Oak."],
+["Games","Qual é o nome do rival do Ash no anime?","Gary",""],
+["Games","Qual é a raposa amarela de duas caudas amiga do Sonic?","Tails",""],
+["Games","Qual é o nome do herói de The Legend of Zelda?","Link",""],
+["Games","Qual é o nome do vilão tartaruga do Mario?","Bowser",""],
+["Games","Qual é o nome do macaco gigante da Nintendo?","Donkey Kong",""],
+["Games","Qual é o nome do rival do Mario com o M de cabeça para baixo?","Wario",""],
+["Games","Qual é o cogumelo que ajuda o Mario?","Toad",""],
+["Games","Qual jogo de corrida da Nintendo tem cascos e bananas?","Mario Kart",""],
+["Games","Qual jogo de luta da Nintendo junta todos os personagens?","Super Smash Bros",""],
+["Games","Qual jogo da Nintendo você mora numa ilha com animais?","Animal Crossing",""],
+["Games","Qual jogo de Roblox é famoso pela torre de obstáculos?","Tower of Hell",""],
+["Games","Qual jogo de celular lança pássaros bravos contra porcos?","Angry Birds",""],
+["Games","Qual jogo de celular você corre sem parar fugindo num templo?","Temple Run",""],
+["Games","Qual jogo de celular você corta frutas com o dedo?","Fruit Ninja",""],
+["Games","Qual jogo de celular alinha doces coloridos?","Candy Crush",""],
+["Games","Qual jogo usa o GPS para capturar Pokémon na rua?","Pokémon GO",""],
+["Games","Qual jogo de tiro de batalha real da Garena é muito jogado no Brasil?","Free Fire",""],
+["Games","Qual jogo de celular você ataca vilas com tropas e balões?","Clash of Clans",""],
+["Games","Qual jogo de tiro tático 5 contra 5 com agentes é da Riot?","Valorant",""],
+["Games","Qual jogo de terror tem animatrônicos numa pizzaria?","Five Nights at Freddy's",""],
+["Games","Qual jogo de corrida tem bonequinhos em formato de jujuba caindo?","Fall Guys",""],
+["Games","Qual plataforma de jogos de PC tem o logo de uma válvula?","Steam",""],
+["Games","Qual jogo de dança usa as músicas do momento e se chama 'Just'?","Just Dance",""],
+["Games","Qual é o nome do personagem que corre nos trilhos em Subway Surfers?","Jake",""],
+["Games","Qual jogo de cartas de torres é da mesma empresa do Clash of Clans?","Clash Royale",""],
+["Esportes","Qual seleção venceu a Copa do Mundo de 2018?","França",""],
+["Esportes","Qual seleção venceu a Copa do Mundo de 2010?","Espanha",""],
+["Esportes","Qual seleção venceu a Copa do Mundo de 2006?","Itália",""],
+["Esportes","Em qual time dos Estados Unidos o Messi joga?","Inter Miami",""],
+["Esportes","Em qual time da Arábia Saudita o Cristiano Ronaldo joga?","Al-Nassr",""],
+["Esportes","Qual time espanhol é o maior rival do Real Madrid?","Barcelona",""],
+["Esportes","Qual time inglês é conhecido como Red Devils?","Manchester United",""],
+["Esportes","Qual time alemão é o maior campeão do país?","Bayern de Munique",""],
+["Esportes","Em qual time francês Mbappé e Neymar jogaram juntos?","PSG",""],
+["Esportes","Qual técnico italiano assumiu a seleção brasileira em 2025?","Carlo Ancelotti",""],
+["Esportes","Em que esporte se fala 'strike' e 'spare'?","Boliche",""],
+["Esportes","Em que esporte se marca 'home run'?","Beisebol",""],
+["Esportes","Qual esporte usa espadas e máscara de proteção?","Esgrima",""],
+["Esportes","Qual luta brasileira tem música, ginga e berimbau?","Capoeira",""],
+["Esportes","Qual luta coreana é famosa pelos chutes altos?","Taekwondo",""],
+["Esportes","Qual luta de solo com quimono e finalizações o Brasil é referência?","Jiu-jitsu",""],
+["Esportes","Qual esporte é jogado numa piscina com gol?","Polo aquático",""],
+["Esportes","Qual ginasta brasileira ganhou ouro no solo nas Olimpíadas de Paris 2024?","Rebeca Andrade",""],
+["Esportes","Qual é o apelido do LeBron James?","King",""],
+["Esportes","Qual time da NBA tem o Stephen Curry?","Golden State Warriors",""],
+["Esportes","Qual time da NBA de Los Angeles é o mais famoso?","Lakers",""],
+["Esportes","Qual lutador brasileiro do UFC é o 'Spider'?","Anderson Silva",""],
+["Esportes","Qual piloto brasileiro estreou na Fórmula 1 em 2025 pela Sauber?","Gabriel Bortoleto",""],
+["Esportes","Qual é o nome do circuito de Fórmula 1 em São Paulo?","Interlagos",""],
+["Esportes","Qual time carioca tem a cruz de malta no escudo?","Vasco",""],
+["Esportes","Qual time mineiro é o Galo?","Atlético Mineiro",""],
+["Esportes","Qual time gaúcho é o Imortal Tricolor?","Grêmio",""],
+["Esportes","Qual é o apelido da seleção brasileira de futebol?","Canarinho",""],
+["Tecnologia","Qual é o nome da inteligência artificial do Google?","Gemini",""],
+["Tecnologia","Qual empresa criou a inteligência artificial Claude?","Anthropic",""],
+["Tecnologia","Como se chamava a rede social do passarinho azul antes de virar X?","Twitter",""],
+["Tecnologia","Qual rede social tem um fantasma e fotos que somem em 24 horas?","Snapchat",""],
+["Tecnologia","Qual aplicativo de conversas por servidores é o favorito dos gamers?","Discord",""],
+["Tecnologia","Quem fundou a Microsoft?","Bill Gates",""],
+["Tecnologia","Quem fundou a Amazon?","Jeff Bezos",""],
+["Tecnologia","Qual empresa fabrica os celulares Galaxy?","Samsung",""],
+["Tecnologia","Qual empresa fabrica as placas de vídeo GeForce?","Nvidia",""],
+["Tecnologia","Qual linguagem de programação tem nome de cobra?","Python",""],
+["Tecnologia","Qual linguagem de blocos coloridos do MIT ensina crianças a programar?","Scratch",""],
+["Tecnologia","Qual loja online brasileira tem o logo amarelo com um aperto de mãos?","Mercado Livre",""],
+["Tecnologia","Qual loja online laranja de produtos baratos veio da Ásia?","Shopee",""],
+["Marcas","Qual marca de carros tem quatro anéis no logo?","Audi",""],
+["Marcas","Qual marca de carros tem a estrela de três pontas?","Mercedes",""],
+["Marcas","Qual marca de carros tem o cavalo empinado?","Ferrari",""],
+["Marcas","Qual marca de carros tem um touro no logo?","Lamborghini",""],
+["Marcas","Qual marca de tênis tem três listras?","Adidas",""],
+["Marcas","Qual marca de roupas tem um jacaré?","Lacoste",""],
+["Marcas","Qual rede de fast-food tem o Coronel no logo?","KFC",""],
+["Marcas","Qual marca brasileira faz o Sonho de Valsa?","Lacta",""],
+["Música","Qual banda de Liverpool tinha John Lennon e Paul McCartney?","Beatles",""],
+["Música","Quem é o Rei do Pop?","Michael Jackson",""],
+["Música","Qual cantora é a Rainha do Rock brasileiro?","Rita Lee",""],
+["Música","Qual cantora canta 'Levitating' e 'Dance the Night'?","Dua Lipa",""],
+["Música","Qual cantor de Porto Rico é o rei do reggaeton atual?","Bad Bunny",""],
+["Música","Qual cantor canta 'Uptown Funk' e 'APT.'?","Bruno Mars",""],
+["Música","Qual cantora canta 'Hello' e 'Easy on Me'?","Adele",""],
+["Música","Qual grupo feminino de K-pop canta 'How You Like That'?","Blackpink",""],
+["Música","Qual cantor sertanejo canta 'Ai Se Eu Te Pego'?","Michel Teló",""],
+["Música","Qual dupla sertaneja canta 'Flor e o Beija-Flor'?","Henrique & Juliano",""],
+["Música","Qual cantora gospel canta 'Ressuscita-me'?","Aline Barros",""],
+["Música","Qual é o ritmo dos Barões da Pisadinha?","Piseiro",""],
+["Música","Qual instrumento de teclas é a base da música eletrônica?","Sintetizador",""],
+["Música","Qual instrumento de fole e botões é o rei do forró?","Sanfona",""],
+["Comida","Qual bolinho árabe frito é feito de trigo e carne?","Quibe",""],
+["Comida","Qual prato espanhol é um arroz amarelo com frutos do mar?","Paella",""],
+["Comida","Qual molho verde italiano é feito de manjericão?","Pesto",""],
+["Comida","Qual prato japonês é um macarrão num caldo quente?","Lámen",""],
+["Comida","Qual pãozinho francês folhado tem formato de meia-lua?","Croissant",""],
+["Comida","Qual fruta é o ingrediente principal do guacamole?","Abacate",""],
+["Comida","Qual bebida gaúcha é tomada numa cuia com bomba?","Chimarrão",""],
+["Comida","Qual bolinho baiano é frito no azeite de dendê?","Acarajé",""],
+["Comida","Qual prato mineiro mistura feijão, farinha, ovo e linguiça?","Feijão tropeiro",""],
+["Comida","Qual é o corte de churrasco mais famoso do Brasil?","Picanha",""],
+["Comida","De que raiz é feita a tapioca?","Mandioca",""],
+["Comida","Qual pão francês é comprido e fino?","Baguete",""],
+["Comida","Qual ave é o prato típico do Dia de Ação de Graças nos EUA?","Peru",""],
+["Comida","Qual prato paraense leva tucupi e jambu e deixa a boca dormente?","Tacacá",""]
+];
+const FINAL=[
+["Qual mamífero preto e branco é o maior predador do mar?","Orca"],["Em que continente fica a Austrália?","Oceania"],["Que língua se fala na França?","Francês"],["Qual é o oposto de antigo?","Moderno"],
+["Qual é a moeda dos Estados Unidos?","Dólar"],["Qual é a moeda da maioria dos países da Europa?","Euro"],["Qual é a moeda do Japão?","Iene"],["Qual é a moeda da Inglaterra?","Libra"],
+["Que cor dá a mistura de azul com vermelho?","Roxo"],["Qual figura geométrica tem três lados?","Triângulo"],["Quem construiu a arca?","Noé"],["Quem derrotou Golias?","Davi"],
+["Quem recebeu os Dez Mandamentos?","Moisés"],["Quem era o homem mais forte da Bíblia?","Sansão"],["Qual é o primeiro livro da Bíblia?","Gênesis"],["Qual é o último livro da Bíblia?","Apocalipse"],
+["Qual discípulo traiu Jesus?","Judas"],["Qual discípulo negou Jesus três vezes?","Pedro"],["Qual rei pediu sabedoria a Deus?","Salomão"],["Qual profeta foi jogado na cova dos leões?","Daniel"],
+["Quem foi o primeiro homem criado?","Adão"],["Qual é a mãe de Jesus?","Maria"],["Que objeto de marinheiro serve para ver longe com os dois olhos?","Binóculo"],["Qual é o maior estado do Brasil?","Amazonas"],
+["Qual sentido usamos com a língua?","Paladar"],["Qual sentido usamos com a pele?","Tato"],["Qual profissional projeta casas e prédios?","Arquiteto"],["Qual profissional defende pessoas no tribunal?","Advogado"],
+["Qual profissional conserta canos e torneiras?","Encanador"],["Qual profissional faz pão?","Padeiro"],["Qual é o maior planeta do Sistema Solar?","Júpiter"],["Qual animal é o símbolo da China?","Panda"],
+["Em que país fica a Torre Eiffel?","França"],["Qual é o metal da medalha do primeiro lugar?","Ouro"],["Qual planeta é conhecido como Planeta Vermelho?","Marte"],["Qual é o maior oceano?","Pacífico"]
+];
+
+// ---------- Estado ----------
+const $=id=>document.getElementById(id);
+let S={screen:'role',role:null,names:['Miguel','Gabriel'],time:30,lives:3,som:true,somHost:false,final:true,
+  hp:[3,3],turn:0,deck:[],qi:0,round:0,passed:false,passer:null,phase:'ask',left:30,log:[],revealed:false,verdict:'',verdictColor:'',
+  fin:{deck:[],i:0,ok:0,left:120,running:false,who:0,done:false,marks:[]},winner:null,fallen:null,mask:null};
+let timer=null,finTimer=null,audio=null;
+
+// ---------- Áudio ----------
+function soundOn(){ return S.role==='stage' ? S.som : S.somHost; }
+function ac(){ if(!soundOn()) return null; try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); if(audio.state==='suspended') audio.resume(); return audio;}catch(e){return null} }
+function beep(f=880,d=.08,type='square',g=.15){ const a=ac(); if(!a) return; const o=a.createOscillator(),v=a.createGain(); o.type=type;o.frequency.value=f; v.gain.setValueAtTime(g,a.currentTime); v.gain.exponentialRampToValueAtTime(.001,a.currentTime+d); o.connect(v).connect(a.destination); o.start(); o.stop(a.currentTime+d); }
+function siren(){ const a=ac(); if(!a) return; const o=a.createOscillator(),v=a.createGain(); o.type='sawtooth'; const t=a.currentTime; o.frequency.setValueAtTime(600,t);
+  for(let k=0;k<5;k++){ o.frequency.linearRampToValueAtTime(1200,t+k*.5+.25); o.frequency.linearRampToValueAtTime(600,t+k*.5+.5);} 
+  v.gain.setValueAtTime(.2,t); v.gain.setValueAtTime(.2,t+2.3); v.gain.exponentialRampToValueAtTime(.001,t+2.6); o.connect(v).connect(a.destination); o.start(t); o.stop(t+2.6); }
+function fallSound(){ const a=ac(); if(!a) return; const o=a.createOscillator(),v=a.createGain(); o.type='sine'; const t=a.currentTime; o.frequency.setValueAtTime(900,t); o.frequency.exponentialRampToValueAtTime(80,t+1.2); v.gain.setValueAtTime(.25,t); v.gain.exponentialRampToValueAtTime(.001,t+1.3); o.connect(v).connect(a.destination); o.start(t); o.stop(t+1.3); }
+function ding(){ beep(880,.1,'sine',.2); setTimeout(()=>beep(1320,.18,'sine',.2),100); }
+function buzz(){ beep(160,.35,'sawtooth',.2); }
+function fanfare(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle',.2),i*150)); }
+const SFX={beep:()=>beep(900,.09,'square',.18),beep3:()=>beep(1200,.09,'square',.18),siren,fall:fallSound,ding,buzz,fanfare,tick:()=>beep(1000,.08,'square',.15)};
+
+// ---------- Util ----------
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function show(s){ S.screen=s; ['Role','Config','Game','Final','Result','Stage'].forEach(k=>$('screen'+k).classList.toggle('hidden',k.toLowerCase()!==s)); snap(); }
+function snap(){}
+const hearts=n=>'❤️'.repeat(Math.max(0,n))||'💀';
+function vibrate(p){ if(navigator.vibrate) try{navigator.vibrate(p)}catch(e){} }
+
+// ---------- Palavra incompleta ----------
+function seeded(seed){ let x=(seed*9301+49297)%233280; return ()=>{ x=(x*9301+49297)%233280; return x/233280; }; }
+const isL=c=>/[\p{L}\p{N}]/u.test(c);
+function buildMask(answer,seed){
+  const rnd=seeded(seed+7); const chars=[...answer]; const shown=chars.map(()=>false);
+  const letters=chars.map((c,i)=>i).filter(i=>isL(chars[i]));
+  const onlyDigits=letters.every(i=>/\p{N}/u.test(chars[i]));
+  // respostas curtas ou numéricas: não mostra nada, só o tamanho
+  if(onlyDigits||letters.length<=3) return {chars,shown};
+  const target=Math.floor(letters.length*0.5);
+  const firsts=letters.filter(i=>i===0||!isL(chars[i-1]));
+  if(firsts.length<=target){ firsts.forEach(i=>shown[i]=true); }
+  else { shown[firsts[0]]=true; }
+  const already=shown.filter(Boolean).length;
+  const rest=letters.filter(i=>!shown[i]);
+  rest.slice().sort(()=>rnd()-0.5).slice(0,Math.max(0,target-already)).forEach(i=>shown[i]=true);
+  return {chars,shown};
+}
+function renderMask(el,m){
+  if(!m){ el.innerHTML=''; return; }
+  el.innerHTML=m.chars.map((c,i)=>{ if(c===' ') return '<span>&nbsp;&nbsp;</span>'; if(!isL(c)) return `<span>${c}</span>`; return m.shown[i]?`<span>${c.toUpperCase()}</span>`:'<span class="gap">_</span>'; }).join('');
+}
+function revealOne(m){ const hidden=m.chars.map((c,i)=>i).filter(i=>isL(m.chars[i])&&!m.shown[i]); if(!hidden.length) return false; m.shown[hidden[Math.floor(Math.random()*hidden.length)]]=true; return true; }
+
+// ---------- Sala (sincronização via PeerJS, sem login) ----------
+const PEER_OPTS={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]}};
+const HOST_PREFIX='acerte-caia-v1-';
+let peer=null, conns=[], stageConn=null, retryT=null;
+function publicState(){
+  const q=S.deck.length&&S.qi>=0?BANK[S.deck[S.qi]]:null;
+  const fq=S.fin.deck.length&&S.fin.i<10?FINAL[S.fin.deck[S.fin.i]]:null;
+  return {screen:S.screen,names:S.names,hp:S.hp,turn:S.turn,round:S.round,left:S.left,time:S.time,phase:S.phase,passed:S.passed,
+    cat:q?q[0]:'',q:q?q[1]:'',mask:S.mask,ans:S.revealed&&q?q[2]:'',exp:S.revealed&&q?(q[3]||''):'',verdict:S.verdict,verdictColor:S.verdictColor,
+    fallen:S.fallen,winner:S.winner,som:S.som,
+    fin:{who:S.fin.who,left:S.fin.left,marks:S.fin.marks,i:S.fin.i,ok:S.fin.ok,done:S.fin.done,running:S.fin.running,q:fq?fq[0]:'',mask:S.fin.mask,ans:S.fin.revealed&&fq?fq[1]:''},
+    res:S.screen==='result'?{icon:$('resIcon').textContent,title:$('resTitle').textContent,sub:$('resSub').textContent}:null};
+}
+function sendAll(msg){ conns=conns.filter(c=>c.open!==false); conns.forEach(c=>{ try{ if(c.open) c.send(msg); }catch(e){} }); }
+function cast(){ if(S.role==='host') sendAll({t:'state',d:publicState()}); }
+function sfx(name){ SFX[name]?.(); if(S.role==='host') sendAll({t:'sfx',name}); }
+function hostStart(){
+  if(peer) return;
+  const code=S.code||String(100+Math.floor(Math.random()*900)); S.code=code; $('hostCode').textContent=code;
+  try{ peer=new Peer(HOST_PREFIX+code,PEER_OPTS); }catch(e){ $('hostCodeMsg').textContent='Erro ao iniciar a sala: '+e.message; return; }
+  peer.on('open',()=>{ $('hostCodeMsg').textContent='Sala aberta. Nos outros aparelhos: abra este link, toque em "Este aparelho é o telão" e digite o código.'; updLink(); });
+  peer.on('connection',c=>{ c.on('open',()=>{ conns.push(c); updLink(); try{c.send({t:'state',d:publicState()})}catch(e){} }); c.on('close',()=>{ conns=conns.filter(x=>x!==c); updLink(); }); c.on('error',()=>{}); });
+  peer.on('error',err=>{ if(err.type==='unavailable-id'){ S.code=null; peer.destroy(); peer=null; hostStart(); } else { $('hostCodeMsg').textContent='Problema na sala: '+err.type+'. Verifique a internet e recarregue.'; } });
+  peer.on('disconnected',()=>{ try{ peer.reconnect(); }catch(e){} });
+}
+function stageJoin(code){
+  $('joinMsg').textContent='Conectando…'; clearTimeout(retryT);
+  if(!peer){ peer=new Peer(PEER_OPTS); peer.on('error',err=>{ if(err.type==='peer-unavailable'){ $('joinMsg').textContent='Código não encontrado. Confira o número no celular do apresentador.'; $('linkPill').textContent='código não encontrado'; } }); }
+  const connect=()=>{
+    const c=peer.connect(HOST_PREFIX+code,{reliable:true}); stageConn=c;
+    c.on('open',()=>{ S.code=code; $('linkPill').textContent='telão conectado'; $('linkPill').classList.add('live'); $('linkPill').style.color=''; show('stage'); });
+    c.on('data',m=>{ if(!m) return; if(m.t==='state') renderStage(m.d); else if(m.t==='sfx') SFX[m.name]?.(); });
+    c.on('close',()=>{ $('linkPill').textContent='reconectando…'; $('linkPill').classList.remove('live'); retryT=setTimeout(connect,3000); });
+    c.on('error',()=>{});
+  };
+  if(peer.open) connect(); else peer.on('open',connect);
+}
+function updLink(){
+  const p=$('linkPill');
+  if(S.role==='stage'){ return; }
+  const n=conns.filter(c=>c.open).length;
+  p.textContent=peer&&peer.open?(n>0?`telão: ${n} ligado${n>1?'s':''}`:'telão: nenhum'):'abrindo sala…'; p.classList.toggle('live',n>0);
+  const st=$('stageStatus'); if(st) st.textContent=n>0?`Telão conectado (${n}). Pode abrir o palco.`:'Telão: nenhum conectado ainda. Nos outros aparelhos, abra este link, toque em "Este aparelho é o telão" e digite o código acima. Dá pra jogar sem telão também: você lê a pergunta e as letras em voz alta.';
+}
+function setupRoom(){ if(S.role==='host') hostStart(); }
+$('btnJoin').onclick=()=>{ const c=$('codeIn').value.trim(); if(!/^\d{3}$/.test(c)){ $('joinMsg').textContent='Digite os 3 dígitos.'; return; } ac(); stageJoin(c); };
+$('codeIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnJoin').click(); });
+
+// ---------- Papel ----------
+$('roleHost').onclick=()=>{ S.role='host'; setupRoom(); show('config'); syncConfig(); };
+$('roleStage').onclick=()=>{ S.role='stage'; $('codeBox').classList.remove('hidden'); $('codeIn').focus(); };
+
+// ---------- Config ----------
+$('timeChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$('timeChips').querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.time=+b.dataset.t;snap();};
+$('lifeChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$('lifeChips').querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.lives=+b.dataset.l;snap();};
+$('swSom').onclick=()=>{S.som=!S.som;$('swSom').classList.toggle('on',S.som);snap();};
+$('swSomHost').onclick=()=>{S.somHost=!S.somHost;$('swSomHost').classList.toggle('on',S.somHost);snap();};
+$('swFinal').onclick=()=>{S.final=!S.final;$('swFinal').classList.toggle('on',S.final);snap();};
+function syncConfig(){
+  $('nameA').value=S.names[0];$('nameB').value=S.names[1];
+  $('timeChips').querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.time));
+  $('lifeChips').querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',+b.dataset.l===S.lives));
+  $('swSom').classList.toggle('on',S.som);$('swSomHost').classList.toggle('on',S.somHost);$('swFinal').classList.toggle('on',S.final); updLink();
+}
+$('btnStart').onclick=()=>{
+  S.names=[$('nameA').value.trim()||'Jogador 1',$('nameB').value.trim()||'Jogador 2'];
+  S.hp=[S.lives,S.lives]; S.turn=Math.floor(Math.random()*2); S.deck=shuffle(BANK.map((_,i)=>i)); S.qi=-1; S.round=0; S.log=[]; S.winner=null; S.fallen=null;
+  S.fin={deck:shuffle(FINAL.map((_,i)=>i)).slice(0,10),i:0,ok:0,left:120,running:false,who:0,done:false,marks:[],mask:null,revealed:false};
+  ac(); show('game'); nextQuestion(false);
+};
+
+// ---------- Duelo (apresentador) ----------
+function renderPlayers(){
+  $('nmA').textContent=S.names[0]; $('nmB').textContent=S.names[1];
+  $('hA').textContent=hearts(S.hp[0]); $('hB').textContent=hearts(S.hp[1]);
+  $('plA').classList.toggle('turn',S.turn===0); $('plB').classList.toggle('turn',S.turn===1);
+}
+function currentQ(){ return BANK[S.deck[S.qi]]; }
+function nextQuestion(sameQuestion,restoreLeft){
+  clearInterval(timer);
+  if(!sameQuestion){ S.qi++; if(S.qi>=S.deck.length){ S.deck=shuffle(BANK.map((_,i)=>i)); S.qi=0; } S.round++; S.passed=false; S.passer=null; S.mask=buildMask(BANK[S.deck[S.qi]][2],S.deck[S.qi]+S.round); }
+  const q=currentQ(); S.phase='ask'; S.left=restoreLeft??S.time; S.revealed=false; S.verdict=''; S.verdictColor='';
+  renderPlayers();
+  $('cat').textContent=q[0];
+  $('who').innerHTML=(S.passed?`Pergunta passada para <b>${S.names[S.turn]}</b>`:`Vez de <b>${S.names[S.turn]}</b>`);
+  $('qtext').textContent=q[1]; renderMask($('mask'),S.mask); $('secretA').textContent=q[2]; $('secretE').textContent=q[3]||'';
+  $('verdict').textContent='';
+  $('phaseAsk').classList.remove('hidden'); $('btnNext').classList.add('hidden'); $('btnPass').classList.toggle('hidden',S.passed); $('qcard').classList.remove('alarm');
+  renderTimer(); timer=setInterval(tick,1000); snap(); cast();
+}
+function renderTimer(){
+  const p=Math.max(0,S.left)/S.time*100; $('fill').style.width=p+'%'; $('num').textContent=Math.max(0,S.left);
+  const th=$('thermo'); th.classList.toggle('warn',p<=50&&S.left>5); th.classList.toggle('danger',S.left<=5&&S.left>0);
+}
+function tick(){
+  if(S.phase!=='ask') return;
+  S.left--; renderTimer(); snap();
+  if(S.left<=5&&S.left>0) sfx(S.left<=3?'beep3':'beep');
+  if(S.left<=0) timeUp(); else cast();
+}
+function stopClock(){ clearInterval(timer); }
+function setVerdict(t,c){ S.verdict=t; S.verdictColor=c; $('verdict').textContent=t; $('verdict').style.color=c; }
+function timeUp(){
+  stopClock(); S.phase='timeup'; sfx('siren'); vibrate([300,100,300,100,600]); $('qcard').classList.add('alarm');
+  setVerdict('⏰ Tempo esgotado! Marque: acertou antes de estourar ou errou?','var(--bad)'); cast();
+}
+$('btnHint').onclick=()=>{ if(!['ask','timeup'].includes(S.phase)||!S.mask) return; if(revealOne(S.mask)){ sfx('tick'); renderMask($('mask'),S.mask); cast(); } };
+$('btnShowAns').onclick=()=>{ if(!['ask','timeup'].includes(S.phase)) return; S.revealed=true; cast(); $('btnShowAns').textContent='👁️ Resposta já está no telão'; };
+$('btnPass').onclick=()=>{
+  if(S.phase!=='ask'||S.passed) return; stopClock();
+  const me=S.turn; S.hp[me]--; S.passer=me; S.passed=true; sfx('buzz'); vibrate(150);
+  S.log.push(`↪️ ${S.names[me]} passou (−1 vida)`);
+  if(S.hp[me]<=0){ return fall(me); }
+  S.turn=1-me; nextQuestion(true);
+};
+function judge(ok){
+  if(!['ask','timeup'].includes(S.phase)) return; stopClock(); S.phase='done'; const me=S.turn; const q=currentQ(); S.revealed=true;
+  if(ok){ sfx('ding'); let msg=`✅ ${S.names[me]} acertou!`; if(S.passed){ S.hp[me]++; msg+=' +1 vida'; } setVerdict(msg,'var(--ok)'); S.log.push(`✅ ${S.names[me]} — ${q[2]}`); }
+  else { sfx('buzz'); vibrate(200); S.hp[me]--; setVerdict(`❌ ${S.names[me]} errou e perdeu 1 vida`,'var(--bad)'); S.log.push(`❌ ${S.names[me]} — ${q[2]}`); }
+  renderPlayers(); $('phaseAsk').classList.add('hidden'); $('btnShowAns').textContent='👁️ Mostrar resposta no telão';
+  if(S.hp[me]<=0){ return fall(me); }
+  S.turn = S.passed ? S.passer : 1-me;
+  $('btnNext').classList.remove('hidden'); snap(); cast();
+}
+$('btnOk').onclick=()=>judge(true); $('btnBad').onclick=()=>judge(false);
+$('btnNext').onclick=()=>nextQuestion(false);
+$('btnQuit').onclick=()=>{ stopClock(); S.winner=null; result(); };
+function fall(loser){
+  stopClock(); S.phase='done'; S.winner=1-loser; S.fallen=loser; S.revealed=true; renderPlayers();
+  $('phaseAsk').classList.add('hidden');
+  const el=loser===0?$('plA'):$('plB'); el.classList.add('fall'); sfx('fall'); vibrate([100,50,100,50,400]);
+  setVerdict(`🕳️ ${S.names[loser]} caiu no buraco!`,'var(--bad)');
+  $('btnNext').textContent = S.final ? 'Ir para o Desafio Final ➜' : 'Ver resultado 🏁';
+  $('btnNext').classList.remove('hidden');
+  $('btnNext').onclick=()=>{ el.classList.remove('fall'); $('btnNext').textContent='Próxima ➜'; $('btnNext').onclick=()=>nextQuestion(false); if(S.final) startFinal(); else result(); };
+  snap(); cast();
+}
+
+// ---------- Desafio Final (apresentador) ----------
+function startFinal(){
+  S.fin.who=S.winner; S.fin.i=0; S.fin.ok=0; S.fin.left=120; S.fin.running=false; S.fin.done=false; S.fin.marks=[]; S.fin.mask=null; S.fin.revealed=false;
+  show('final'); renderFinal(); $('finStartBox').classList.remove('hidden'); $('finPlay').classList.add('hidden'); $('finQ').textContent=''; $('finMask').innerHTML=''; $('finSecret').textContent=''; cast();
+}
+function renderFinal(){
+  $('finWho').textContent=S.names[S.fin.who];
+  const m=Math.floor(S.fin.left/60), s=S.fin.left%60; $('finClock').textContent=`${m}:${s<10?'0':''}${s}`; $('finClock').style.color=S.fin.left<=15?'var(--bad)':'';
+  $('finDots').innerHTML=Array.from({length:10},(_,k)=>`<div class="dot ${S.fin.marks?.[k]||''}">${k+1}</div>`).join('');
+}
+$('btnFinStart').onclick=()=>{ ac(); S.fin.running=true; $('finStartBox').classList.add('hidden'); $('finPlay').classList.remove('hidden'); loadFinQ(); clearInterval(finTimer); finTimer=setInterval(finTick,1000); };
+function loadFinQ(){ const q=FINAL[S.fin.deck[S.fin.i]]; S.fin.mask=buildMask(q[1],S.fin.deck[S.fin.i]+99); S.fin.revealed=false; $('finQ').textContent=q[0]; renderMask($('finMask'),S.fin.mask); $('finSecret').textContent=q[1]; renderFinal(); snap(); cast(); }
+function finTick(){ if(!S.fin.running) return; S.fin.left--; renderFinal(); if(S.fin.left<=10&&S.fin.left>0) sfx('tick'); if(S.fin.left<=0) endFinal(); else cast(); }
+function finMark(ok){ if(!S.fin.running) return; S.fin.marks[S.fin.i]=ok?'ok':'bad'; if(ok){S.fin.ok++; sfx('tick');} else sfx('buzz'); S.fin.i++; if(S.fin.i>=10) endFinal(); else loadFinQ(); }
+$('btnFinOk').onclick=()=>finMark(true); $('btnFinBad').onclick=()=>finMark(false);
+function endFinal(){ clearInterval(finTimer); S.fin.running=false; S.fin.done=true; renderFinal(); if(S.fin.ok===10) sfx('fanfare'); else sfx('siren'); cast(); setTimeout(result,1500); }
+
+// ---------- Resultado (apresentador) ----------
+function result(){
+  stopClock(); clearInterval(finTimer); show('result');
+  if(S.winner===null){ $('resIcon').textContent='🤝'; $('resTitle').textContent='Rodada encerrada'; $('resSub').textContent=`${S.names[0]} ${hearts(S.hp[0])} · ${S.names[1]} ${hearts(S.hp[1])}`; }
+  else { const w=S.names[S.winner];
+    if(S.fin.done){ const perfect=S.fin.ok===10; $('resIcon').textContent=perfect?'👑':'🏆'; $('resTitle').textContent=perfect?`${w} dobrou o prêmio!`:`${w} venceu o duelo`; $('resSub').textContent=perfect?'10 de 10 no Desafio Final dentro do tempo. Lenda.':`Desafio Final: ${S.fin.ok} de 10 em 2 minutos.`; }
+    else { $('resIcon').textContent='🏆'; $('resTitle').textContent=`${w} venceu!`; $('resSub').textContent=`${S.names[1-S.winner]} caiu no buraco na rodada ${S.round}.`; } }
+  $('resList').innerHTML=S.log.map(l=>`<div>${l}</div>`).join(''); cast();
+}
+$('btnAgain').onclick=()=>{ $('plA').classList.remove('fall'); $('plB').classList.remove('fall'); show('config'); cast(); };
+
+// ---------- Telão (render do estado recebido) ----------
+let lastFallen=null;
+function renderStage(d){
+  if(!d) return;
+  const inGame=d.screen==='game', inFin=d.screen==='final', inRes=d.screen==='result';
+  $('stWait').classList.toggle('hidden',inGame||inFin||inRes); $('stGame').classList.toggle('hidden',!inGame); $('stFin').classList.toggle('hidden',!inFin); $('stRes').classList.toggle('hidden',!inRes);
+  if(!(inGame||inFin||inRes)){ $('stWait').innerHTML=d.screen==='config'?'O apresentador está preparando o jogo…':'Aguardando o apresentador abrir o palco…'; lastFallen=null; $('stPlA').classList.remove('fall'); $('stPlB').classList.remove('fall'); }
+  if(inGame){
+    $('stNmA').textContent=d.names[0]; $('stNmB').textContent=d.names[1]; $('stHA').textContent=hearts(d.hp[0]); $('stHB').textContent=hearts(d.hp[1]);
+    $('stPlA').classList.toggle('turn',d.turn===0); $('stPlB').classList.toggle('turn',d.turn===1);
+    const p=Math.max(0,d.left)/d.time*100; $('stFill').style.width=p+'%'; $('stNum').textContent=Math.max(0,d.left);
+    const th=$('stThermo'); th.classList.toggle('warn',p<=50&&d.left>5); th.classList.toggle('danger',d.left<=5&&d.left>0);
+    $('stCat').textContent=d.cat; $('stWho').innerHTML=(d.passed?`Pergunta passada para <b>${d.names[d.turn]}</b>`:`Vez de <b>${d.names[d.turn]}</b>`);
+    $('stQ').textContent=d.q; renderMask($('stMask'),d.ans?null:d.mask); $('stMask').classList.toggle('hidden',!!d.ans);
+    $('stAns').textContent=d.ans||''; $('stExp').textContent=d.exp||'';
+    $('stVerdict').textContent=d.verdict||''; $('stVerdict').style.color=d.verdictColor||'';
+    $('stCard').classList.toggle('alarm',d.phase==='timeup');
+    if(d.fallen!==null&&d.fallen!==undefined&&lastFallen!==d.fallen){ (d.fallen===0?$('stPlA'):$('stPlB')).classList.add('fall'); lastFallen=d.fallen; }
+    if(d.fallen===null||d.fallen===undefined){ $('stPlA').classList.remove('fall'); $('stPlB').classList.remove('fall'); lastFallen=null; }
+  }
+  if(inFin){
+    const f=d.fin; $('stFinWho').textContent=d.names[f.who]; const m=Math.floor(f.left/60), s=f.left%60; $('stFinClock').textContent=`${m}:${s<10?'0':''}${s}`; $('stFinClock').style.color=f.left<=15?'var(--bad)':'';
+    $('stFinDots').innerHTML=Array.from({length:10},(_,k)=>`<div class="dot ${f.marks?.[k]||''}">${k+1}</div>`).join('');
+    $('stFinQ').textContent=f.running?f.q:'Prepare-se…'; renderMask($('stFinMask'),f.running?f.mask:null); $('stFinAns').textContent=f.ans||'';
+  }
+  if(inRes&&d.res){ $('stResIcon').textContent=d.res.icon; $('stResTitle').textContent=d.res.title; $('stResSub').textContent=d.res.sub; }
+}
+
+// ---------- Boot ----------
+function start(d){
+  if(d&&d.names){ S=Object.assign(S,d); }
+  
+  if(S.role==='host'){ setupRoom(); syncConfig();
+    if(S.screen==='game'&&S.deck.length&&S.qi>=0){ show('game'); if(S.phase==='ask') nextQuestion(true,S.left); else { renderPlayers(); nextQuestion(true); } }
+    else if(S.screen==='final'){ startFinal(); } else if(S.screen==='result'){ result(); } else show('config');
+    return; }
+  show('role');
+}
+start({});
+</script>
+</body>
+</html>
