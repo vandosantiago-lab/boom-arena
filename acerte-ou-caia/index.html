@@ -87,6 +87,7 @@ h1,h2{margin:0}
     <div class="row"><span>Som também neste celular</span><button class="sw" id="swSomHost" aria-label="Som no celular"></button></div>
     <div class="row"><span>Desafio Final para o vencedor</span><button class="sw on" id="swFinal" aria-label="Desafio final"></button></div>
   </div>
+  <div class="card"><h2>Banco de perguntas</h2><p class="note" id="usedInfo" style="margin:0 0 10px"></p><button class="chip" id="btnResetUsed">🔄 Zerar perguntas já usadas</button></div>
   <p class="note" id="stageStatus">Telão: nenhum conectado ainda. Abra este link em outro aparelho e toque em "Este aparelho é o telão". Dá pra jogar sem telão também: você lê a pergunta e as letras em voz alta.</p>
   <button class="big" id="btnStart">Abrir o palco 🎤</button>
 </div>
@@ -556,6 +557,15 @@ function snap(){}
 const hearts=n=>'❤️'.repeat(Math.max(0,n))||'💀';
 function vibrate(p){ if(navigator.vibrate) try{navigator.vibrate(p)}catch(e){} }
 
+// ---------- Perguntas já usadas (memória do aparelho) ----------
+const USED_KEY='aoc_used_'+BANK.length+'_'+FINAL.length;
+function loadUsed(){ try{ const o=JSON.parse(localStorage.getItem(USED_KEY)||'{}'); return {q:new Set(o.q||[]),f:new Set(o.f||[])}; }catch(e){ return {q:new Set(),f:new Set()}; } }
+let USED=loadUsed();
+function saveUsed(){ try{ localStorage.setItem(USED_KEY,JSON.stringify({q:[...USED.q],f:[...USED.f]})); }catch(e){} }
+function freshDeck(){ let pool=BANK.map((_,i)=>i).filter(i=>!USED.q.has(i)); if(pool.length<15){ USED.q.clear(); pool=BANK.map((_,i)=>i); } return shuffle(pool); }
+function freshFinal(){ let pool=FINAL.map((_,i)=>i).filter(i=>!USED.f.has(i)); if(pool.length<10){ USED.f.clear(); pool=FINAL.map((_,i)=>i); } return shuffle(pool).slice(0,10); }
+function updUsedInfo(){ const el=$('usedInfo'); if(el) el.textContent=`Perguntas ainda não usadas neste aparelho: ${BANK.length-USED.q.size} de ${BANK.length} (desafio final: ${FINAL.length-USED.f.size} de ${FINAL.length}).`; }
+
 // ---------- Palavra incompleta ----------
 function seeded(seed){ let x=(seed*9301+49297)%233280; return ()=>{ x=(x*9301+49297)%233280; return x/233280; }; }
 const isL=c=>/[\p{L}\p{N}]/u.test(c);
@@ -637,17 +647,18 @@ $('timeChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$('tim
 $('lifeChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$('lifeChips').querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.lives=+b.dataset.l;snap();};
 $('swSom').onclick=()=>{S.som=!S.som;$('swSom').classList.toggle('on',S.som);snap();};
 $('swSomHost').onclick=()=>{S.somHost=!S.somHost;$('swSomHost').classList.toggle('on',S.somHost);snap();};
+$('btnResetUsed').onclick=()=>{ USED.q.clear(); USED.f.clear(); saveUsed(); updUsedInfo(); };
 $('swFinal').onclick=()=>{S.final=!S.final;$('swFinal').classList.toggle('on',S.final);snap();};
 function syncConfig(){
   $('nameA').value=S.names[0];$('nameB').value=S.names[1];
   $('timeChips').querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.time));
   $('lifeChips').querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',+b.dataset.l===S.lives));
-  $('swSom').classList.toggle('on',S.som);$('swSomHost').classList.toggle('on',S.somHost);$('swFinal').classList.toggle('on',S.final); updLink();
+  $('swSom').classList.toggle('on',S.som);$('swSomHost').classList.toggle('on',S.somHost);$('swFinal').classList.toggle('on',S.final); updLink(); updUsedInfo();
 }
 $('btnStart').onclick=()=>{
   S.names=[$('nameA').value.trim()||'Jogador 1',$('nameB').value.trim()||'Jogador 2'];
-  S.hp=[S.lives,S.lives]; S.turn=Math.floor(Math.random()*2); S.deck=shuffle(BANK.map((_,i)=>i)); S.qi=-1; S.round=0; S.log=[]; S.winner=null; S.fallen=null;
-  S.fin={deck:shuffle(FINAL.map((_,i)=>i)).slice(0,10),i:0,ok:0,left:120,running:false,who:0,done:false,marks:[],mask:null,revealed:false};
+  S.hp=[S.lives,S.lives]; S.turn=Math.floor(Math.random()*2); S.deck=freshDeck(); S.qi=-1; S.round=0; S.log=[]; S.winner=null; S.fallen=null;
+  S.fin={deck:freshFinal(),i:0,ok:0,left:120,running:false,who:0,done:false,marks:[],mask:null,revealed:false};
   ac(); show('game'); nextQuestion(false);
 };
 
@@ -660,7 +671,7 @@ function renderPlayers(){
 function currentQ(){ return BANK[S.deck[S.qi]]; }
 function nextQuestion(sameQuestion,restoreLeft){
   clearInterval(timer);
-  if(!sameQuestion){ S.qi++; if(S.qi>=S.deck.length){ S.deck=shuffle(BANK.map((_,i)=>i)); S.qi=0; } S.round++; S.passed=false; S.passer=null; S.mask=buildMask(BANK[S.deck[S.qi]][2],S.deck[S.qi]+S.round); }
+  if(!sameQuestion){ S.qi++; if(S.qi>=S.deck.length){ S.deck=freshDeck(); S.qi=0; } USED.q.add(S.deck[S.qi]); saveUsed(); S.round++; S.passed=false; S.passer=null; S.mask=buildMask(BANK[S.deck[S.qi]][2],S.deck[S.qi]+S.round); }
   const q=currentQ(); S.phase='ask'; S.left=restoreLeft??S.time; S.revealed=false; S.verdict=''; S.verdictColor='';
   renderPlayers();
   $('cat').textContent=q[0];
@@ -729,7 +740,7 @@ function renderFinal(){
   $('finDots').innerHTML=Array.from({length:10},(_,k)=>`<div class="dot ${S.fin.marks?.[k]||''}">${k+1}</div>`).join('');
 }
 $('btnFinStart').onclick=()=>{ ac(); S.fin.running=true; $('finStartBox').classList.add('hidden'); $('finPlay').classList.remove('hidden'); loadFinQ(); clearInterval(finTimer); finTimer=setInterval(finTick,1000); };
-function loadFinQ(){ const q=FINAL[S.fin.deck[S.fin.i]]; S.fin.mask=buildMask(q[1],S.fin.deck[S.fin.i]+99); S.fin.revealed=false; $('finQ').textContent=q[0]; renderMask($('finMask'),S.fin.mask); $('finSecret').textContent=q[1]; renderFinal(); snap(); cast(); }
+function loadFinQ(){ USED.f.add(S.fin.deck[S.fin.i]); saveUsed(); const q=FINAL[S.fin.deck[S.fin.i]]; S.fin.mask=buildMask(q[1],S.fin.deck[S.fin.i]+99); S.fin.revealed=false; $('finQ').textContent=q[0]; renderMask($('finMask'),S.fin.mask); $('finSecret').textContent=q[1]; renderFinal(); snap(); cast(); }
 function finTick(){ if(!S.fin.running) return; S.fin.left--; renderFinal(); if(S.fin.left<=10&&S.fin.left>0) sfx('tick'); if(S.fin.left<=0) endFinal(); else cast(); }
 function finMark(ok){ if(!S.fin.running) return; S.fin.marks[S.fin.i]=ok?'ok':'bad'; if(ok){S.fin.ok++; sfx('tick');} else sfx('buzz'); S.fin.i++; if(S.fin.i>=10) endFinal(); else loadFinQ(); }
 $('btnFinOk').onclick=()=>finMark(true); $('btnFinBad').onclick=()=>finMark(false);
@@ -744,7 +755,7 @@ function result(){
     else { $('resIcon').textContent='🏆'; $('resTitle').textContent=`${w} venceu!`; $('resSub').textContent=`${S.names[1-S.winner]} caiu no buraco na rodada ${S.round}.`; } }
   $('resList').innerHTML=S.log.map(l=>`<div>${l}</div>`).join(''); cast();
 }
-$('btnAgain').onclick=()=>{ $('plA').classList.remove('fall'); $('plB').classList.remove('fall'); show('config'); cast(); };
+$('btnAgain').onclick=()=>{ $('plA').classList.remove('fall'); $('plB').classList.remove('fall'); show('config'); updUsedInfo(); cast(); };
 
 // ---------- Telão (render do estado recebido) ----------
 let lastFallen=null;
